@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SOIL Class — 課程備課與互動題組控制台</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Noto+Sans+TC:wght@400;500;600;700&amp;family=Noto+Serif+TC:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface": "#faf9f5",
+            "tertiary-fixed": "#ffdbc9",
+            "primary-container": "#0e6135",
+            "surface-container-low": "#f4f4f0",
+            "on-primary-container": "#8ddaa2",
+            "on-error-container": "#93000a",
+            "tertiary-container": "#6f4c38",
+            "on-surface": "#1b1c1a",
+            "primary-fixed-dim": "#8bd7a0",
+            "on-background": "#1b1c1a",
+            "on-secondary-container": "#426e00",
+            "on-secondary": "#ffffff",
+            "surface-dim": "#dbdad6",
+            "secondary": "#3f6a00",
+            "error": "#ba1a1a",
+            "secondary-container": "#b6f171",
+            "surface-bright": "#faf9f5",
+            "on-error": "#ffffff",
+            "on-secondary-fixed-variant": "#2e4f00",
+            "on-tertiary-fixed": "#2e1505",
+            "tertiary": "#553523",
+            "background": "#faf9f5",
+            "primary-fixed": "#a6f4ba",
+            "on-tertiary-fixed-variant": "#603f2c",
+            "on-tertiary-container": "#eebea5",
+            "error-container": "#ffdad6",
+            "on-primary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "inverse-on-surface": "#f2f1ed",
+            "on-primary-fixed-variant": "#00522a",
+            "inverse-surface": "#2f312e",
+            "on-surface-variant": "#404941",
+            "primary": "#004724",
+            "surface-tint": "#1e6c3e",
+            "secondary-fixed": "#b8f474",
+            "on-secondary-fixed": "#0f2000",
+            "outline-variant": "#bfc9be",
+            "on-primary-fixed": "#00210e",
+            "tertiary-fixed-dim": "#ecbca3",
+            "outline": "#707a70",
+            "surface-variant": "#e3e2df",
+            "secondary-fixed-dim": "#9dd75b",
+            "inverse-primary": "#8bd7a0",
+            "surface-container-highest": "#e3e2df",
+            "surface-container-high": "#e9e8e4",
+            "surface-container": "#efeeea",
+            "on-tertiary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Noto Serif TC",
+              "Noto Serif",
+              "serif"
+            ],
+            "display": [
+              "Noto Serif TC",
+              "Noto Serif",
+              "serif"
+            ],
+            "body": [
+              "Noto Sans TC",
+              "Noto Sans",
+              "sans-serif"
+            ],
+            "label": [
+              "Inter",
+              "Noto Sans TC",
+              "sans-serif"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Noto Sans TC', 'Noto Sans', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #bfc9be;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface h-screen w-screen overflow-hidden flex selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- Left Navigation Sidebar -->
+<aside class="w-64 shrink-0 h-screen bg-surface-container-low border-r border-outline-variant flex flex-col justify-between px-4 py-6 select-none">
+<div class="flex flex-col gap-8">
+<!-- Brand Header -->
+<div class="flex items-center gap-2.5 px-2">
+<div class="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-xl" data-icon="eco">eco</span>
+</div>
+<div class="flex items-baseline gap-1.5">
+<span class="font-headline text-2xl font-bold tracking-tight text-primary">SOIL</span>
+<span class="font-label text-[11px] font-semibold tracking-widest text-on-surface-variant">CLASS</span>
+</div>
+</div>
+<!-- Course List Section -->
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between px-2 mb-1">
+<span class="font-label text-xs font-medium text-on-surface-variant tracking-wide">課程題組</span>
+<button class="text-xs font-medium text-primary hover:text-primary-container transition-colors duration-150 flex items-center gap-0.5 px-1.5 py-0.5 rounded hover:bg-surface-container" type="button">
+<span>+ 新增</span>
+</button>
+</div>
+<nav class="flex flex-col gap-1" id="course-list">
+<!-- Active Course -->
+<button class="course-item w-full text-left px-3 py-2.5 rounded-lg bg-surface-container-lowest border border-outline-variant/60 transition-colors duration-150 group" type="button">
+<div class="text-sm font-bold text-primary truncate">SOIL Class 快速體驗課</div>
+<div class="font-label text-xs text-on-surface-variant mt-0.5">4 題・10 人</div>
+</button>
+<!-- Secondary Course 1 -->
+<button class="course-item w-full text-left px-3 py-2.5 rounded-lg hover:bg-surface-container transition-colors duration-150 group" type="button">
+<div class="text-sm font-medium text-on-surface-variant group-hover:text-on-surface truncate">土壤力學導論</div>
+<div class="font-label text-xs text-outline mt-0.5">6 題・42 人</div>
+</button>
+<!-- Secondary Course 2 -->
+<button class="course-item w-full text-left px-3 py-2.5 rounded-lg hover:bg-surface-container transition-colors duration-150 group" type="button">
+<div class="text-sm font-medium text-on-surface-variant group-hover:text-on-surface truncate">專題研討工作坊</div>
+<div class="font-label text-xs text-outline mt-0.5">3 題・18 人</div>
+</button>
+</nav>
+</div>
+</div>
+<!-- Quiet Footer Block: Global Classroom Shortcuts -->
+<div class="px-2 pt-4 border-t border-outline-variant/60">
+<div class="grid grid-cols-2 gap-y-2 gap-x-2 font-label text-[11px] text-on-surface-variant/80">
+<div class="flex items-center gap-1.5">
+<kbd class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-medium text-[10px]">Alt+N</kbd>
+<span>下一題</span>
+</div>
+<div class="flex items-center gap-1.5">
+<kbd class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-medium text-[10px]">Alt+D</kbd>
+<span>畫筆</span>
+</div>
+<div class="flex items-center gap-1.5">
+<kbd class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-medium text-[10px]">Alt+T</kbd>
+<span>計時</span>
+</div>
+<div class="flex items-center gap-1.5">
+<kbd class="px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant font-medium text-[10px]">Alt+R</kbd>
+<span>抽籤</span>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Workspace -->
+<div class="flex-1 flex flex-col h-screen overflow-hidden bg-surface">
+<!-- Top Workspace Header -->
+<header class="w-full px-10 pt-7 pb-4 flex items-center justify-between gap-6 shrink-0 bg-surface">
+<div class="flex-1 min-w-0">
+<input aria-label="課程名稱" class="w-full bg-transparent border-0 p-0 font-headline text-2xl font-bold text-on-surface focus:ring-0 focus:outline-none placeholder:text-outline truncate" type="text" value="SOIL Class 快速體驗課"/>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<!-- Projector Monitor Selector Pill -->
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container-low hover:bg-surface-container border border-outline-variant/80 text-xs font-medium text-on-surface-variant transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-base text-primary" data-icon="cast">cast</span>
+<span>螢幕 2・延伸投影幕</span>
+<span class="material-symbols-outlined text-sm text-outline" data-icon="expand_more">expand_more</span>
+</button>
+<!-- Primary Pill CTA -->
+<button class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-primary hover:bg-primary-container text-on-primary text-sm font-medium transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-lg" data-icon="play_arrow">play_arrow</span>
+<span>開始上課</span>
+</button>
+</div>
+</header>
+<!-- Minimalist Tab Bar -->
+<div class="w-full px-10 border-b border-outline-variant/60 shrink-0 bg-surface">
+<div class="flex items-center gap-8">
+<button class="tab-btn border-b-2 border-primary text-primary font-bold pb-3 text-sm transition-colors duration-150" id="tab-queue" type="button">
+          題組佇列 4
+        </button>
+<button class="tab-btn border-b-2 border-transparent text-on-surface-variant hover:text-on-surface pb-3 text-sm font-medium transition-colors duration-150" id="tab-roster" type="button">
+          班級名單 10
+        </button>
+</div>
+</div>
+<!-- Primary Content Area -->
+<main class="flex-1 overflow-y-auto scrollbar-thin px-10 py-8">
+<!-- Tab Panel: 題組佇列 4 -->
+<div class="max-w-3xl mx-auto flex flex-col gap-6 pb-16" id="panel-queue">
+<!-- Quick-Add Pill Buttons -->
+<div class="flex flex-wrap items-center gap-2.5">
+<button class="quick-add-btn px-4 py-1.5 rounded-full bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/80 text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors duration-150" type="button">
+            + 選擇題
+          </button>
+<button class="quick-add-btn px-4 py-1.5 rounded-full bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/80 text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors duration-150" type="button">
+            + 詞雲
+          </button>
+<button class="quick-add-btn px-4 py-1.5 rounded-full bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/80 text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors duration-150" type="button">
+            + 簡答牆
+          </button>
+<button class="quick-add-btn px-4 py-1.5 rounded-full bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/80 text-xs font-medium text-on-surface-variant hover:text-on-surface transition-colors duration-150" type="button">
+            + 截圖手繪
+          </button>
+</div>
+<!-- Question Cards Stack -->
+<div class="flex flex-col gap-4">
+<!-- Card 01 (Expanded Inline Editor) -->
+<article class="question-card bg-surface-container-lowest border border-outline-variant/80 rounded-xl p-6 transition-colors duration-150">
+<!-- Card Header Row -->
+<div class="flex items-center justify-between gap-4 mb-4">
+<div class="flex items-center gap-2.5">
+<span class="font-label text-xs font-semibold text-outline tracking-wider">01</span>
+<span class="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-medium">選擇題</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-xs font-medium">
+<span class="material-symbols-outlined text-sm" data-icon="photo_camera">photo_camera</span>
+<span>截圖</span>
+</span>
+</div>
+<div class="flex items-center gap-1 text-on-surface-variant">
+<button class="toggle-card-btn p-1.5 rounded-lg hover:bg-surface-container hover:text-on-surface transition-colors duration-150" title="收合" type="button">
+<span class="material-symbols-outlined text-lg" data-icon="expand_less">expand_less</span>
+</button>
+<button class="p-1.5 rounded-lg hover:bg-surface-container hover:text-on-surface transition-colors duration-150 cursor-grab" title="排序" type="button">
+<span class="material-symbols-outlined text-lg" data-icon="drag_indicator">drag_indicator</span>
+</button>
+<button class="p-1.5 rounded-lg hover:bg-error-container hover:text-on-error-container transition-colors duration-150" title="刪除" type="button">
+<span class="material-symbols-outlined text-lg" data-icon="delete">delete</span>
+</button>
+</div>
+</div>
+<!-- Card Body (Expanded) -->
+<div class="card-body flex flex-col gap-5">
+<!-- Title Input -->
+<div>
+<input class="w-full bg-surface-container-low/60 border border-outline-variant/60 rounded-lg px-4 py-3 text-base font-medium text-on-surface focus:bg-surface-container-lowest focus:border-primary focus:ring-0 transition-colors duration-150" type="text" value="（看簡報作答）請問下列哪一個選項最符合本頁重點？"/>
+</div>
+<!-- Compact Option Controls Row -->
+<div class="flex flex-wrap items-center justify-between gap-4 text-xs text-on-surface-variant">
+<div class="flex flex-wrap items-center gap-5">
+<label class="inline-flex items-center gap-2 cursor-pointer select-none">
+<input checked="" class="rounded border-outline-variant text-primary focus:ring-0 focus:ring-offset-0 w-4 h-4" type="checkbox"/>
+<span>派題時自動截取簡報畫面</span>
+</label>
+<label class="inline-flex items-center gap-2 cursor-pointer select-none">
+<input class="rounded border-outline-variant text-primary focus:ring-0 focus:ring-offset-0 w-4 h-4" type="checkbox"/>
+<span>允許複選</span>
+</label>
+</div>
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-base text-outline" data-icon="timer">timer</span>
+<select class="bg-surface-container-low border border-outline-variant/60 rounded-full px-3 py-1 text-xs font-medium text-on-surface focus:border-primary focus:ring-0 cursor-pointer">
+<option value="30">30 秒</option>
+<option selected="" value="45">45 秒</option>
+<option value="60">60 秒</option>
+<option value="90">90 秒</option>
+</select>
+</div>
+</div>
+<!-- Options A-D List -->
+<div class="flex flex-col gap-2 pt-1">
+<div class="flex items-center justify-between mb-1">
+<span class="font-label text-xs text-on-surface-variant">選項設定</span>
+<button class="text-xs font-medium text-primary hover:text-primary-container transition-colors duration-150" type="button">
+                    設為純 A–D
+                  </button>
+</div>
+<!-- Option A -->
+<div class="option-row flex items-center gap-3 px-3.5 py-2.5 rounded-lg border border-outline-variant/50 bg-surface-container-low/40 hover:border-outline-variant transition-colors duration-150">
+<span class="font-label text-xs font-semibold text-on-surface-variant w-5">A</span>
+<input class="flex-1 bg-transparent border-0 p-0 text-sm text-on-surface focus:ring-0" type="text" value="選項 A"/>
+<button class="correct-toggle opacity-0 hover:opacity-100 focus:opacity-100 px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[11px] font-medium transition-opacity duration-150" type="button">
+                    設為正解
+                  </button>
+</div>
+<!-- Option B (Marked Correct) -->
+<div class="option-row flex items-center gap-3 px-3.5 py-2.5 rounded-lg border border-primary/40 bg-primary/5 transition-colors duration-150">
+<span class="font-label text-xs font-semibold text-primary w-5">B</span>
+<input class="flex-1 bg-transparent border-0 p-0 text-sm font-medium text-on-surface focus:ring-0" type="text" value="選項 B"/>
+<span class="px-2.5 py-0.5 rounded-full bg-primary text-on-primary text-[11px] font-medium">
+                    正解
+                  </span>
+</div>
+<!-- Option C -->
+<div class="option-row flex items-center gap-3 px-3.5 py-2.5 rounded-lg border border-outline-variant/50 bg-surface-container-low/40 hover:border-outline-variant transition-colors duration-150">
+<span class="font-label text-xs font-semibold text-on-surface-variant w-5">C</span>
+<input class="flex-1 bg-transparent border-0 p-0 text-sm text-on-surface focus:ring-0" type="text" value="選項 C"/>
+<button class="correct-toggle opacity-0 hover:opacity-100 focus:opacity-100 px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[11px] font-medium transition-opacity duration-150" type="button">
+                    設為正解
+                  </button>
+</div>
+<!-- Option D -->
+<div class="option-row flex items-center gap-3 px-3.5 py-2.5 rounded-lg border border-outline-variant/50 bg-surface-container-low/40 hover:border-outline-variant transition-colors duration-150">
+<span class="font-label text-xs font-semibold text-on-surface-variant w-5">D</span>
+<input class="flex-1 bg-transparent border-0 p-0 text-sm text-on-surface focus:ring-0" type="text" value="選項 D"/>
+<button class="correct-toggle opacity-0 hover:opacity-100 focus:opacity-100 px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[11px] font-medium transition-opacity duration-150" type="button">
+                    設為正解
+                  </button>
+</div>
+</div>
+</div>
+</article>
+<!-- Card 02 (Collapsed) -->
+<article class="question-card bg-surface-container-lowest border border-outline-variant/70 hover:border-outline-variant rounded-xl px-6 py-4 transition-colors duration-150">
+<div class="flex items-center justify-between gap-4">
+<div class="flex items-center gap-3 min-w-0">
+<span class="font-label text-xs font-semibold text-outline tracking-wider shrink-0">02</span>
+<span class="px-2.5 py-0.5 rounded-full bg-secondary-container/50 text-on-secondary-container text-xs font-medium shrink-0">詞雲</span>
+<h3 class="text-sm font-medium text-on-surface truncate">請用 1–2 個關鍵字，分享你對這個主題的第一印象</h3>
+</div>
+<div class="flex items-center gap-1 text-on-surface-variant shrink-0">
+<button class="p-1.5 rounded-lg hover:bg-surface-container hover:text-on-surface transition-colors duration-150 cursor-grab" title="排序" type="button">
+<span class="material-symbols-outlined text-lg" data-icon="drag_indicator">drag_indicator</span>
+</button>
+<button class="p-1.5 rounded-lg hover:bg-error-container hover:text-on-error-container transition-colors duration-150" title="刪除" type="button">
+<span class="material-symbols-outlined text-lg" data-icon="delete">delete</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Card 03 (Collapsed) -->
+<article class="question-card bg-surface-container-lowest border border-outline-variant/70 hover:border-outline-variant rounded-xl px-6 py-4 transition-colors duration-150">
+<div class="flex items-center justify-between gap-4">
+<div class="flex items-center gap-3 min-w-0">
+<span class="font-label text-xs font-semibold text-outline tracking-wider shrink-0">03</span>
+<span class="px-2.5 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant text-xs font-medium shrink-0">簡答牆</span>
+<h3 class="text-sm font-medium text-on-surface truncate">關於剛才的觀念，你有什麼疑問或想補充的實務案例？</h3>
+</div>
+<div class="flex items-center gap-1 text-on-surface-variant shrink-0">
+<button class="p-1.5 rounded-lg hover:bg-surface-container hover:text-on-surface transition-colors duration-150 cursor-grab" title="排序" type="button">
+<span class="material-symbols-outlined text-lg" data-icon="drag_indicator">drag_indicator</span>
+</button>
+<button class="p-1.5 rounded-lg hover:bg-error-container hover:text-on-error-container transition-colors duration-150" title="刪除" type="button">
+<span class="material-symbols-outlined text-lg" data-icon="delete">delete</span>
+</button>
+</div>
+</div>
+</article>
+<!-- Card 04 (Collapsed) -->
+<article class="question-card bg-surface-container-lowest border border-outline-variant/70 hover:border-outline-variant rounded-xl px-6 py-4 transition-colors duration-150">
+<div class="flex items-center justify-between gap-4">
+<div class="flex items-center gap-3 min-w-0">
+<span class="font-label text-xs font-semibold text-outline tracking-wider shrink-0">04</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface text-xs font-medium shrink-0">截圖手繪</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-xs font-medium shrink-0">
+<span class="material-symbols-outlined text-sm" data-icon="photo_camera">photo_camera</span>
+<span>截圖</span>
+</span>
+<h3 class="text-sm font-medium text-on-surface truncate">請在投影片畫面上，直接圈出或標記你認為最關鍵的區域</h3>
+</div>
+<div class="flex items-center gap-1 text-on-surface-variant shrink-0">
+<button class="p-1.5 rounded-lg hover:bg-surface-container hover:text-on-surface transition-colors duration-150 cursor-grab" title="排序" type="button">
+<span class="material-symbols-outlined text-lg" data-icon="drag_indicator">drag_indicator</span>
+</button>
+<button class="p-1.5 rounded-lg hover:bg-error-container hover:text-on-error-container transition-colors duration-150" title="刪除" type="button">
+<span class="material-symbols-outlined text-lg" data-icon="delete">delete</span>
+</button>
+</div>
+</div>
+</article>
+</div>
+</div>
+<!-- Tab Panel: 班級名單 10 (Hidden by default) -->
+<div class="hidden max-w-3xl mx-auto flex flex-col gap-6 pb-16" id="panel-roster">
+<div class="flex items-center justify-between">
+<p class="text-sm text-on-surface-variant">已加入本課程的學生名單（共 10 位）</p>
+<button class="px-4 py-1.5 rounded-full bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/80 text-xs font-medium text-on-surface transition-colors duration-150" type="button">
+            + 匯入名單
+          </button>
+</div>
+<div class="bg-surface-container-lowest border border-outline-variant/80 rounded-xl divide-y divide-outline-variant/50">
+<div class="px-6 py-3.5 flex items-center justify-between text-sm">
+<div class="flex items-center gap-3">
+<span class="font-label text-xs text-outline w-6">01</span>
+<span class="font-medium text-on-surface">林子軒</span>
+</div>
+<span class="font-label text-xs text-on-surface-variant">B11001001</span>
+</div>
+<div class="px-6 py-3.5 flex items-center justify-between text-sm">
+<div class="flex items-center gap-3">
+<span class="font-label text-xs text-outline w-6">02</span>
+<span class="font-medium text-on-surface">陳思穎</span>
+</div>
+<span class="font-label text-xs text-on-surface-variant">B11001002</span>
+</div>
+<div class="px-6 py-3.5 flex items-center justify-between text-sm">
+<div class="flex items-center gap-3">
+<span class="font-label text-xs text-outline w-6">03</span>
+<span class="font-medium text-on-surface">張家豪</span>
+</div>
+<span class="font-label text-xs text-on-surface-variant">B11001003</span>
+</div>
+<div class="px-6 py-3.5 flex items-center justify-between text-sm">
+<div class="flex items-center gap-3">
+<span class="font-label text-xs text-outline w-6">04</span>
+<span class="font-medium text-on-surface">黃品妍</span>
+</div>
+<span class="font-label text-xs text-on-surface-variant">B11001004</span>
+</div>
+</div>
+</div>
+</main>
+</div>
+<script>
+    // Tab switching
+    const tabQueue = document.getElementById('tab-queue');
+    const tabRoster = document.getElementById('tab-roster');
+    const panelQueue = document.getElementById('panel-queue');
+    const panelRoster = document.getElementById('panel-roster');
+
+    function setActiveTab(activeTab, inactiveTab, activePanel, inactivePanel) {
+      activeTab.classList.add('border-primary', 'text-primary', 'font-bold');
+      activeTab.classList.remove('border-transparent', 'text-on-surface-variant', 'font-medium');
+      inactiveTab.classList.remove('border-primary', 'text-primary', 'font-bold');
+      inactiveTab.classList.add('border-transparent', 'text-on-surface-variant', 'font-medium');
+      activePanel.classList.remove('hidden');
+      inactivePanel.classList.add('hidden');
+    }
+
+    tabQueue.addEventListener('click', () => setActiveTab(tabQueue, tabRoster, panelQueue, panelRoster));
+    tabRoster.addEventListener('click', () => setActiveTab(tabRoster, tabQueue, panelRoster, panelQueue));
+
+    // Toggle Card 01 expand/collapse
+    document.querySelectorAll('.toggle-card-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const card = btn.closest('.question-card');
+        const body = card.querySelector('.card-body');
+        const icon = btn.querySelector('.material-symbols-outlined');
+        if (body) {
+          const isHidden = body.classList.toggle('hidden');
+          icon.textContent = isHidden ? 'expand_more' : 'expand_less';
+        }
+      });
+    });
+  </script>
+</body></html>

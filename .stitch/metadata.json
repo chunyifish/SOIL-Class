@@ -1,0 +1,43 @@
+{
+  "projectId": "11547512584521698570",
+  "title": "SOIL Class",
+  "designSystem": {
+    "assetId": "assets/6668743166497318761",
+    "displayName": "SOIL Class Organic Minimalist",
+    "primary": "#004724",
+    "primaryContainer": "#0E6135",
+    "secondary": "#3F6A00",
+    "secondaryContainer": "#B6F171",
+    "tertiary": "#553523",
+    "surface": "#FAF9F5",
+    "surfaceLow": "#F4F4F0",
+    "surfaceContainer": "#EFEEEA",
+    "outlineVariant": "#BFC9BE"
+  },
+  "screens": [
+    {
+      "slug": "dashboard",
+      "id": "b5de7a4a0a7f4af2ad395f8204fef57e",
+      "title": "SOIL Class 課程備課與互動題組控制台",
+      "deviceType": "DESKTOP",
+      "html": ".stitch/designs/dashboard.html",
+      "screenshot": ".stitch/designs/dashboard.png"
+    },
+    {
+      "slug": "overlay",
+      "id": "055b64c6c49a4b8ba8ab58e5f6f7a053",
+      "title": "SOIL Class 課堂投影互動懸浮介面",
+      "deviceType": "DESKTOP",
+      "html": ".stitch/designs/overlay.html",
+      "screenshot": ".stitch/designs/overlay.png"
+    },
+    {
+      "slug": "student",
+      "id": "2b3d2e8f55a04ccb9ec01c0de490afe8",
+      "title": "SOIL Class 學生手機作答介面",
+      "deviceType": "MOBILE",
+      "html": ".stitch/designs/student.html",
+      "screenshot": ".stitch/designs/student.png"
+    }
+  ]
+}

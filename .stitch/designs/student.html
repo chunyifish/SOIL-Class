@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
+<title>SOIL Class 快速體驗課</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Noto+Sans:wght@400;500;600;700&amp;family=Noto+Serif:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed": "#ffdbc9",
+            "error": "#ba1a1a",
+            "surface-container-high": "#e9e8e4",
+            "on-primary-fixed-variant": "#00522a",
+            "surface-container-highest": "#e3e2df",
+            "tertiary": "#553523",
+            "on-surface": "#1b1c1a",
+            "on-tertiary-fixed": "#2e1505",
+            "on-background": "#1b1c1a",
+            "surface-dim": "#dbdad6",
+            "on-primary": "#ffffff",
+            "error-container": "#ffdad6",
+            "surface-container-low": "#f4f4f0",
+            "on-secondary-fixed": "#0f2000",
+            "surface-tint": "#1e6c3e",
+            "outline": "#707a70",
+            "tertiary-fixed-dim": "#ecbca3",
+            "inverse-surface": "#2f312e",
+            "on-secondary-container": "#426e00",
+            "primary-fixed": "#a6f4ba",
+            "on-error": "#ffffff",
+            "surface": "#faf9f5",
+            "tertiary-container": "#6f4c38",
+            "on-tertiary": "#ffffff",
+            "on-error-container": "#93000a",
+            "background": "#faf9f5",
+            "surface-variant": "#e3e2df",
+            "on-tertiary-container": "#eebea5",
+            "secondary-container": "#b6f171",
+            "on-primary-container": "#8ddaa2",
+            "inverse-on-surface": "#f2f1ed",
+            "primary": "#004724",
+            "on-tertiary-fixed-variant": "#603f2c",
+            "on-primary-fixed": "#00210e",
+            "secondary-fixed-dim": "#9dd75b",
+            "on-secondary": "#ffffff",
+            "surface-container": "#efeeea",
+            "primary-container": "#0e6135",
+            "on-secondary-fixed-variant": "#2e4f00",
+            "primary-fixed-dim": "#8bd7a0",
+            "surface-bright": "#faf9f5",
+            "inverse-primary": "#8bd7a0",
+            "secondary-fixed": "#b8f474",
+            "outline-variant": "#bfc9be",
+            "surface-container-lowest": "#ffffff",
+            "secondary": "#3f6a00",
+            "on-surface-variant": "#404941"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Noto Serif"
+            ],
+            "display": [
+              "Noto Serif"
+            ],
+            "body": [
+              "Noto Sans"
+            ],
+            "label": [
+              "Inter"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      -webkit-tap-highlight-color: transparent;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background font-body antialiased min-h-screen flex flex-col selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- Sticky Minimal Top Bar -->
+<header class="sticky top-0 w-full z-40 bg-surface/95 dark:bg-inverse-surface/95 backdrop-blur-md">
+<div class="flex justify-between items-center w-full max-w-md mx-auto px-4 py-3">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-primary text-2xl shrink-0" data-icon="eco" data-weight="fill" style="font-variation-settings: 'FILL' 1;">eco</span>
+<h1 class="font-headline text-base font-bold tracking-tight text-primary dark:text-inverse-primary truncate">
+          SOIL Class 快速體驗課
+        </h1>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-surface-container text-on-surface border border-outline-variant/60">
+          王小明
+        </span>
+<div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-surface-container-low text-on-surface-variant text-xs font-label font-medium">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span>32</span>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Single-Column Content -->
+<main class="flex-1 w-full max-w-md mx-auto px-4 pt-3 pb-8 flex flex-col gap-5">
+<!-- Active Question Card -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant/60 p-4 flex flex-col gap-3.5">
+<!-- Top Row: Question Type Pill & Live Status -->
+<div class="flex items-center justify-between">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-container text-on-surface-variant">
+          單選題
+        </span>
+<div class="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-secondary"></span>
+</span>
+<span>收卷中</span>
+</div>
+</div>
+<!-- Question Headline -->
+<h2 class="font-headline text-lg font-bold leading-snug text-on-surface">
+        請問下列哪一個選項最符合本頁重點？
+      </h2>
+<!-- 16:9 Presentation Slide Thumbnail -->
+<div class="flex flex-col gap-1.5">
+<button class="group relative w-full aspect-video rounded-lg overflow-hidden border border-outline-variant/70 bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-primary/40 transition-transform active:scale-[0.99]" id="slide-preview-btn" type="button">
+<img class="w-full h-full object-cover" data-alt="A clean, minimalist educational presentation slide on a warm ivory background, illustrating forest vertical layers titled 森林垂直分層結構. Simple botanical line-art diagrams show canopy, understory, shrub, and forest floor tiers in deep forest green and muted earth tones. Crisp sans-serif typography, generous whitespace, calm organic academic aesthetic, high-key natural daylight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBl7o_2GlixJYz5GztkoxT_We1OvuF9q5o0g94G5RSequDrXbbUpi78Fwb1m6avVP7-8hMaTwXTMmumki9tUXTl87uZ_zElr9KMljlGbdGt4V0kHxqitfGWhPtvP24ygB64YLAI45kTlVpFHkooUipfK6vjLYtoqiBHw9V7hFu111TVXgPiLfj3KWwBPlm1Eu69t8tTcLzQ7NndwhCdpfwcftbfYlAEW_PheWYKET_QwF2LH535CKM9D0x8hc8PddA"/>
+<div class="absolute bottom-2 right-2 bg-surface/85 backdrop-blur-sm text-on-surface-variant rounded-full p-1.5 border border-outline-variant/50 opacity-80 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-base block" data-icon="zoom_in">zoom_in</span>
+</div>
+</button>
+<p class="text-xs text-on-surface-variant text-center">
+          點擊簡報圖片可放大檢視
+        </p>
+</div>
+</section>
+<!-- Thumb-Friendly Option Stack -->
+<section aria-label="作答選項" class="flex flex-col gap-2.5" id="options-container">
+<!-- Option A -->
+<button class="option-card w-full text-left flex items-center gap-3.5 px-4 py-3.5 rounded-xl border border-outline-variant/70 bg-surface-container-lowest hover:bg-surface-container-low transition-all duration-150 active:scale-[0.98]" data-option="A" type="button">
+<span class="option-badge w-8 h-8 rounded-full flex items-center justify-center text-sm font-label font-semibold shrink-0 bg-surface-container text-on-surface-variant transition-colors">
+          A
+        </span>
+<span class="option-label text-base font-medium text-on-surface">
+          選項 A
+        </span>
+</button>
+<!-- Option B (Selected by Default) -->
+<button aria-pressed="true" class="option-card w-full text-left flex items-center gap-3.5 px-4 py-3.5 rounded-xl border-2 border-primary bg-primary-fixed/25 transition-all duration-150 active:scale-[0.98]" data-option="B" type="button">
+<span class="option-badge w-8 h-8 rounded-full flex items-center justify-center text-sm font-label font-semibold shrink-0 bg-primary text-on-primary transition-colors">
+          B
+        </span>
+<span class="option-label text-base font-semibold text-primary">
+          選項 B
+        </span>
+</button>
+<!-- Option C -->
+<button class="option-card w-full text-left flex items-center gap-3.5 px-4 py-3.5 rounded-xl border border-outline-variant/70 bg-surface-container-lowest hover:bg-surface-container-low transition-all duration-150 active:scale-[0.98]" data-option="C" type="button">
+<span class="option-badge w-8 h-8 rounded-full flex items-center justify-center text-sm font-label font-semibold shrink-0 bg-surface-container text-on-surface-variant transition-colors">
+          C
+        </span>
+<span class="option-label text-base font-medium text-on-surface">
+          選項 C
+        </span>
+</button>
+<!-- Option D -->
+<button class="option-card w-full text-left flex items-center gap-3.5 px-4 py-3.5 rounded-xl border border-outline-variant/70 bg-surface-container-lowest hover:bg-surface-container-low transition-all duration-150 active:scale-[0.98]" data-option="D" type="button">
+<span class="option-badge w-8 h-8 rounded-full flex items-center justify-center text-sm font-label font-semibold shrink-0 bg-surface-container text-on-surface-variant transition-colors">
+          D
+        </span>
+<span class="option-label text-base font-medium text-on-surface">
+          選項 D
+        </span>
+</button>
+</section>
+<!-- Bottom Primary Action -->
+<section class="mt-auto pt-2 flex flex-col items-center gap-2.5">
+<button class="w-full py-3.5 px-6 rounded-full bg-primary text-on-primary font-medium text-base tracking-wide hover:bg-primary-container active:scale-[0.98] transition-all duration-150 flex items-center justify-center gap-2" id="submit-btn" type="button">
+<span id="submit-text">送出答案</span>
+</button>
+<p class="text-xs text-on-surface-variant text-center">
+        老師結束作答前皆可隨時修改答案
+      </p>
+</section>
+</main>
+<!-- Slide Zoom Modal -->
+<div aria-modal="true" class="fixed inset-0 z-50 hidden items-center justify-center bg-inverse-surface/80 backdrop-blur-sm p-4" id="slide-modal" role="dialog">
+<div class="relative w-full max-w-2xl bg-surface rounded-xl overflow-hidden border border-outline-variant">
+<button aria-label="關閉預覽" class="absolute top-3 right-3 z-10 bg-surface/90 text-on-surface rounded-full p-1.5 border border-outline-variant/60 hover:bg-surface-container transition-colors" id="close-modal-btn" type="button">
+<span class="material-symbols-outlined text-xl block" data-icon="close">close</span>
+</button>
+<div class="aspect-video w-full bg-surface-container-low">
+<img class="w-full h-full object-cover" data-alt="A clean, minimalist educational presentation slide on a warm ivory background, illustrating forest vertical layers titled 森林垂直分層結構. Simple botanical line-art diagrams show canopy, understory, shrub, and forest floor tiers in deep forest green and muted earth tones. Crisp sans-serif typography, generous whitespace, calm organic academic aesthetic, high-key natural daylight." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBrqyKbOi_P7ugn9aupBEZ6JrniZWFTmKKqX5SkvXEuyGgfRBHbNAesUm7mGkmvpI6TbUKIMKtEyOB-aHXg4k-4c-W0tucMylvjGeyOZFHbrDzIOQPF7wLloH9NpHNz5p99-_tAkBs9sM-WsLkSWwajkDFgfp32wcDH-KUjnt2bKOwIJBqjCuIu9WVno38LvXL0l76zRzbRNcr2TBSoYHGIgpkWtR0IONIcpe3b81GMBA06edoZNKjn001r5MFgCJY"/>
+</div>
+</div>
+</div>
+<script>
+    (function () {
+      const optionCards = document.querySelectorAll('.option-card');
+      const submitBtn = document.getElementById('submit-btn');
+      const submitText = document.getElementById('submit-text');
+      const slidePreviewBtn = document.getElementById('slide-preview-btn');
+      const slideModal = document.getElementById('slide-modal');
+      const closeModalBtn = document.getElementById('close-modal-btn');
+
+      let selectedOption = 'B';
+
+      optionCards.forEach((card) => {
+        card.addEventListener('click', () => {
+          selectedOption = card.getAttribute('data-option');
+
+          optionCards.forEach((c) => {
+            const badge = c.querySelector('.option-badge');
+            const label = c.querySelector('.option-label');
+            const isSelected = c === card;
+
+            c.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+
+            if (isSelected) {
+              c.className = 'option-card w-full text-left flex items-center gap-3.5 px-4 py-3.5 rounded-xl border-2 border-primary bg-primary-fixed/25 transition-all duration-150 active:scale-[0.98]';
+              badge.className = 'option-badge w-8 h-8 rounded-full flex items-center justify-center text-sm font-label font-semibold shrink-0 bg-primary text-on-primary transition-colors';
+              label.className = 'option-label text-base font-semibold text-primary';
+            } else {
+              c.className = 'option-card w-full text-left flex items-center gap-3.5 px-4 py-3.5 rounded-xl border border-outline-variant/70 bg-surface-container-lowest hover:bg-surface-container-low transition-all duration-150 active:scale-[0.98]';
+              badge.className = 'option-badge w-8 h-8 rounded-full flex items-center justify-center text-sm font-label font-semibold shrink-0 bg-surface-container text-on-surface-variant transition-colors';
+              label.className = 'option-label text-base font-medium text-on-surface';
+            }
+          });
+
+          if (submitText.textContent !== '送出答案') {
+            submitText.textContent = '送出答案';
+          }
+        });
+      });
+
+      submitBtn.addEventListener('click', () => {
+        submitText.textContent = `已送出選項 ${selectedOption}`;
+        setTimeout(() => {
+          submitText.textContent = '更新答案';
+        }, 1800);
+      });
+
+      slidePreviewBtn.addEventListener('click', () => {
+        slideModal.classList.remove('hidden');
+        slideModal.classList.add('flex');
+      });
+
+      const closeModal = () => {
+        slideModal.classList.add('hidden');
+        slideModal.classList.remove('flex');
+      };
+
+      closeModalBtn.addEventListener('click', closeModal);
+      slideModal.addEventListener('click', (e) => {
+        if (e.target === slideModal) closeModal();
+      });
+    })();
+  </script>
+</body></html>

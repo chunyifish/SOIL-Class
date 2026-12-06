@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>SOIL Class — 課堂投影互動介面</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;700&amp;family=Noto+Serif+TC:wght@500;700&amp;family=Noto+Sans:wght@400;500;700&amp;family=Noto+Serif:wght@500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed-variant": "#00522a",
+            "background": "#faf9f5",
+            "tertiary-container": "#6f4c38",
+            "outline": "#707a70",
+            "surface-container-high": "#e9e8e4",
+            "secondary-fixed-dim": "#9dd75b",
+            "surface-dim": "#dbdad6",
+            "secondary": "#3f6a00",
+            "primary": "#004724",
+            "on-secondary-fixed": "#0f2000",
+            "secondary-container": "#b6f171",
+            "surface-container-low": "#f4f4f0",
+            "on-tertiary": "#ffffff",
+            "surface-bright": "#faf9f5",
+            "inverse-primary": "#8bd7a0",
+            "primary-container": "#0e6135",
+            "inverse-surface": "#2f312e",
+            "on-primary-container": "#8ddaa2",
+            "tertiary": "#553523",
+            "on-tertiary-fixed": "#2e1505",
+            "surface-container-highest": "#e3e2df",
+            "on-error": "#ffffff",
+            "on-tertiary-container": "#eebea5",
+            "on-background": "#1b1c1a",
+            "surface-variant": "#e3e2df",
+            "error": "#ba1a1a",
+            "surface": "#faf9f5",
+            "on-primary": "#ffffff",
+            "tertiary-fixed-dim": "#ecbca3",
+            "secondary-fixed": "#b8f474",
+            "on-secondary-container": "#426e00",
+            "on-secondary": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-surface": "#1b1c1a",
+            "on-surface-variant": "#404941",
+            "on-primary-fixed": "#00210e",
+            "surface-container": "#efeeea",
+            "primary-fixed-dim": "#8bd7a0",
+            "surface-tint": "#1e6c3e",
+            "tertiary-fixed": "#ffdbc9",
+            "on-tertiary-fixed-variant": "#603f2c",
+            "inverse-on-surface": "#f2f1ed",
+            "outline-variant": "#bfc9be",
+            "on-secondary-fixed-variant": "#2e4f00",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#a6f4ba",
+            "on-error-container": "#93000a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Noto Serif",
+              "Noto Serif TC",
+              "serif"
+            ],
+            "display": [
+              "Noto Serif",
+              "Noto Serif TC",
+              "serif"
+            ],
+            "body": [
+              "Noto Sans",
+              "Noto Sans TC",
+              "sans-serif"
+            ],
+            "label": [
+              "Inter",
+              "Noto Sans TC",
+              "sans-serif"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+    .glass-panel {
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased selection:bg-primary-fixed selection:text-on-primary-fixed overflow-hidden">
+<div class="relative w-screen h-screen overflow-hidden flex items-center justify-center bg-surface">
+<!-- 1. Background Layer: Academic Lecture Slide -->
+<main aria-hidden="true" class="absolute inset-0 w-full h-full px-16 py-14 flex flex-col justify-between select-none pointer-events-none opacity-45">
+<!-- Slide Header -->
+<div class="flex items-baseline justify-between border-b border-outline-variant/60 pb-4">
+<div>
+<p class="font-label text-xs tracking-widest text-on-surface-variant mb-1">ECOLOGY 101 · LECTURE 04</p>
+<h1 class="font-headline text-3xl font-bold text-on-surface tracking-tight">生態學導論：森林層次與土壤養分循環</h1>
+</div>
+<span class="font-label text-xs text-on-surface-variant">Slide 14 / 32</span>
+</div>
+<!-- Slide Body: Muted Diagram & Bullet Points -->
+<div class="grid grid-cols-12 gap-12 my-auto items-center">
+<!-- Left: Bullet Points -->
+<div class="col-span-6 space-y-6">
+<div class="space-y-2">
+<h2 class="font-headline text-xl font-bold text-primary">森林垂直分層結構</h2>
+<p class="text-sm text-on-surface-variant leading-relaxed">
+              森林生態系依植物高度與光照需求形成明顯的垂直分層，各層次在微氣候調節與物質循環中扮演不同角色。
+            </p>
+</div>
+<ul class="space-y-4 text-sm text-on-surface-variant">
+<li class="flex items-start gap-3">
+<span class="mt-1.5 w-2 h-2 rounded-full bg-primary/60 shrink-0"></span>
+<span><strong class="text-on-surface font-medium">樹冠層 (Canopy)：</strong>吸收 70%–80% 的太陽輻射，為主要初級生產者所在。</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="mt-1.5 w-2 h-2 rounded-full bg-secondary/60 shrink-0"></span>
+<span><strong class="text-on-surface font-medium">亞冠層與灌木層：</strong>耐陰植物為主，提供鳥類與昆蟲棲息微環境。</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="mt-1.5 w-2 h-2 rounded-full bg-tertiary/60 shrink-0"></span>
+<span><strong class="text-on-surface font-medium">地被與腐植質層 (O/A Horizon)：</strong>枯枝落葉經土壤微生物分解，釋放氮、磷等無機養分回歸根系。</span>
+</li>
+</ul>
+</div>
+<!-- Right: Minimalist Soil Horizon & Canopy Diagram -->
+<div class="col-span-6 bg-surface-container-low/80 border border-outline-variant/50 rounded-xl p-8 flex flex-col gap-3">
+<div class="text-xs font-label text-on-surface-variant mb-1">圖 4-2：森林垂直分層與土壤剖面示意</div>
+<div class="h-14 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-between px-4">
+<span class="text-xs font-medium text-primary">樹冠層 Canopy</span>
+<span class="text-xs text-on-surface-variant">高光量 · 光合作用核心</span>
+</div>
+<div class="h-12 rounded-lg bg-secondary/10 border border-secondary/20 flex items-center justify-between px-4">
+<span class="text-xs font-medium text-secondary">灌木與草本層 Understory</span>
+<span class="text-xs text-on-surface-variant">散射光 · 濕度穩定</span>
+</div>
+<div class="h-12 rounded-lg bg-tertiary/10 border border-tertiary/20 flex items-center justify-between px-4">
+<span class="text-xs font-medium text-tertiary">腐植質層 O-Horizon</span>
+<span class="text-xs text-on-surface-variant">微生物分解 · 養分釋放</span>
+</div>
+<div class="h-12 rounded-lg bg-surface-container-high border border-outline-variant/60 flex items-center justify-between px-4">
+<span class="text-xs font-medium text-on-surface-variant">礦質土層 A/B-Horizon</span>
+<span class="text-xs text-on-surface-variant">根系吸收 · 養分儲存</span>
+</div>
+</div>
+</div>
+<!-- Slide Footer -->
+<div class="flex items-center justify-between text-xs text-on-surface-variant border-t border-outline-variant/40 pt-3">
+<span>國立自然科學課程 · 生態學導論</span>
+<span>SOIL Academic Presentation</span>
+</div>
+</main>
+<!-- 2. Top-Left Floating QR Join Card -->
+<aside class="fixed top-6 left-6 z-20 w-64 glass-panel bg-surface-container-lowest/85 border border-outline-variant/60 rounded-xl shadow-lg shadow-on-surface/5 p-4 flex flex-col gap-3.5">
+<!-- Header -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-sm">eco</span>
+</span>
+<span class="font-headline font-bold text-sm text-primary tracking-tight">SOIL Class</span>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-container/70 text-on-secondary-container text-xs font-label font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span>
+          32 人
+        </span>
+</div>
+<!-- Room Code + QR Code -->
+<div class="flex items-center justify-between gap-3 bg-surface-container-low/80 rounded-lg p-3 border border-outline-variant/40">
+<div>
+<p class="text-[11px] font-label text-on-surface-variant mb-0.5">課堂代碼</p>
+<p class="font-label text-3xl font-bold tracking-wider text-on-surface leading-none">4821</p>
+</div>
+<!-- Crisp Square QR Code -->
+<div class="w-16 h-16 bg-surface-container-lowest p-1.5 rounded-lg border border-outline-variant/50 shrink-0 grid grid-cols-5 grid-rows-5 gap-0.5">
+<div class="col-span-2 row-span-2 border-2 border-on-surface rounded-sm"></div>
+<div class="bg-on-surface rounded-[1px]"></div>
+<div class="col-span-2 row-span-2 border-2 border-on-surface rounded-sm"></div>
+<div class="bg-transparent"></div>
+<div class="bg-on-surface rounded-[1px]"></div>
+<div class="bg-on-surface rounded-[1px]"></div>
+<div class="bg-transparent"></div>
+<div class="bg-on-surface rounded-[1px]"></div>
+<div class="col-span-2 row-span-2 border-2 border-on-surface rounded-sm"></div>
+<div class="bg-on-surface rounded-[1px]"></div>
+<div class="bg-transparent"></div>
+<div class="bg-on-surface rounded-[1px]"></div>
+</div>
+</div>
+<!-- Segmented Mode Pill -->
+<div class="grid grid-cols-2 p-0.5 rounded-full bg-surface-container-high/80 border border-outline-variant/40 text-xs font-label">
+<button class="py-1 px-2 rounded-full bg-surface-container-lowest text-primary font-semibold shadow-sm transition-all" type="button">
+          公網 4G/5G
+        </button>
+<button class="py-1 px-2 rounded-full text-on-surface-variant hover:text-on-surface transition-all" type="button">
+          區網備援
+        </button>
+</div>
+<!-- Copyable URL Bar -->
+<button class="w-full flex items-center justify-between px-3 py-1.5 rounded-lg bg-surface-container-low/90 hover:bg-surface-container border border-outline-variant/50 text-xs font-label text-on-surface-variant transition-colors" id="copyUrlBtn" type="button">
+<span class="truncate">soil.class/4821</span>
+<span class="material-symbols-outlined text-sm text-primary" id="copyIcon">content_copy</span>
+</button>
+</aside>
+<!-- 3. Top-Right Floating Countdown Timer Widget -->
+<aside class="fixed top-6 right-6 z-20 w-60 glass-panel bg-surface-container-lowest/85 border border-outline-variant/60 rounded-xl shadow-lg shadow-on-surface/5 p-4 flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-base text-primary">timer</span>
+<span class="text-xs font-label font-medium">計時器</span>
+</div>
+<div class="flex items-center gap-1.5">
+<button aria-label="播放或暫停" class="w-7 h-7 rounded-full bg-primary-container text-on-primary flex items-center justify-center hover:bg-primary transition-colors" id="timerToggleBtn" type="button">
+<span class="material-symbols-outlined text-base" id="timerToggleIcon">pause</span>
+</button>
+<button aria-label="重設" class="w-7 h-7 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center hover:bg-surface-container-highest hover:text-on-surface transition-colors" id="timerResetBtn" type="button">
+<span class="material-symbols-outlined text-base">refresh</span>
+</button>
+</div>
+</div>
+<!-- Monospace Countdown -->
+<div class="flex items-baseline justify-between">
+<span class="font-label text-3xl font-bold tracking-tight text-on-surface tabular-nums" id="timerDisplay">00:45</span>
+<span class="text-[11px] font-label text-on-surface-variant">剩餘時間</span>
+</div>
+<!-- Thin Horizontal Progress Bar -->
+<div class="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+<div class="h-full bg-primary-container rounded-full transition-all duration-500" id="timerProgress" style="width: 75%;"></div>
+</div>
+<!-- Tiny Preset Pills -->
+<div class="grid grid-cols-4 gap-1.5 pt-0.5">
+<button class="preset-btn py-1 rounded-full text-[11px] font-label font-medium bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant border border-outline-variant/40 transition-colors" data-seconds="30" type="button">30s</button>
+<button class="preset-btn py-1 rounded-full text-[11px] font-label font-medium bg-primary/10 text-primary border border-primary/30 transition-colors" data-seconds="60" type="button">1m</button>
+<button class="preset-btn py-1 rounded-full text-[11px] font-label font-medium bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant border border-outline-variant/40 transition-colors" data-seconds="180" type="button">3m</button>
+<button class="preset-btn py-1 rounded-full text-[11px] font-label font-medium bg-surface-container-low hover:bg-surface-container-high text-on-surface-variant border border-outline-variant/40 transition-colors" data-seconds="300" type="button">5m</button>
+</div>
+</aside>
+<!-- 4. Center Floating Live Results Modal -->
+<section class="relative z-30 w-full max-w-xl mx-4 glass-panel bg-surface-container-lowest/88 border border-outline-variant/60 rounded-xl shadow-xl shadow-on-surface/10 p-6 flex flex-col gap-5">
+<!-- Top Row: Status Badges & Action Pills -->
+<div class="flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-xs font-label font-medium">選擇題</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-secondary-container/75 text-on-secondary-container text-xs font-label font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span>
+            收卷中
+          </span>
+<span class="text-xs font-label text-on-surface-variant ml-1">已收到 <strong class="text-on-surface font-semibold">28 / 32</strong> 份</span>
+</div>
+<div class="flex items-center gap-1.5">
+<button class="px-2.5 py-1 rounded-full bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/50 text-xs font-label text-on-surface-variant transition-colors" type="button">看截圖</button>
+<button class="px-2.5 py-1 rounded-full bg-primary/10 hover:bg-primary/15 border border-primary/30 text-xs font-label font-medium text-primary transition-colors" type="button">顯示正解</button>
+<button class="px-2.5 py-1 rounded-full bg-error-container/70 hover:bg-error-container text-on-error-container text-xs font-label font-medium transition-colors" type="button">停止作答</button>
+<button aria-label="最小化" class="w-7 h-7 rounded-full hover:bg-surface-container-high text-on-surface-variant flex items-center justify-center transition-colors ml-1" type="button">
+<span class="material-symbols-outlined text-base">remove</span>
+</button>
+<button aria-label="關閉" class="w-7 h-7 rounded-full hover:bg-surface-container-high text-on-surface-variant flex items-center justify-center transition-colors" type="button">
+<span class="material-symbols-outlined text-base">close</span>
+</button>
+</div>
+</div>
+<!-- Question Heading -->
+<h2 class="font-headline text-xl font-bold text-on-surface leading-snug">
+        請問下列哪一個選項最符合本頁重點？
+      </h2>
+<!-- 4 Horizontal Bar Chart Rows -->
+<div class="space-y-3">
+<!-- Option A -->
+<div class="relative rounded-lg border border-outline-variant/50 bg-surface-container-low/70 overflow-hidden">
+<div class="absolute inset-y-0 left-0 bg-surface-container-highest/90 transition-all duration-500" style="width: 11%;"></div>
+<div class="relative flex items-center justify-between px-4 py-3">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-surface-container-lowest border border-outline-variant/60 text-xs font-label font-semibold text-on-surface-variant flex items-center justify-center">A</span>
+<span class="text-sm text-on-surface">選項 A</span>
+</div>
+<span class="text-xs font-label font-medium text-on-surface-variant tabular-nums">3 / 11%</span>
+</div>
+</div>
+<!-- Option B (Correct Answer Highlighted in #0E6135 / bg-primary-container) -->
+<div class="relative rounded-lg border border-primary-container bg-primary-container/10 overflow-hidden">
+<div class="absolute inset-y-0 left-0 bg-primary-container transition-all duration-500" style="width: 68%;"></div>
+<div class="relative flex items-center justify-between px-4 py-3">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-surface-container-lowest text-xs font-label font-bold text-primary-container flex items-center justify-center">B</span>
+<span class="text-sm font-medium text-on-primary">選項 B</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-lowest/90 text-primary-container text-[11px] font-label font-bold">正解</span>
+</div>
+<span class="text-xs font-label font-bold text-on-surface tabular-nums">19 / 68%</span>
+</div>
+</div>
+<!-- Option C -->
+<div class="relative rounded-lg border border-outline-variant/50 bg-surface-container-low/70 overflow-hidden">
+<div class="absolute inset-y-0 left-0 bg-surface-container-highest/90 transition-all duration-500" style="width: 14%;"></div>
+<div class="relative flex items-center justify-between px-4 py-3">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-surface-container-lowest border border-outline-variant/60 text-xs font-label font-semibold text-on-surface-variant flex items-center justify-center">C</span>
+<span class="text-sm text-on-surface">選項 C</span>
+</div>
+<span class="text-xs font-label font-medium text-on-surface-variant tabular-nums">4 / 14%</span>
+</div>
+</div>
+<!-- Option D -->
+<div class="relative rounded-lg border border-outline-variant/50 bg-surface-container-low/70 overflow-hidden">
+<div class="absolute inset-y-0 left-0 bg-surface-container-highest/90 transition-all duration-500" style="width: 7%;"></div>
+<div class="relative flex items-center justify-between px-4 py-3">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-surface-container-lowest border border-outline-variant/60 text-xs font-label font-semibold text-on-surface-variant flex items-center justify-center">D</span>
+<span class="text-sm text-on-surface">選項 D</span>
+</div>
+<span class="text-xs font-label font-medium text-on-surface-variant tabular-nums">2 / 7%</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 5. Bottom-Center Floating Pill Dock -->
+<nav aria-label="課堂控制列" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 glass-panel bg-surface-container-lowest/90 border border-outline-variant/60 rounded-full shadow-lg shadow-on-surface/10 px-3 py-1.5 flex items-center gap-1.5 whitespace-nowrap">
+<!-- SOIL Mark -->
+<div class="flex items-center gap-1.5 pl-2 pr-2.5">
+<span class="material-symbols-outlined text-lg text-primary">eco</span>
+<span class="font-headline font-bold text-sm text-primary tracking-tight">SOIL</span>
+</div>
+<button class="px-3 py-1.5 rounded-full text-xs font-label font-medium text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" type="button">
+        題組
+      </button>
+<!-- Primary Pill Button -->
+<button class="px-4 py-1.5 rounded-full bg-primary-container hover:bg-primary text-on-primary text-xs font-label font-semibold flex items-center gap-1 shadow-sm transition-colors" type="button">
+<span>下一題 Q2</span>
+<span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+<button class="px-3 py-1.5 rounded-full text-xs font-label font-medium text-primary bg-primary/10 hover:bg-primary/15 transition-colors" type="button">
+        結果 (28)
+      </button>
+<!-- Vertical Divider -->
+<div class="w-px h-5 bg-outline-variant/60 mx-1"></div>
+<button class="px-2.5 py-1.5 rounded-full text-xs font-label text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-base">edit</span>
+<span>畫筆</span>
+</button>
+<button class="px-2.5 py-1.5 rounded-full text-xs font-label text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-base">timer</span>
+<span>計時</span>
+</button>
+<button class="px-2.5 py-1.5 rounded-full text-xs font-label text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-base">casino</span>
+<span>抽籤</span>
+</button>
+<button class="px-2.5 py-1.5 rounded-full text-xs font-label text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex items-center gap-1 transition-colors" type="button">
+<span class="material-symbols-outlined text-base">group</span>
+<span>32人</span>
+</button>
+<div class="w-px h-5 bg-outline-variant/60 mx-1"></div>
+<button aria-label="前往主控台" class="w-8 h-8 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex items-center justify-center transition-colors" type="button">
+<span class="material-symbols-outlined text-lg">dashboard</span>
+</button>
+<button aria-label="收合工具列" class="w-8 h-8 rounded-full text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface flex items-center justify-center transition-colors" type="button">
+<span class="material-symbols-outlined text-lg">keyboard_arrow_down</span>
+</button>
+<button aria-label="結束課堂" class="w-8 h-8 rounded-full text-error hover:bg-error-container/70 flex items-center justify-center transition-colors" type="button">
+<span class="material-symbols-outlined text-lg">power_settings_new</span>
+</button>
+</nav>
+</div>
+<script>
+    // Copy URL micro-interaction
+    const copyUrlBtn = document.getElementById('copyUrlBtn');
+    const copyIcon = document.getElementById('copyIcon');
+    copyUrlBtn.addEventListener('click', () => {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText('https://soil.class/4821').catch(() => {});
+      }
+      copyIcon.textContent = 'check';
+      setTimeout(() => {
+        copyIcon.textContent = 'content_copy';
+      }, 1500);
+    });
+
+    // Countdown Timer micro-interaction
+    let totalSeconds = 60;
+    let remainingSeconds = 45;
+    let isRunning = false;
+    let intervalId = null;
+
+    const timerDisplay = document.getElementById('timerDisplay');
+    const timerProgress = document.getElementById('timerProgress');
+    const timerToggleBtn = document.getElementById('timerToggleBtn');
+    const timerToggleIcon = document.getElementById('timerToggleIcon');
+    const timerResetBtn = document.getElementById('timerResetBtn');
+    const presetBtns = document.querySelectorAll('.preset-btn');
+
+    function updateTimerUI() {
+      const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, '0');
+      const secs = String(remainingSeconds % 60).padStart(2, '0');
+      timerDisplay.textContent = `${mins}:${secs}`;
+      const pct = totalSeconds > 0 ? (remainingSeconds / totalSeconds) * 100 : 0;
+      timerProgress.style.width = `${pct}%`;
+    }
+
+    timerToggleBtn.addEventListener('click', () => {
+      isRunning = !isRunning;
+      timerToggleIcon.textContent = isRunning ? 'pause' : 'play_arrow';
+      if (isRunning) {
+        intervalId = setInterval(() => {
+          if (remainingSeconds > 0) {
+            remainingSeconds--;
+            updateTimerUI();
+          } else {
+            clearInterval(intervalId);
+            isRunning = false;
+            timerToggleIcon.textContent = 'play_arrow';
+          }
+        }, 1000);
+      } else {
+        clearInterval(intervalId);
+      }
+    });
+
+    timerResetBtn.addEventListener('click', () => {
+      clearInterval(intervalId);
+      isRunning = false;
+      timerToggleIcon.textContent = 'play_arrow';
+      remainingSeconds = totalSeconds;
+      updateTimerUI();
+    });
+
+    presetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        clearInterval(intervalId);
+        isRunning = false;
+        timerToggleIcon.textContent = 'play_arrow';
+        totalSeconds = parseInt(btn.dataset.seconds, 10);
+        remainingSeconds = totalSeconds;
+        updateTimerUI();
+      });
+    });
+
+    // Initial state: paused icon ready to play
+    timerToggleIcon.textContent = 'play_arrow';
+  </script>
+</body></html>

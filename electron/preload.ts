@@ -1,0 +1,99 @@
+import { contextBridge, ipcRenderer } from 'electron';
+import {
+  AiGeneratedQuestionDraft,
+  AiSummaryResult,
+  AppSettings,
+  DisplayInfo,
+  GeminiModelId,
+  Question,
+  QuestionType,
+  SessionSnapshot,
+} from '../src/shared/types';
+
+export type OverlayCommand =
+  | 'snip-question'
+  | 'toggle-draw'
+  | 'stop-question'
+  | 'toggle-timer'
+  | 'toggle-picker'
+  | 'toggle-qr';
+
+export interface SoilAPI {
+  getDisplays: () => Promise<DisplayInfo[]>;
+  getSession: () => Promise<SessionSnapshot>;
+  startSession: (params: {
+    className: string;
+    roster: string[];
+    displayId: number;
+  }) => Promise<SessionSnapshot>;
+  stopSession: () => Promise<SessionSnapshot>;
+  captureScreen: () => Promise<string | null>;
+  launchDirectQuestion: (
+    question: Question,
+    screenshotDataUrl?: string
+  ) => Promise<SessionSnapshot>;
+  rerunActiveQuestion: () => Promise<SessionSnapshot>;
+  closeQuestion: () => Promise<SessionSnapshot>;
+  reopenQuestion: () => Promise<SessionSnapshot>;
+  clearActiveQuestion: () => Promise<SessionSnapshot>;
+  toggleCorrectAnswer: () => Promise<SessionSnapshot>;
+  setUrlMode: (mode: 'public' | 'lan') => Promise<SessionSnapshot>;
+  restartTunnel: () => Promise<void>;
+  setOverlayInteractive: (interactive: boolean) => void;
+  openDashboard: () => void;
+  generateQrDataUrl: (text: string) => Promise<string>;
+  getSettings: () => Promise<AppSettings>;
+  saveSettings: (patch: Partial<AppSettings>) => Promise<AppSettings>;
+  testGeminiConnection: (
+    apiKey: string,
+    model: GeminiModelId
+  ) => Promise<{ ok: boolean; message: string }>;
+  generateAiQuestionFromImage: (params: {
+    imageDataUrl: string;
+    targetType: QuestionType;
+    allowMultiple?: boolean;
+    isTrueFalse?: boolean;
+    customHint?: string;
+  }) => Promise<AiGeneratedQuestionDraft>;
+  summarizeActiveShortAnswers: () => Promise<AiSummaryResult>;
+  onSessionUpdate: (cb: (snapshot: SessionSnapshot) => void) => () => void;
+  onOverlayCommand: (cb: (cmd: OverlayCommand) => void) => () => void;
+}
+
+const api: SoilAPI = {
+  getDisplays: () => ipcRenderer.invoke('displays:get'),
+  getSession: () => ipcRenderer.invoke('session:get'),
+  startSession: (params) => ipcRenderer.invoke('session:start', params),
+  stopSession: () => ipcRenderer.invoke('session:stop'),
+  captureScreen: () => ipcRenderer.invoke('screen:capture'),
+  launchDirectQuestion: (question, screenshotDataUrl) =>
+    ipcRenderer.invoke('session:launchDirect', { question, screenshotDataUrl }),
+  rerunActiveQuestion: () => ipcRenderer.invoke('session:rerunQuestion'),
+  closeQuestion: () => ipcRenderer.invoke('session:closeQuestion'),
+  reopenQuestion: () => ipcRenderer.invoke('session:reopenQuestion'),
+  clearActiveQuestion: () => ipcRenderer.invoke('session:clearActiveQuestion'),
+  toggleCorrectAnswer: () => ipcRenderer.invoke('session:toggleCorrectAnswer'),
+  setUrlMode: (mode) => ipcRenderer.invoke('session:setUrlMode', mode),
+  restartTunnel: () => ipcRenderer.invoke('session:restartTunnel'),
+  setOverlayInteractive: (interactive) => ipcRenderer.send('overlay:setInteractive', interactive),
+  openDashboard: () => ipcRenderer.send('dashboard:show'),
+  generateQrDataUrl: (text) => ipcRenderer.invoke('qr:generate', text),
+  getSettings: () => ipcRenderer.invoke('settings:get'),
+  saveSettings: (patch) => ipcRenderer.invoke('settings:save', patch),
+  testGeminiConnection: (apiKey, model) =>
+    ipcRenderer.invoke('settings:testGemini', { apiKey, model }),
+  generateAiQuestionFromImage: (params) => ipcRenderer.invoke('ai:generateFromImage', params),
+  summarizeActiveShortAnswers: () => ipcRenderer.invoke('ai:summarizeActive'),
+  onSessionUpdate: (cb) => {
+    const handler = (_event: Electron.IpcRendererEvent, snapshot: SessionSnapshot) => cb(snapshot);
+    ipcRenderer.on('session:updated', handler);
+    return () => ipcRenderer.removeListener('session:updated', handler);
+  },
+  onOverlayCommand: (cb) => {
+    const handler = (_event: Electron.IpcRendererEvent, cmd: OverlayCommand) => cb(cmd);
+    ipcRenderer.on('overlay:command', handler);
+    return () => ipcRenderer.removeListener('overlay:command', handler);
+  },
+};
+
+contextBridge.exposeInMainWorld('soilAPI', api);

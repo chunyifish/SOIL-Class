@@ -1,0 +1,691 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  AlertCircle,
+  GripVertical,
+  Image as ImageIcon,
+  Lightbulb,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  Minus,
+  Play,
+  RotateCcw,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import {
+  ActiveQuestionState,
+  AiSummaryResult,
+  DrawingResponse,
+  TextResponse,
+} from '../../shared/types';
+import { useDraggable } from '../../hooks/useDraggable';
+
+interface ResultsPanelProps {
+  visible: boolean;
+  activeQuestion: ActiveQuestionState | null;
+  participantCount: number;
+  onMinimize: () => void;
+  onHoverChange: (hovering: boolean) => void;
+  onDragStateChange?: (dragging: boolean) => void;
+}
+
+const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+const TRUE_FALSE_LETTERS = ['O', 'X'];
+const CLOUD_PALETTE = [
+  'text-primary bg-primary/10 border-primary/20',
+  'text-on-secondary-container bg-secondary-container/75 border-secondary/20',
+  'text-tertiary bg-tertiary-fixed/75 border-tertiary/20',
+  'text-on-surface-variant bg-surface-container border-outline-variant/60',
+];
+
+function getTypeLabel(question: ActiveQuestionState['question']): string {
+  switch (question.type) {
+    case 'mcq':
+      if (question.isTrueFalse) return '是非題';
+      return question.allowMultiple ? '多選題' : '單選題';
+    case 'wordcloud':
+      return '文字雲';
+    case 'short_answer':
+      return '簡答牆';
+    case 'pin':
+      return '圖上點選';
+    case 'drawing':
+      return '截圖手繪';
+    default:
+      return '互動';
+  }
+}
+
+const PIN_COLORS = [
+  '#004724',
+  '#dc2626',
+  '#2563eb',
+  '#d97706',
+  '#7c3aed',
+  '#0891b2',
+  '#db2777',
+  '#3f6a00',
+];
+
+export const ResultsPanel: React.FC<ResultsPanelProps> = ({
+  visible,
+  activeQuestion,
+  participantCount,
+  onMinimize,
+  onHoverChange,
+  onDragStateChange,
+}) => {
+  const [spotlightText, setSpotlightText] = useState<TextResponse | null>(null);
+  const [spotlightDrawing, setSpotlightDrawing] = useState<DrawingResponse | null>(null);
+  const [showScreenshot, setShowScreenshot] = useState(false);
+  const [aiSummary, setAiSummary] = useState<AiSummaryResult | null>(null);
+  const [summarizing, setSummarizing] = useState(false);
+  const [summaryError, setSummaryError] = useState('');
+  const [showPinNames, setShowPinNames] = useState(true);
+  const [isFullscreenSize, setIsFullscreenSize] = useState(false);
+  const { dragHandleProps, transformStyle, isDragging, resetPosition } = useDraggable(
+    visible,
+    onDragStateChange
+  );
+
+  const activeQId = activeQuestion?.question.id;
+  useEffect(() => {
+    setAiSummary(null);
+    setSummaryError('');
+    setShowScreenshot(false);
+  }, [activeQId]);
+
+  const handleSummarize = async () => {
+    setSummarizing(true);
+    setSummaryError('');
+    try {
+      const res = await window.soilAPI?.summarizeActiveShortAnswers();
+      if (res) setAiSummary(res);
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : String(err);
+      setSummaryError(raw.replace(/^Error invoking remote method '[^']+':\s*/i, ''));
+    } finally {
+      setSummarizing(false);
+    }
+  };
+
+  const wordCloudItems = useMemo(() => {
+    if (!activeQuestion || activeQuestion.question.type !== 'wordcloud') return [];
+    const map = new Map<string, { label: string; count: number }>();
+    for (const r of activeQuestion.textResponses) {
+      const normalized = r.text.trim().toLowerCase();
+      if (!normalized) continue;
+      const existing = map.get(normalized);
+      if (existing) existing.count++;
+      else map.set(normalized, { label: r.text.trim(), count: 1 });
+    }
+    return Array.from(map.values()).sort((a, b) => b.count - a.count);
+  }, [activeQuestion]);
+
+  if (!visible || !activeQuestion) return null;
+
+  const {
+    question,
+    status,
+    roundNumber,
+    previousRound,
+    showCorrectAnswer,
+    mcqResponses,
+    textResponses,
+    pinResponses,
+    drawingResponses,
+  } = activeQuestion;
+
+  const responseCount =
+    question.type === 'mcq'
+      ? mcqResponses.length
+      : question.type === 'pin'
+      ? pinResponses.length
+      : question.type === 'drawing'
+      ? drawingResponses.length
+      : textResponses.length;
+
+  const maxWordCount = wordCloudItems[0]?.count || 1;
+
+  return (
+    <div className="fixed inset-0 z-30 flex items-center justify-center p-4 pb-20 pointer-events-none">
+      <div
+        data-overlay-interactive="true"
+        data-draggable-root="true"
+        style={transformStyle}
+        className={`pointer-events-auto flex flex-col rounded-2xl bg-surface-lowest/97 text-on-surface border border-outline-variant/70 shadow-2xl backdrop-blur-xl overflow-hidden transition-[width,height,max-width] duration-200 ${
+          isFullscreenSize
+            ? 'w-[96vw] h-[88vh] max-w-none'
+            : 'w-[90vw] max-w-6xl min-h-[66vh] max-h-[86vh]'
+        } ${isDragging ? 'ring-2 ring-primary/40' : ''}`}
+        onMouseEnter={() => onHoverChange(true)}
+        onMouseLeave={() => onHoverChange(false)}
+      >
+        {/* Stitch Overlay Header — Drag Handle */}
+        <div
+          {...dragHandleProps}
+          className="px-6 pt-5 pb-4 border-b border-outline-variant/40 bg-surface/75 space-y-3 cursor-grab active:cursor-grabbing select-none"
+          title="按住標題列可自由拖曳移動視窗"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs">
+              <GripVertical className="w-3.5 h-3.5 text-outline shrink-0" />
+              <span className="rounded-full bg-surface-container text-on-surface-variant px-2.5 py-0.5 font-medium">
+                {getTypeLabel(question)}
+                {roundNumber > 1 ? `・第 ${roundNumber} 輪` : ''}
+              </span>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-medium ${
+                  status === 'collecting'
+                    ? 'bg-secondary-container text-on-secondary-container'
+                    : 'bg-surface-container text-outline'
+                }`}
+              >
+                {status === 'collecting' && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-secondary" />
+                )}
+                {status === 'collecting' ? '作答中' : '已停止'}
+              </span>
+              <span className="text-on-surface-variant">
+                已收到 <strong className="text-on-surface font-semibold">{responseCount}</strong>
+                {participantCount > 0 ? ` / ${participantCount} 份` : ' 份'}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              {activeQuestion.screenshotDataUrl && question.type !== 'pin' && (
+                <button
+                  type="button"
+                  onClick={() => setShowScreenshot((s) => !s)}
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium border transition ${
+                    showScreenshot
+                      ? 'bg-primary text-white border-primary'
+                      : 'bg-surface-lowest hover:bg-surface-container text-on-surface-variant border-outline-variant/70'
+                  }`}
+                >
+                  <ImageIcon className="w-3 h-3" />
+                  {showScreenshot ? '看統計' : '看截圖'}
+                </button>
+              )}
+
+              {question.type === 'pin' && (
+                <button
+                  type="button"
+                  onClick={() => setShowPinNames((v) => !v)}
+                  className="rounded-full bg-surface-lowest hover:bg-surface-container text-on-surface-variant border border-outline-variant/70 px-3 py-1 text-xs font-medium transition"
+                >
+                  {showPinNames ? '隱藏姓名' : '顯示姓名'}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => window.soilAPI?.rerunActiveQuestion()}
+                className="inline-flex items-center gap-1 rounded-full bg-surface-lowest hover:bg-surface-container text-on-surface-variant border border-outline-variant/70 px-3 py-1 text-xs font-medium transition"
+                title="清空本輪重做一次，並保留上輪人數作對照"
+              >
+                <RotateCcw className="w-3 h-3" />
+                再做一次
+              </button>
+
+              {question.type === 'mcq' && (question.correctIndices?.length || 0) > 0 && (
+                <button
+                  type="button"
+                  onClick={() => window.soilAPI?.toggleCorrectAnswer()}
+                  className={`rounded-full px-3 py-1 text-xs font-medium border transition ${
+                    showCorrectAnswer
+                      ? 'bg-primary/12 text-primary border-primary/40 font-semibold'
+                      : 'bg-surface-lowest hover:bg-surface-container text-on-surface-variant border-outline-variant/70'
+                  }`}
+                >
+                  {showCorrectAnswer ? '隱藏正解' : '顯示正解'}
+                </button>
+              )}
+
+              {(question.type === 'short_answer' || question.type === 'wordcloud') &&
+                textResponses.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={summarizing}
+                    onClick={handleSummarize}
+                    className="inline-flex items-center gap-1 rounded-full bg-primary/10 hover:bg-primary/15 border border-primary/25 text-primary px-3 py-1 text-xs font-semibold transition disabled:opacity-50"
+                  >
+                    {summarizing ? (
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                    ) : (
+                      <Sparkles className="w-3 h-3" />
+                    )}
+                    {summarizing ? '歸納中...' : aiSummary ? '重新 AI 歸納' : 'AI 歸納觀點'}
+                  </button>
+                )}
+
+              {status === 'collecting' ? (
+                <button
+                  type="button"
+                  onClick={() => window.soilAPI?.closeQuestion()}
+                  className="rounded-full bg-[#ffdad6] hover:bg-[#ffc6bf] text-[#93000a] px-3 py-1 text-xs font-medium transition"
+                >
+                  停止作答
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => window.soilAPI?.reopenQuestion()}
+                  className="inline-flex items-center gap-1 rounded-full bg-primary hover:bg-primary-container text-white px-3 py-1 text-xs font-medium transition"
+                >
+                  <Play className="w-3 h-3 fill-current" />
+                  繼續作答
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsFullscreenSize((v) => !v);
+                  resetPosition();
+                }}
+                className="p-1.5 rounded-full hover:bg-surface-container text-on-surface-variant"
+                title={isFullscreenSize ? '恢復標準大視窗' : '放大至近全螢幕'}
+              >
+                {isFullscreenSize ? (
+                  <Minimize2 className="w-4 h-4" />
+                ) : (
+                  <Maximize2 className="w-4 h-4" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={onMinimize}
+                className="p-1.5 rounded-full hover:bg-surface-container text-on-surface-variant"
+                title="隱藏結果視窗（可隨時從下方工具列再顯示）"
+              >
+                <Minus className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => window.soilAPI?.clearActiveQuestion()}
+                className="p-1.5 rounded-full hover:bg-surface-container text-on-surface-variant hover:text-[#93000a]"
+                title="結束本題"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <h2 className="font-headline text-2xl sm:text-3xl font-bold text-on-surface leading-snug">
+            {question.title}
+          </h2>
+        </div>
+
+        {/* Body — Classroom-Readable Enlarged Results */}
+        <div className="flex-1 overflow-y-auto p-6 sm:p-8 bg-surface-lowest/85 space-y-5">
+          {summaryError && (
+            <div className="rounded-xl bg-[#ffdad6]/80 text-[#93000a] px-4 py-3 text-xs flex items-center justify-between gap-2">
+              <span>{summaryError}</span>
+              <button
+                type="button"
+                onClick={() => setSummaryError('')}
+                className="p-0.5 rounded-full hover:bg-black/5"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {aiSummary && (
+            <div className="rounded-2xl bg-surface border border-primary/25 p-5 space-y-3.5">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-primary">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Gemini AI 全班觀點即時歸納
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAiSummary(null)}
+                  className="text-xs text-outline hover:text-on-surface"
+                >
+                  收起摘要
+                </button>
+              </div>
+              <p className="text-sm font-medium text-on-surface leading-relaxed">
+                {aiSummary.overview}
+              </p>
+
+              {aiSummary.keyThemes.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {aiSummary.keyThemes.map((t, i) => (
+                    <div
+                      key={i}
+                      className="rounded-xl bg-surface-lowest border border-outline-variant/60 p-3 space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-primary">{t.theme}</span>
+                        <span className="rounded-full bg-secondary-container/70 text-on-secondary-container px-2 py-0.5 text-[10px] font-semibold shrink-0">
+                          {t.countEstimate}
+                        </span>
+                      </div>
+                      <p className="text-xs text-on-surface-variant leading-relaxed">{t.detail}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {aiSummary.misconceptions.length > 0 && (
+                <div className="rounded-xl bg-tertiary-fixed/50 border border-tertiary/15 px-3.5 py-2.5 text-xs text-on-tertiary-fixed space-y-1">
+                  <div className="font-semibold inline-flex items-center gap-1">
+                    <AlertCircle className="w-3.5 h-3.5" />
+                    可趁機釐清的迷思：
+                  </div>
+                  <ul className="list-disc pl-4 space-y-0.5">
+                    {aiSummary.misconceptions.map((m, i) => (
+                      <li key={i}>{m}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {aiSummary.teachingTip && (
+                <div className="rounded-xl bg-primary/[0.06] px-3.5 py-2.5 text-xs text-primary flex items-start gap-2">
+                  <Lightbulb className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <span>{aiSummary.teachingTip}</span>
+                </div>
+              )}
+            </div>
+          )}
+          {showScreenshot && activeQuestion.screenshotDataUrl ? (
+            <div className="flex justify-center">
+              <img
+                src={activeQuestion.screenshotDataUrl}
+                alt="簡報截圖"
+                className="max-h-[68vh] rounded-xl border border-outline-variant/60"
+              />
+            </div>
+          ) : question.type === 'mcq' ? (
+            <div className="space-y-4">
+              {(question.options || ['A', 'B', 'C', 'D']).map((opt, idx) => {
+                const count = mcqResponses.filter((r) => r.selectedIndices.includes(idx)).length;
+                const total = mcqResponses.length || 1;
+                const pct = mcqResponses.length > 0 ? Math.round((count / total) * 100) : 0;
+                const isCorrect = Boolean(question.correctIndices?.includes(idx));
+                const highlightCorrect = showCorrectAnswer && isCorrect;
+
+                return (
+                  <div
+                    key={idx}
+                    className={`relative overflow-hidden rounded-2xl border transition-all ${
+                      highlightCorrect
+                        ? 'border-primary bg-primary/12'
+                        : 'border-outline-variant/60 bg-surface-low/80'
+                    }`}
+                  >
+                    {/* Embedded Progress Fill */}
+                    <div
+                      className={`absolute inset-y-0 left-0 transition-all duration-500 ${
+                        highlightCorrect ? 'bg-primary' : 'bg-surface-container'
+                      }`}
+                      style={{ width: `${pct}%` }}
+                    />
+
+                    <div className="relative z-10 flex items-center justify-between gap-4 px-5 py-4">
+                      <div className="flex items-center gap-4 min-w-0">
+                        <span
+                          className={`w-10 h-10 rounded-full flex items-center justify-center font-label font-bold text-base shrink-0 ${
+                            highlightCorrect
+                              ? 'bg-white text-primary'
+                              : 'bg-surface-lowest text-on-surface-variant border border-outline-variant/50'
+                          }`}
+                        >
+                          {question.isTrueFalse
+                            ? TRUE_FALSE_LETTERS[idx] || idx + 1
+                            : OPTION_LETTERS[idx] || idx + 1}
+                        </span>
+                        <span
+                          className={`text-lg sm:text-xl font-semibold ${
+                            highlightCorrect && pct >= 30 ? 'text-white' : 'text-on-surface'
+                          }`}
+                        >
+                          {opt}
+                        </span>
+                        {highlightCorrect && (
+                          <span className="rounded-full bg-white text-primary px-3 py-1 text-xs font-bold shrink-0 shadow-xs">
+                            正解
+                          </span>
+                        )}
+                      </div>
+
+                      <div
+                        className={`font-label text-base sm:text-lg shrink-0 ${
+                          highlightCorrect ? 'font-bold text-primary' : 'font-semibold text-on-surface-variant'
+                        }`}
+                      >
+                        <span
+                          className={
+                            highlightCorrect && pct >= 85 ? 'text-white' : undefined
+                          }
+                        >
+                          {previousRound?.mcqOptionCounts
+                            ? `上輪 ${previousRound.mcqOptionCounts[idx] ?? 0} → `
+                            : ''}
+                          {count} 人（{pct}%）
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {showCorrectAnswer && question.explanation && (
+                <div className="mt-4 rounded-2xl bg-secondary-container/45 border border-secondary/25 px-5 py-4 text-base text-on-surface leading-relaxed">
+                  <span className="font-bold text-primary">正解講評：</span>
+                  {question.explanation}
+                </div>
+              )}
+            </div>
+          ) : question.type === 'wordcloud' ? (
+            wordCloudItems.length === 0 ? (
+              <div className="py-24 text-center text-base text-outline">
+                等待學生輸入關鍵字中...
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-center gap-4 py-10">
+                {wordCloudItems.map((item, idx) => {
+                  const ratio = item.count / maxWordCount;
+                  const fontSize = Math.round(24 + ratio * 44);
+                  return (
+                    <span
+                      key={item.label}
+                      className={`inline-flex items-baseline gap-2 rounded-full border px-5 py-2 font-semibold transition-all ${
+                        CLOUD_PALETTE[idx % CLOUD_PALETTE.length]
+                      }`}
+                      style={{ fontSize: `${fontSize}px`, lineHeight: 1.25 }}
+                    >
+                      <span>{item.label}</span>
+                      {item.count > 1 && (
+                        <span className="text-sm opacity-65">×{item.count}</span>
+                      )}
+                    </span>
+                  );
+                })}
+              </div>
+            )
+          ) : question.type === 'short_answer' ? (
+            textResponses.length === 0 ? (
+              <div className="py-24 text-center text-base text-outline">
+                等待學生送出簡答卡片中...
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {textResponses.map((r) => (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => setSpotlightText(r)}
+                    className="text-left rounded-2xl bg-surface hover:bg-primary/5 border border-outline-variant/60 hover:border-primary/50 p-5 transition group flex flex-col justify-between gap-4"
+                  >
+                    <p className="text-base sm:text-lg text-on-surface leading-relaxed whitespace-pre-wrap break-words">
+                      {r.text}
+                    </p>
+                    <div className="flex items-center justify-between text-xs text-outline">
+                      <span className="font-semibold text-primary text-sm">{r.studentName}</span>
+                      <Maximize2 className="w-4 h-4 opacity-0 group-hover:opacity-100 transition" />
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )
+          ) : question.type === 'pin' ? (
+            <div className="space-y-3">
+              <div className="relative w-full rounded-2xl overflow-hidden border border-outline-variant/70 bg-surface-low">
+                {activeQuestion.screenshotDataUrl ? (
+                  <img
+                    src={activeQuestion.screenshotDataUrl}
+                    alt="圖上點選底圖"
+                    className="w-full max-h-[68vh] object-contain block mx-auto select-none"
+                  />
+                ) : (
+                  <div className="aspect-video flex items-center justify-center text-base text-outline">
+                    無底圖
+                  </div>
+                )}
+
+                {pinResponses.map((p, idx) => {
+                  const pinColor = PIN_COLORS[idx % PIN_COLORS.length];
+                  return (
+                    <div
+                      key={p.studentId}
+                      style={{
+                        left: `${p.x * 100}%`,
+                        top: `${p.y * 100}%`,
+                      }}
+                      className="absolute -translate-x-1/2 -translate-y-1/2 group"
+                      title={p.studentName}
+                    >
+                      <span
+                        className="block w-5 h-5 rounded-full border-2 border-white shadow-md"
+                        style={{ backgroundColor: pinColor }}
+                      />
+                      {showPinNames && (
+                        <span className="absolute left-1/2 -translate-x-1/2 top-5 whitespace-nowrap rounded-full bg-on-surface/88 text-white px-2.5 py-0.5 text-xs font-semibold shadow">
+                          {p.studentName}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="text-center text-sm text-outline">
+                {pinResponses.length === 0
+                  ? '等待學生在圖片上點擊標記...'
+                  : `已於原圖疊加顯示 ${pinResponses.length} 位學生的標點位置`}
+              </div>
+            </div>
+          ) : drawingResponses.length === 0 ? (
+            <div className="py-24 text-center text-base text-outline">
+              等待學生送出圖片手繪標註...
+            </div>
+          ) : (
+            <div
+              className={`grid gap-5 ${
+                drawingResponses.length === 1
+                  ? 'grid-cols-1 max-w-4xl mx-auto'
+                  : drawingResponses.length <= 4
+                  ? 'grid-cols-1 md:grid-cols-2'
+                  : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+              }`}
+            >
+              {drawingResponses.map((d) => (
+                <button
+                  key={d.studentId}
+                  type="button"
+                  onClick={() => setSpotlightDrawing(d)}
+                  className="rounded-2xl overflow-hidden bg-surface border border-outline-variant/60 hover:border-primary transition group text-left shadow-sm"
+                >
+                  <div className="aspect-video bg-surface-lowest overflow-hidden">
+                    <img
+                      src={d.imageDataUrl}
+                      alt={`${d.studentName} 的作品`}
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <div className="px-4 py-3 flex items-center justify-between text-sm border-t border-outline-variant/40">
+                    <span className="font-semibold text-primary">{d.studentName}</span>
+                    <span className="text-outline group-hover:text-on-surface">點此全螢幕放大</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Spotlight Text */}
+      {spotlightText && (
+        <div
+          data-overlay-interactive="true"
+          className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 backdrop-blur-xs p-8"
+          onClick={() => setSpotlightText(null)}
+          onMouseEnter={() => onHoverChange(true)}
+          onMouseLeave={() => onHoverChange(false)}
+        >
+          <div
+            className="max-w-4xl w-full rounded-3xl bg-surface-lowest border border-outline-variant/70 p-10 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-5">
+              <span className="rounded-full bg-primary/10 text-primary px-4 py-1.5 text-sm font-semibold">
+                {spotlightText.studentName}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSpotlightText(null)}
+                className="p-2 rounded-full hover:bg-surface-container text-on-surface-variant"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+            <p className="font-headline text-3xl sm:text-4xl leading-relaxed text-on-surface whitespace-pre-wrap break-words">
+              {spotlightText.text}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Spotlight Drawing */}
+      {spotlightDrawing && (
+        <div
+          data-overlay-interactive="true"
+          className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-on-surface/45 backdrop-blur-xs p-8"
+          onClick={() => setSpotlightDrawing(null)}
+          onMouseEnter={() => onHoverChange(true)}
+          onMouseLeave={() => onHoverChange(false)}
+        >
+          <div
+            className="max-w-[94vw] w-full rounded-3xl bg-surface-lowest border border-outline-variant/70 p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-3">
+              <span className="rounded-full bg-primary/10 text-primary px-4 py-1 text-sm font-semibold">
+                {spotlightDrawing.studentName} 的標註
+              </span>
+              <button
+                type="button"
+                onClick={() => setSpotlightDrawing(null)}
+                className="p-2 rounded-full hover:bg-surface-container text-on-surface-variant"
+              >
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+            <img
+              src={spotlightDrawing.imageDataUrl}
+              alt={`${spotlightDrawing.studentName} 的放大作品`}
+              className="w-full max-h-[82vh] object-contain rounded-xl border border-outline-variant/50 bg-surface"
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

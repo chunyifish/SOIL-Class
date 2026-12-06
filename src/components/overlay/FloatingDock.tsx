@@ -1,0 +1,312 @@
+import React, { useState } from 'react';
+import {
+  BarChart3,
+  ChevronDown,
+  ChevronUp,
+  GripVertical,
+  LayoutGrid,
+  PenTool,
+  Power,
+  QrCode,
+  Scissors,
+  Shuffle,
+  Timer,
+} from 'lucide-react';
+import { SessionSnapshot } from '../../shared/types';
+import { BrandLogo } from '../BrandLogo';
+import { useDraggable } from '../../hooks/useDraggable';
+
+interface FloatingDockProps {
+  session: SessionSnapshot;
+  drawingMode: boolean;
+  showResults: boolean;
+  showTimer: boolean;
+  showPicker: boolean;
+  showQr: boolean;
+  isSnipFlowActive: boolean;
+  onStartSnip: () => void;
+  onToggleDraw: () => void;
+  onToggleResults: () => void;
+  onToggleTimer: () => void;
+  onTogglePicker: () => void;
+  onToggleQr: () => void;
+  onStopSession: () => void;
+  onHoverChange: (hovering: boolean) => void;
+  onDragStateChange?: (dragging: boolean) => void;
+}
+
+export const FloatingDock: React.FC<FloatingDockProps> = ({
+  session,
+  drawingMode,
+  showResults,
+  showTimer,
+  showPicker,
+  showQr,
+  isSnipFlowActive,
+  onStartSnip,
+  onToggleDraw,
+  onToggleResults,
+  onToggleTimer,
+  onTogglePicker,
+  onToggleQr,
+  onStopSession,
+  onHoverChange,
+  onDragStateChange,
+}) => {
+  const [collapsed, setCollapsed] = useState(false);
+  const { dragHandleProps, transformStyle, isDragging } = useDraggable(undefined, onDragStateChange);
+
+  const connectedCount = session.participants.filter((p) => p.connected).length;
+  const activeCount = session.activeQuestion
+    ? session.activeQuestion.question.type === 'mcq'
+      ? session.activeQuestion.mcqResponses.length
+      : session.activeQuestion.question.type === 'pin'
+      ? session.activeQuestion.pinResponses.length
+      : session.activeQuestion.question.type === 'drawing'
+      ? session.activeQuestion.drawingResponses.length
+      : session.activeQuestion.textResponses.length
+    : 0;
+
+  if (collapsed) {
+    return (
+      <div
+        data-overlay-interactive="true"
+        data-draggable-root="true"
+        style={transformStyle}
+        className="pointer-events-auto fixed bottom-4 right-5 z-40 flex flex-col items-end gap-2"
+        onMouseEnter={() => onHoverChange(true)}
+        onMouseLeave={() => onHoverChange(false)}
+      >
+        {session.activeQuestion && !showResults && (
+          <button
+            type="button"
+            onClick={onToggleResults}
+            className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-primary hover:bg-primary-container text-white px-4 py-2 text-xs font-semibold shadow-xl transition"
+          >
+            <span className="w-2 h-2 rounded-full bg-[#b6f171] animate-pulse" />
+            已回答 {activeCount}
+            {connectedCount > 0 ? ` / ${connectedCount}` : ''} 人｜顯示結果
+          </button>
+        )}
+
+        <div
+          {...dragHandleProps}
+          className={`flex items-center gap-2 whitespace-nowrap rounded-full bg-surface-lowest/95 hover:bg-surface-lowest text-on-surface border border-outline-variant/60 pl-2.5 pr-3.5 py-2 shadow-xl backdrop-blur-xl transition cursor-grab active:cursor-grabbing select-none ${
+            isDragging ? 'ring-2 ring-primary/40' : ''
+          }`}
+        >
+          <span
+            className="text-outline hover:text-on-surface p-0.5"
+            title="按住拖曳移動位置"
+          >
+            <GripVertical className="w-3.5 h-3.5" />
+          </span>
+          <button
+            type="button"
+            onClick={onStartSnip}
+            className="inline-flex items-center gap-1 rounded-full bg-primary text-white px-2.5 py-1 text-[11px] font-medium"
+            title="框選截圖出題 (Alt+A)"
+          >
+            <Scissors className="w-3 h-3" />
+            截圖出題
+          </button>
+          <button
+            type="button"
+            onClick={onToggleQr}
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium transition ${
+              showQr
+                ? 'bg-primary/12 text-primary font-semibold'
+                : 'hover:bg-surface-low text-on-surface-variant'
+            }`}
+            title={showQr ? '隱藏課堂 QR Code (Alt+Q)' : '再次顯示課堂 QR Code (Alt+Q)'}
+          >
+            <QrCode className="w-3 h-3" />
+            <span>{connectedCount}人</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            className="p-1 rounded-full hover:bg-surface-low text-outline hover:text-on-surface"
+            title="展開完整工具列"
+          >
+            <ChevronUp className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed bottom-5 inset-x-0 z-40 flex justify-center px-4 pointer-events-none">
+      <div
+        data-overlay-interactive="true"
+        data-draggable-root="true"
+        style={transformStyle}
+        className="pointer-events-auto flex flex-col items-center gap-2 max-w-full"
+        onMouseEnter={() => onHoverChange(true)}
+        onMouseLeave={() => onHoverChange(false)}
+      >
+        {/* Ultra-Minimalist Snip-First Frosted Pill Dock */}
+        <div
+          {...dragHandleProps}
+          className={`flex items-center gap-1 whitespace-nowrap rounded-full bg-surface-lowest/95 text-on-surface border border-outline-variant/60 pl-2.5 pr-3.5 py-1.5 shadow-xl backdrop-blur-xl select-none ${
+            isDragging ? 'ring-2 ring-primary/40 shadow-2xl cursor-grabbing' : ''
+          }`}
+        >
+          <div
+            className="flex items-center gap-1 pr-2 mr-0.5 shrink-0 cursor-grab active:cursor-grabbing select-none"
+            title="按住此處可自由拖曳工具列"
+          >
+            <GripVertical className="w-3.5 h-3.5 text-outline shrink-0" />
+            <BrandLogo size="sm" showClassLabel={false} />
+          </div>
+
+          <button
+            type="button"
+            onClick={onStartSnip}
+            className={`inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+              isSnipFlowActive
+                ? 'bg-secondary-container text-on-secondary-container'
+                : 'bg-primary hover:bg-primary-container text-white'
+            }`}
+            title="框選螢幕截圖並由 AI 協助出題 (Alt+A)"
+          >
+            <Scissors className="w-3.5 h-3.5 shrink-0" />
+            <span>截圖出題</span>
+          </button>
+
+          {session.activeQuestion && (
+            <button
+              type="button"
+              onClick={onToggleResults}
+              className={`inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                showResults
+                  ? 'bg-primary/14 text-primary border border-primary/35'
+                  : 'bg-secondary-container hover:bg-primary hover:text-white text-on-secondary-container border border-secondary/35'
+              }`}
+              title={showResults ? '點擊隱藏作答結果視窗' : '點擊展開全班作答結果畫面'}
+            >
+              {showResults ? (
+                <>
+                  <BarChart3 className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    已回答 {activeCount}
+                    {connectedCount > 0 ? `/${connectedCount}` : ''} 人・收起
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      session.activeQuestion.status === 'collecting'
+                        ? 'bg-secondary animate-pulse'
+                        : 'bg-outline'
+                    }`}
+                  />
+                  <span>
+                    已回答 {activeCount}
+                    {connectedCount > 0 ? `/${connectedCount}` : ''} 人・顯示結果
+                  </span>
+                </>
+              )}
+            </button>
+          )}
+
+          <div className="w-px h-4 bg-outline-variant/60 mx-1 shrink-0" />
+
+          <button
+            type="button"
+            onClick={onToggleDraw}
+            className={`inline-flex items-center gap-1 shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition ${
+              drawingMode ? 'bg-primary/12 text-primary font-semibold' : 'hover:bg-surface-low text-on-surface-variant'
+            }`}
+            title="螢幕畫筆 (Alt+D)"
+          >
+            <PenTool className="w-3.5 h-3.5 shrink-0" />
+            <span>畫筆</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleTimer}
+            className={`inline-flex items-center gap-1 shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition ${
+              showTimer ? 'bg-primary/12 text-primary font-semibold' : 'hover:bg-surface-low text-on-surface-variant'
+            }`}
+            title="計時器 (Alt+T)"
+          >
+            <Timer className="w-3.5 h-3.5 shrink-0" />
+            <span>計時</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onTogglePicker}
+            className={`inline-flex items-center gap-1 shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition ${
+              showPicker ? 'bg-primary/12 text-primary font-semibold' : 'hover:bg-surface-low text-on-surface-variant'
+            }`}
+            title="抽籤 (Alt+R)"
+          >
+            <Shuffle className="w-3.5 h-3.5 shrink-0" />
+            <span>抽籤</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleQr}
+            className={`inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition ${
+              showQr
+                ? 'bg-primary/12 text-primary font-semibold'
+                : 'hover:bg-surface-low text-on-surface-variant'
+            }`}
+            title={
+              showQr
+                ? `隱藏加入 QR Code（代碼 ${session.connection.roomCode}，快捷鍵 Alt+Q）`
+                : `再次開啟加入 QR Code（代碼 ${session.connection.roomCode}，快捷鍵 Alt+Q）`
+            }
+          >
+            <QrCode className="w-3.5 h-3.5 shrink-0" />
+            <span>QR 掃碼</span>
+            <span
+              className={`rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold ${
+                showQr
+                  ? 'bg-primary text-white'
+                  : 'bg-surface-container text-on-surface-variant'
+              }`}
+            >
+              {connectedCount}人
+            </span>
+          </button>
+
+          <div className="w-px h-4 bg-outline-variant/60 mx-1 shrink-0" />
+
+          <button
+            type="button"
+            onClick={() => window.soilAPI?.openDashboard()}
+            className="p-1.5 shrink-0 rounded-full hover:bg-surface-low text-on-surface-variant hover:text-on-surface transition"
+            title="開啟主設定視窗"
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCollapsed(true)}
+            className="p-1.5 shrink-0 rounded-full hover:bg-surface-low text-on-surface-variant hover:text-on-surface transition"
+            title="收合至右下角"
+          >
+            <ChevronDown className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onStopSession}
+            className="p-1.5 shrink-0 rounded-full hover:bg-[#ffdad6] text-[#ba1a1a] transition"
+            title="結束上課"
+          >
+            <Power className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

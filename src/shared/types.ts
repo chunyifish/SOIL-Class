@@ -1,0 +1,160 @@
+export type QuestionType = 'mcq' | 'wordcloud' | 'short_answer' | 'pin' | 'drawing';
+
+export interface Question {
+  id: string;
+  type: QuestionType;
+  title: string;
+  /** 用於單選／多選／是非題，例如 ['A', 'B', 'C', 'D'] 或 ['是（正確）', '否（錯誤）'] */
+  options?: string[];
+  /** 是否為是非題（僅 mcq 有效，顯示 O / X 與固定兩選項） */
+  isTrueFalse?: boolean;
+  /** 是否允許複選（僅 mcq 有效） */
+  allowMultiple?: boolean;
+  /** 正確答案索引陣列（僅 mcq 有效，例如 [1] 代表 B） */
+  correctIndices?: number[];
+  /** 派題時是否附帶截圖傳給學生 */
+  captureScreen?: boolean;
+  /** 建議作答秒數 */
+  durationSeconds?: number;
+  /** AI 辨識／出題時附帶的正解簡短解析，供老師講評參考 */
+  explanation?: string;
+}
+
+export interface StudentParticipant {
+  id: string;
+  name: string;
+  connected: boolean;
+  joinedAt: string;
+}
+
+export interface McqResponse {
+  studentId: string;
+  studentName: string;
+  selectedIndices: number[];
+  submittedAt: string;
+}
+
+export interface TextResponse {
+  id: string;
+  studentId: string;
+  studentName: string;
+  text: string;
+  submittedAt: string;
+}
+
+export interface PinResponse {
+  studentId: string;
+  studentName: string;
+  /** 正規化座標 0..1 */
+  x: number;
+  y: number;
+  submittedAt: string;
+}
+
+export interface DrawingResponse {
+  studentId: string;
+  studentName: string;
+  /** PNG/JPEG data URL */
+  imageDataUrl: string;
+  submittedAt: string;
+}
+
+export type SessionQuestionStatus = 'idle' | 'collecting' | 'closed';
+
+export interface PreviousRoundSummary {
+  roundNumber: number;
+  totalResponses: number;
+  mcqOptionCounts?: number[];
+}
+
+export interface ActiveQuestionState {
+  question: Question;
+  status: SessionQuestionStatus;
+  /** 派題截圖（JPEG data URL） */
+  screenshotDataUrl?: string;
+  startedAt: string;
+  roundNumber: number;
+  previousRound?: PreviousRoundSummary;
+  showCorrectAnswer: boolean;
+  mcqResponses: McqResponse[];
+  textResponses: TextResponse[];
+  pinResponses: PinResponse[];
+  drawingResponses: DrawingResponse[];
+}
+
+export type TunnelStatus = 'idle' | 'starting' | 'ready' | 'error';
+
+export interface ConnectionInfo {
+  port: number;
+  roomCode: string;
+  lanUrl: string;
+  publicUrl: string | null;
+  tunnelStatus: TunnelStatus;
+  tunnelError?: string;
+  activeUrlMode: 'public' | 'lan';
+}
+
+export interface DisplayInfo {
+  id: number;
+  label: string;
+  width: number;
+  height: number;
+  isPrimary: boolean;
+}
+
+export interface SessionSnapshot {
+  isRunning: boolean;
+  courseName: string;
+  roster: string[];
+  participants: StudentParticipant[];
+  activeQuestion: ActiveQuestionState | null;
+  historyCount: number;
+  connection: ConnectionInfo;
+}
+
+export interface StudentViewState {
+  connected: boolean;
+  courseName: string;
+  roomCode: string;
+  participantCount: number;
+  activeQuestion: {
+    question: Question;
+    status: SessionQuestionStatus;
+    roundNumber: number;
+    screenshotDataUrl?: string;
+    showCorrectAnswer: boolean;
+  } | null;
+  mySubmitted: boolean;
+}
+
+export type GeminiModelId = 'gemini-4-hydrogen' | 'gemini-3.5-flash-lite';
+
+export interface AppSettings {
+  geminiApiKey: string;
+  geminiModel: GeminiModelId;
+  /** AI 辨識／出題完成後是否直接自動派發給學生（false = 先給老師預覽確認） */
+  autoSendAfterAi: boolean;
+  /** 課堂預設名稱 */
+  defaultClassName: string;
+  /** 選填抽籤名單 */
+  defaultRoster: string[];
+}
+
+export interface AiGeneratedQuestionDraft {
+  question: Question;
+  screenshotDataUrl: string;
+  explanation: string;
+  /** true 表示 AI 是從截圖中辨識出老師已寫好的題目；false 表示由 AI 依據畫面內容新出題 */
+  detectedFromSlide: boolean;
+}
+
+export interface AiSummaryResult {
+  overview: string;
+  keyThemes: Array<{
+    theme: string;
+    detail: string;
+    countEstimate: string;
+  }>;
+  misconceptions: string[];
+  teachingTip: string;
+}

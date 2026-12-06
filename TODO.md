@@ -1,0 +1,46 @@
+# TODO
+
+## 已完成
+
+- [x] 完成專案初始化，建立 `README.md`、`AGENTS.md`、`TODO.md`、`PROGRESS.md` 與 `materials/`
+- [x] 完成 ClassPoint 公開功能、定價與技術架構初探（詳見 `materials/classpoint-research.md`）
+- [x] 確立產品名稱為 **SOIL Class**（SOIL 品牌）
+- [x] 確認核心使用情境（Windows + PowerPoint 授課為主，不挑簡報軟體）
+- [x] 確認第一階段架構方向：跨軟體桌面懸浮層＋課前題組佇列一鍵截圖派題（暫不做第二階段簡報指紋辨識與手機講師遙控頁）
+- [x] 確認 MVP 五大核心功能與本機啟動＋免費公網通道部署模式
+- [x] 檢查本機開發環境（Node.js `v24.16.0`）並建立 `SOIL Class` 專案骨架與依賴安裝
+- [x] 完成核心主幹：本機 Express/Socket.IO 伺服器＋Cloudflare Quick Tunnel（含區網備援）＋QR Code 產生＋Electron 透明點擊穿透懸浮視窗
+- [x] 實作課前備課控制台（課程 CRUD、題組佇列排序編輯、班級名單貼上、單／雙螢幕切換、延伸螢幕現場派題）
+- [x] 實作「單選／多選題」（自動截圖推播、即時長條圖、正解開關）
+- [x] 實作「詞雲（Word Cloud）」與「簡答題（文字卡片牆＋單卡放大聚焦）」
+- [x] 實作「投影片截圖手繪／標點（Slide Drawing）」（截圖推播、手機觸控畫布、作品畫廊與單張放大）
+- [x] 實作「課堂輔助工具」（全螢幕透明畫筆／螢光筆註記、倒數計時器與提示音、隨機抽籤點名與不重複模式）
+- [x] 通過 TypeScript 靜態檢查、Vite/Electron 建置與端對端 Socket.IO 伺服器驗證
+- [x] 安裝官方 `google-labs-code/stitch-skills` 外掛並連線 Google Stitch MCP
+- [x] 參考 SOIL 品牌 Logo 透過 Google Stitch 生成三張極簡有機風格設計稿（`.stitch/designs/`）並完整套用至 SOIL Class 全介面
+- [x] 實作「課前批次匯入題組」功能（支援 Word／Markdown／純文字與 Excel TSV／CSV 貼上或載入檔案，附即時解析預覽與 4 組單元測試）
+- [x] 製作 SOIL 專屬圖示（`assets/icon.ico`、`assets/icon.png`）並修正 `app.asar.unpacked` 內 `cloudflared.exe` 與 `userData` 日誌路徑相容性
+- [x] 整合 `electron-builder` 打包 Windows 免安裝便攜版 `.exe`（v0.1.0 → v0.2.0）
+- [x] 整合官方 `@google/genai` Interactions API（`gemini-4-hydrogen`／`gemini-3.5-flash-lite`）：本機 BYOK API Key 設定與連線測試、上課懸浮列「AI 看圖出題＋老師預覽審題後派發」（`Alt+A`）、課前「傳簡報圖 AI 生題」、以及簡答牆「AI 一鍵歸納全班觀點」
+
+- [x] 修復 Cloudflare Quick Tunnel 429 限流（加入 `--protocol http2`、自動退避重試與 `localhost.run` 備援）並通過真實公網 HTTPS 端對端驗證
+- [x] 為全數 6 個懸浮面板與工具列（QR 卡片、計時器、底部工具列、結果面板、AI 預覽卡、隨機抽籤）加上自由拖曳移動功能
+- [x] 重構為 **v0.3.0「零備課・截圖即出題極簡版」**：移除事前備課題組與批次匯入，新增 `Win+Shift+S` 風格局部框選截圖、Gemini 優先辨識畫面原題／看圖出題、圖上點選（Pin on Image）、同題再做一次對照、收合迷你進度膠囊與自動直發模式，打包至 `outputs/SOIL-Class-Portable-0.3.0.exe`
+- [x] **v0.3.1 懸浮面板拖曳與點擊穿透徹底修復**：補齊所有懸浮子元件的 `pointer-events-auto` 繼承設定，改以全域 `elementFromPoint` 滑鼠命中偵測＋拖曳期間互動鎖定＋可視範圍自動夾限，並支援拖曳卡片任意空白處移動，重新打包至 `outputs/SOIL-Class-Portable-0.3.1.exe`
+- [x] **v0.3.2 底部工具列明確化「QR 掃碼」開關**：將底部工具列（展開與收合狀態）改為明確的 `QR 掃碼` 圖示按鈕（同時顯示線上人數與課堂代碼提示），關閉 QR 卡片後可隨時一鍵重新打開給遲到學生掃描，打包至 `outputs/SOIL-Class-Portable-0.3.2.exe`
+- [x] **v0.3.3 修正懸浮工具列文字斷行**：改採全寬置中容器（`inset-x-0 flex justify-center`）搭配 `whitespace-nowrap` 確保底部工具列、截圖提示列與畫筆工具列皆維持單行橫排省空間，打包至 `outputs/SOIL-Class-Portable-0.3.3.exe`
+- [x] **v0.3.4 修正 Gemini 看圖出題 API 400 錯誤**：改以 `user_input` 步驟包裹多模態文字＋圖片內容，並指定 `apiVersion: 'v1beta'` 確保 Interactions API 支援 inline 圖片辨識，同時清理錯誤訊息前的 Electron IPC 前綴，打包至 `outputs/SOIL-Class-Portable-0.3.4.exe`
+- [x] **v0.3.5 課堂零遮擋顯示＋大畫面結果＋自動下課通知**：派題時預設不自動彈出結果視窗，改於下方工具列即時顯示「已回答 N/M 人・顯示結果」由老師點擊展開；結果面板全面放大至 `90vw / max-w-6xl`（附近全螢幕切換與放大字體／畫廊）；修復關閉程式與結束上課時的下課廣播順序與手機斷線自動切換「下課囉！本堂課已結束」，打包至 `outputs/SOIL-Class-Portable-0.3.5.exe`
+- [x] **v0.3.6 無遮罩選題膠囊列＋全站臺灣繁體中文用語統一**：將截圖後選題視窗改為無遮罩底部單行「選題膠囊列」＋右下角精簡審題小卡（全程不遮住投影片正中央），並全面校對更新為臺灣常用用語（`文字雲`、`行動網路 4G/5G`、`區域網路`、`作答中`、`課堂代碼`、`送出題目`、`已擷取畫面`），打包至 `outputs/SOIL-Class-Portable-0.3.6.exe`
+- [x] **v0.3.7 課堂掃碼卡片預設改至右上角**：配合簡報標題多位於左上角的習慣，將 QR 掃碼卡片預設位置移至右上角、計時器移至左下角（三組角落元件互不重疊且皆可自由拖曳），打包至 `outputs/SOIL-Class-Portable-0.3.7.exe`
+- [x] **v0.3.8 QR 掃碼卡片主視覺大圖版面**：將 QR Code 放大至滿寬佔卡片近 70% 面積（並提高生成解析度至 `480px`），精簡課堂代碼為單行橫條、網路切換與複製連結濃縮至底部細列，後排學生不需放大即可輕鬆掃描，打包至 `outputs/SOIL-Class-Portable-0.3.8.exe`
+- [x] **v0.3.9 新增獨立「是非題」題型**：底部選題膠囊列新增「是非題」（AI 與免 AI 皆固定輸出 `O 是（正確）`、`X 否（錯誤）` 兩選項），並加強單選／多選題 AI 提示詞忠實保留原選項數量不硬湊 4 選項，打包至 `outputs/SOIL-Class-Portable-0.3.9.exe`
+
+## 待辦事項（高優先：實機體驗與微調）
+
+- [ ] 由使用者直接執行 `outputs/SOIL-Class-Portable-0.3.9.exe`，實測是非題、大 QR 掃碼卡片與完整上課流程
+- [ ] 依實測回饋決定下一階段是否接入 `20261201online meeting` 同款的 Cloudflare Workers 固定網址雲端後端與課後 CSV/JSON 紀錄匯出
+
+## 待辦事項（低優先：後續選配擴充）
+
+- [ ] 後續選配擴充（非第一階段）：課後作答紀錄匯出（CSV/Excel）、積分／星星排行榜、手機講師遙控頁

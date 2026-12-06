@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-electron/
+data/
+outputs/
+*.log
+.DS_Store
+.env
+.env.*
