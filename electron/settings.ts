@@ -5,6 +5,7 @@ import { AppSettings, GeminiModelId } from '../src/shared/types';
 const DEFAULT_SETTINGS: AppSettings = {
   geminiApiKey: '',
   geminiModel: 'gemini-4-hydrogen',
+  autoDetectSlideQuestion: true,
   autoSendAfterAi: false,
   defaultClassName: 'SOIL 互動課堂',
   defaultRoster: [],
@@ -33,6 +34,10 @@ export class SettingsStore {
         this.settings = {
           geminiApiKey: typeof parsed.geminiApiKey === 'string' ? parsed.geminiApiKey.trim() : '',
           geminiModel: model,
+          autoDetectSlideQuestion:
+            typeof parsed.autoDetectSlideQuestion === 'boolean'
+              ? parsed.autoDetectSlideQuestion
+              : true,
           autoSendAfterAi: Boolean(parsed.autoSendAfterAi),
           defaultClassName:
             typeof parsed.defaultClassName === 'string' && parsed.defaultClassName.trim()
@@ -76,6 +81,10 @@ export class SettingsStore {
           ? patch.geminiApiKey.trim()
           : this.settings.geminiApiKey,
       geminiModel: nextModel,
+      autoDetectSlideQuestion:
+        typeof patch.autoDetectSlideQuestion === 'boolean'
+          ? patch.autoDetectSlideQuestion
+          : this.settings.autoDetectSlideQuestion,
       autoSendAfterAi:
         typeof patch.autoSendAfterAi === 'boolean'
           ? patch.autoSendAfterAi

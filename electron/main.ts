@@ -21,6 +21,7 @@ import {
 import { ClassroomServer } from './server';
 import { SettingsStore } from './settings';
 import {
+  analyzeSlideForAutoQuestion,
   generateQuestionFromSlideImage,
   summarizeShortAnswers,
   testGeminiConnection,
@@ -344,6 +345,31 @@ function setupIpcHandlers(): void {
     'settings:testGemini',
     async (_event, { apiKey, model }: { apiKey: string; model: GeminiModelId }) =>
       testGeminiConnection(apiKey, model)
+  );
+
+  ipcMain.handle(
+    'ai:autoDetectFromImage',
+    async (
+      _event,
+      {
+        imageDataUrl,
+        customHint,
+      }: {
+        imageDataUrl: string;
+        customHint?: string;
+      }
+    ) => {
+      const settings = settingsStore.get();
+      if (!settings.geminiApiKey) {
+        throw new Error('尚未設定 Gemini API Key，請先點「設定」填入 API Key，或改用「免 AI 直接發送」。');
+      }
+      return analyzeSlideForAutoQuestion({
+        apiKey: settings.geminiApiKey,
+        model: settings.geminiModel,
+        screenshotDataUrl: imageDataUrl,
+        customHint,
+      });
+    }
   );
 
   ipcMain.handle(

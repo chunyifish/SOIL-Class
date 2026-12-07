@@ -26,6 +26,7 @@ export const DashboardPage: React.FC = () => {
   const [settings, setSettings] = useState<AppSettings>({
     geminiApiKey: '',
     geminiModel: 'gemini-4-hydrogen',
+    autoDetectSlideQuestion: true,
     autoSendAfterAi: false,
     defaultClassName: 'SOIL 互動課堂',
     defaultRoster: [],
@@ -101,7 +102,7 @@ export const DashboardPage: React.FC = () => {
             <kbd className="px-1.5 py-0.5 rounded bg-surface-lowest border border-outline-variant/70 font-mono text-[11px] text-primary font-semibold">
               Alt+A
             </kbd>{' '}
-            框選截圖 → 選題型 → Gemini AI 辨識原題或看圖出題，馬上送給全班互動。
+            框選截圖 → Gemini AI 優先自動判讀原題與題型（資訊不足時再由老師手動選擇），馬上送給全班互動。
           </span>
         </div>
 
@@ -212,20 +213,37 @@ export const DashboardPage: React.FC = () => {
               </button>
             </div>
 
-            <label className="flex items-center gap-2 text-xs text-on-surface-variant cursor-pointer pt-1 border-t border-outline-variant/40">
-              <input
-                type="checkbox"
-                checked={settings.autoSendAfterAi}
-                onChange={async (e) => {
-                  const next = await window.soilAPI?.saveSettings({
-                    autoSendAfterAi: e.target.checked,
-                  });
-                  if (next) setSettings(next);
-                }}
-                className="accent-primary"
-              />
-              <span>AI 辨識／出題完成後，自動直接送出給學生（取消勾選則先於右下角預覽確認）</span>
-            </label>
+            <div className="space-y-2 pt-2 border-t border-outline-variant/40">
+              <label className="flex items-center gap-2 text-xs text-on-surface-variant cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={settings.autoDetectSlideQuestion}
+                  onChange={async (e) => {
+                    const next = await window.soilAPI?.saveSettings({
+                      autoDetectSlideQuestion: e.target.checked,
+                    });
+                    if (next) setSettings(next);
+                  }}
+                  className="accent-primary"
+                />
+                <span>截圖後優先由 AI 自動判讀原題與題型（資訊不足時自動退回老師手動選擇）</span>
+              </label>
+
+              <label className="flex items-center gap-2 text-xs text-on-surface-variant cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={settings.autoSendAfterAi}
+                  onChange={async (e) => {
+                    const next = await window.soilAPI?.saveSettings({
+                      autoSendAfterAi: e.target.checked,
+                    });
+                    if (next) setSettings(next);
+                  }}
+                  className="accent-primary"
+                />
+                <span>AI 確認原題完成後直接送出給學生（資訊不足時一律停下由老師確認）</span>
+              </label>
+            </div>
           </div>
 
           {/* Optional Roster Drawer */}

@@ -1,7 +1,7 @@
 # PROGRESS
 
-- **更新日期**：2026-12-06
-- **目前狀態**：**SOIL Class v0.3.9（新增獨立「是非題」＋右上角主視覺大 QR 卡片＋無遮罩選題膠囊列）已完成並打包**
+- **更新日期**：2026-12-07
+- **目前狀態**：**SOIL Class v0.4.0 已完成「AI 優先自動判讀原題與題型＋資訊不足退回人工判讀」實作與便攜版 `.exe` 打包（待實機驗收與 GitHub 同步）**
 
 ## 已完成
 
@@ -37,24 +37,52 @@
   - 重新設計 [QrJoinCard.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/components/overlay/QrJoinCard.tsx) 讓 **QR Code 滿寬佔卡片近 70% 主面積**（寬度更精巧、QR 面積放大近 7 倍），搭配 `480px` 高解析度 QR 生成（[electron/main.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/main.ts)），課堂代碼與網路切換／複製連結收斂為簡潔兩細列，打包完成 `outputs/SOIL-Class-Portable-0.3.8.exe`。
 - **v0.3.9 新增獨立「是非題（O / X）」**：
   - 於選題膠囊列、Gemini AI 提示詞與後處理（[electron/gemini.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/gemini.ts)）、老師結果視窗（[ResultsPanel.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/components/overlay/ResultsPanel.tsx)）與學生手機頁（[StudentPage.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/pages/StudentPage.tsx)）完整新增是非題，強制固定兩選項 `O 是（正確）`、`X 否（錯誤）` 避免 AI 誤編 4 選項；同時強化單選／多選題 AI 忠實保留截圖原選項數量，打包完成 `outputs/SOIL-Class-Portable-0.3.9.exe`。
+- **教學與系統架構圖卡＋GitHub 發布**：
+  - 製作三張 SOIL 品牌高解析度 PNG 圖卡並經視覺逐張檢查確認無斷字裁切：`assets/cards/card-1-quickstart.png`（4 步驟上手）、`assets/cards/card-2-features.png`（7 大題型與快捷鍵速查）、`assets/cards/card-3-architecture.png`（系統技術架構圖），已嵌入 `README.md`。
+  - 更新 `.gitignore` 排除 `outputs/` 與 `.env*`，完成無金鑰外流掃描後建立首次提交並推送至 `https://github.com/chunyifish/SOIL-Class`（Private）。
+  - 上傳 `outputs/SOIL-Class-Portable-0.3.9.exe`（96.1 MB）至 GitHub Release：`https://github.com/chunyifish/SOIL-Class/releases/tag/v0.3.9`。
+- **v0.4.0「投影片即題庫」AI 優先自動判讀原題與題型＋資訊不足退回人工判讀**：
+  - 新增 `analyzeSlideForAutoQuestion`（[electron/gemini.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/gemini.ts)）與 `ai:autoDetectFromImage` IPC 通道（[electron/main.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/main.ts)、[electron/preload.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/preload.ts)）：截圖後優先由 Gemini 判讀是否為講者預先安排的單一完整原題與題型（支援 `[是非]`/`[多選]`/`[點圖]`/`[手繪]`/`[文字雲]`/`[簡答]` 標籤辨識並自動清除標籤；選擇題若未偵測到至少 2 個原選項會自動降級退回，絕不硬編選項）。
+  - 升級 [AiQuestionModal.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/components/overlay/AiQuestionModal.tsx)：
+    - 截圖完成後自動進入輕量無遮罩「判讀中」膠囊（附「手動選題」鈕可隨時中斷直選）。
+    - **資訊充足（`ready`）**：直接依講者原題與原題型進入右下角審題小卡（開啟「自動送出」時僅此情境才會直接發送）。
+    - **資訊不足（`needs_teacher`）**：強制退回底部手動選題膠囊列，顯示簡短原因、高亮 1–2 個 AI 推薦題型，並保留已擷取到的提問原句（點「直接發送」可免重跑 AI 直接沿用）。
+    - 右下角審題小卡新增「7 題型一鍵切換」與單選／多選題增刪選項功能，並保留 `AI 重整` 鈕。
+  - 新增 `autoDetectSlideQuestion` 本機設定（預設開啟），可於 [DashboardPage.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/pages/DashboardPage.tsx) 與懸浮選題微調列切換，完成打包 `outputs/SOIL-Class-Portable-0.4.0.exe`。
 
-## 進行中
+## 檢查與驗證紀錄
 
-- 等待使用者開啟 `outputs/SOIL-Class-Portable-0.3.9.exe` 實測是非題與完整課堂互動流程。
+- **已自動驗證**：
+  - `npm.cmd run typecheck` 與 `npm.cmd run build`（v0.4.0 通過，無型別或編譯錯誤）。
+  - `electron-builder --win portable` 成功產出 `outputs/SOIL-Class-Portable-0.4.0.exe`（100,803,066 bytes）。
+  - 三張圖卡 PNG 均已以讀圖工具逐張檢視確認排版與繁體中文字型無誤；Git 提交前已掃描確認未包含 API 金鑰或大型執行檔。
+- **實機已確認項目（依先前實機截圖與回饋）**：
+  - Cloudflare Quick Tunnel 行動網路 4G/5G 公開網址連線正常、手機成功加入課堂。
+  - Gemini AI 看圖出題成功辨識簡報座標圖並產出題目；工具列單行橫排與 QR 卡片自由拖曳正常。
+- **仍需人工實機確認**：
+  - `v0.4.0` 智慧自動判讀分流（簡報有明確原題自動組題 vs 純圖表／多題／資訊不足退回老師人工判讀、原提問句直接沿用、審題小卡一鍵切換題型）、是非題 `O / X`、右上角滿寬大 QR 卡片掃碼距離與關閉程式自動切換下課畫面。
 
 ## 重要決策
 
 - **品牌與產品命名**：正式定名為 **SOIL Class**（母品牌為 `SOIL`）。
 - **目標平台**：講師端以 **Windows 免安裝便攜版 `.exe` 為主**；學員端採純 Web（跨手機／平板瀏覽器）。
-- **核心使用流程**：移除事前備課選項，全面聚焦於「上課現場框選任意軟體畫面（PowerPoint／Word／PDF／瀏覽器）→ 選題型 → Gemini AI 辨識原題或看圖出題 → 馬上送出互動」。
-- **技術棧**：Electron + React + Vite + TypeScript + Tailwind CSS + Express + Socket.IO + `@google/genai` Interactions API + 本地 JSON 設定 + Cloudflare Quick Tunnel（內建 `cloudflared`＋`ssh2` `localhost.run` 備援＋區網備援）。
-- **後續評估項目（待確認）**：是否接入 `20261201online meeting` 同款的 Cloudflare Workers 固定網址雲端後端，以及課後作答紀錄匯出（CSV/Excel）。
+- **核心使用流程**：移除事前備課選項，全面聚焦於「上課現場框選任意軟體畫面（PowerPoint／Word／PDF／瀏覽器）→ 底部無遮罩選題膠囊列選題型 → Gemini AI 辨識原題或看圖出題 → 零遮擋收答 → 一鍵展開大畫面講解」。
+- **介面與臺灣用語標準**：全面統一為臺灣繁體中文常用詞（`文字雲`、`行動網路 4G/5G`、`區域網路`、`作答中`、`課堂代碼`、`送出題目`、`已擷取畫面`），QR 卡片預設右上角主視覺大圖、計時器預設左下角、審題小卡預設右下角。
+- **技術棧**：Electron 35 + React 19 + Vite 6 + TypeScript 5.7 + Tailwind CSS v4 + Express + Socket.IO + `@google/genai` v3.7 Interactions API（`v1beta` / `store: false`）+ 本機 JSON 設定 + Cloudflare Quick Tunnel（內建 `cloudflared`＋`ssh2` `localhost.run` 備援＋區域網路備援）。
+- **GitHub 交付策略**：原始碼與教學圖卡託管於 `chunyifish/SOIL-Class`（先設為 Private 保障隱私），大型 `.exe` 便攜檔排除於 Git 歷史外並改由 GitHub Releases 提供下載。
 
-## 未完成或阻礙
+## 未完成工作、已知問題與待確認事項
 
-- 目前無已知阻礙，待使用者實機測試 `v0.3.9`。
+- **未完成**：`v0.4.0` 完整課堂實機彩排驗收；`v0.4.0` 變更與最新文件尚未提交推送至 GitHub（尚未發布 Release `v0.4.0`）。
+- **已知問題**：無未解決的阻斷性錯誤；`outputs/` 目錄內仍留有舊版 `0.1.0`～`0.3.9` 的本機 `.exe` 檔，可依個人硬碟空間決定是否手動清理。
+- **待確認**：
+  1. GitHub 儲存庫是否要由 Private 改為 Public 方便對外分享下載？
+  2. 下一階段是否需要接入 Cloudflare Workers 固定網址雲端後端與課後作答紀錄匯出（CSV/Excel）？
 
-## 下一步建議
+## 下次開工建議
 
-1. 先關閉舊版，點兩下執行 `outputs/SOIL-Class-Portable-0.3.9.exe`，實測截圖選「是非題」確認固定輸出 `O / X` 兩選項，並體驗整體課堂流程。
-2. 搭配一份 PowerPoint 或 Word 頁面按下 `Alt+A`（或點工具列「截圖出題」），實測完整截圖出題與手機掃碼互動流程。
+- **第一步具體動作**：點兩下執行 `outputs/SOIL-Class-Portable-0.4.0.exe`，搭配真實簡報測試三種截圖情境：① 簡報上已寫好是非／單選／多選／點圖原題、② 純圖表或教材頁面（無題目）、③ 僅有開放提問句但未指明文字雲或簡答。
+- **驗收方式**：
+  1. 情境 ① 截圖後不需手動選題型，AI 自動辨識原題與對應題型並進入右下角審題小卡（可一鍵切換題型／增刪選項）。
+  2. 情境 ②、③ 自動退回底部選題膠囊列並顯示退回原因與推薦題型高亮，且情境 ③ 切「直接發送」可直接沿用原提問句。
+  3. 確認無誤後即可提交推送 `v0.4.0` 至 GitHub 並更新 Release。

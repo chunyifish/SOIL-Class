@@ -129,10 +129,21 @@ export interface StudentViewState {
 
 export type GeminiModelId = 'gemini-4-hydrogen' | 'gemini-3.5-flash-lite';
 
+export type DetectedQuestionMode =
+  | 'true_false'
+  | 'mcq_single'
+  | 'mcq_multi'
+  | 'pin'
+  | 'drawing'
+  | 'wordcloud'
+  | 'short_answer';
+
 export interface AppSettings {
   geminiApiKey: string;
   geminiModel: GeminiModelId;
-  /** AI 辨識／出題完成後是否直接自動派發給學生（false = 先給老師預覽確認） */
+  /** 截圖後是否優先由 AI 自動判讀原題與題型（資訊不足時自動退回老師人工選擇） */
+  autoDetectSlideQuestion: boolean;
+  /** AI 辨識／出題完成後是否直接自動派發給學生（false = 先給老師預覽確認；資訊不足時一律停下由老師確認） */
   autoSendAfterAi: boolean;
   /** 課堂預設名稱 */
   defaultClassName: string;
@@ -146,6 +157,21 @@ export interface AiGeneratedQuestionDraft {
   explanation: string;
   /** true 表示 AI 是從截圖中辨識出老師已寫好的題目；false 表示由 AI 依據畫面內容新出題 */
   detectedFromSlide: boolean;
+}
+
+export interface AiAutoDetectResult {
+  /** ready = 畫面有講者安排好的明確題目與題型；needs_teacher = 資訊不足／純教材／多題／題型不明，交由老師人工判讀 */
+  status: 'ready' | 'needs_teacher';
+  /** 簡短說明判讀結果或退回原因 */
+  reason: string;
+  /** 當 status === 'ready' 時，直接對應整理好的題目草稿 */
+  draft?: AiGeneratedQuestionDraft;
+  /** 當 status === 'ready' 時，AI 判定的互動題型 */
+  detectedMode?: DetectedQuestionMode;
+  /** 當 status === 'needs_teacher' 時，若畫面已有提問句但題型或選項不足，保留原句供老師快速沿用 */
+  extractedPrompt?: string;
+  /** 當 status === 'needs_teacher' 時，AI 推薦的 1–2 個互動題型 */
+  suggestedModes?: DetectedQuestionMode[];
 }
 
 export interface AiSummaryResult {

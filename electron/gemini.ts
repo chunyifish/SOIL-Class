@@ -1,12 +1,31 @@
 import { GoogleGenAI } from '@google/genai';
 import {
+  AiAutoDetectResult,
   AiGeneratedQuestionDraft,
   AiSummaryResult,
+  DetectedQuestionMode,
   GeminiModelId,
   Question,
   QuestionType,
   TextResponse,
 } from '../src/shared/types';
+
+const VALID_DETECTED_MODES: DetectedQuestionMode[] = [
+  'true_false',
+  'mcq_single',
+  'mcq_multi',
+  'pin',
+  'drawing',
+  'wordcloud',
+  'short_answer',
+];
+
+const SPEAKER_TAG_REGEX =
+  /^\s*[\[【(（]\s*(?:是非題?|對錯題?|O\/X|單選題?|選擇題?|多選題?|複選題?|圖上點選|點圖|點選題?|截圖手繪|手繪題?|圈選題?|塗鴉|文字雲|詞雲|關鍵字|簡答題?|問答題?)\s*[\]】)）]\s*[:：]?\s*/gi;
+
+function stripSpeakerTags(text: string): string {
+  return text.replace(SPEAKER_TAG_REGEX, '').trim();
+}
 
 function parseDataUrl(dataUrl: string): { mimeType: string; base64: string } {
   const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
@@ -164,7 +183,7 @@ export async function generateQuestionFromSlideImage(params: {
     explanation?: string;
   };
 
-  const cleanTitle = (parsed.title || '').trim() || '請根據畫面內容作答';
+  const cleanTitle = stripSpeakerTags((parsed.title || '').trim()) || '請根據畫面內容作答';
   const explanation = (parsed.explanation || '').trim();
   const id = `q-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
@@ -224,6 +243,280 @@ export async function generateQuestionFromSlideImage(params: {
     screenshotDataUrl: params.screenshotDataUrl,
     explanation,
     detectedFromSlide: Boolean(parsed.detectedFromSlide),
+  };
+}
+
+/**
+ * 智慧自動判讀截圖：
+ * 1. 若畫面有講者預先安排好的「單一明確題目與題型」（含選項／是非／點圖／手繪／文字雲／簡答，或含 [是非]/[多選] 等標籤），
+ *    直接依講者原意整理出對應題型、題幹與選項（status: 'ready'）。
+ * 2. 若畫面為純教材／純圖表無題目、資訊不全、同時框到多道題目、或無法確定講者偏好的互動題型，
+ *    絕不硬猜出題，回傳 status: 'needs_teacher' 交由老師人工判讀，並附上簡短原因、擷取到的部分題幹（若有）與 1–2 個推薦題型。
+ */
+export async function analyzeSlideForAutoQuestion(params: {
+  apiKey: string;
+  model: GeminiModelId;
+  screenshotDataUrl: string;
+  customHint?: string;
+}): Promise<AiAutoDetectResult> {
+  const key = params.apiKey.trim();
+  if (!key) {
+    throw new Error('尚未設定 Gemini API Key，請先到主視窗「AI 設定」填入 API Key。');
+  }
+
+  const { mimeType, base64 } = parseDataUrl(params.screenshotDataUrl);
+  const ai = new GoogleGenAI({ apiKey: key, apiVersion: 'v1beta' });
+
+  const promptText = [
+    '你是 SOIL Class 課堂互動工具的「原題自動判讀助理」，請以「臺灣繁體中文」回覆（專業英文術語可保留原文）。',
+    '任務：判斷這張課堂截圖中，是否「已經包含講者預先安排好的單一完整互動題目」。',
+    '',
+    '【嚴格判定規則】',
+    '1. 只有當畫面「同時滿足」以下兩條件時，status 才可回傳 "ready"：',
+    '   (a) 畫面中有「單一明確的提問句、待判斷陳述句或作答指令」（而非純標題、純圖表、純課文重點或同時框到 2 題以上）。',
+    '   (b) 互動題型可明確判定，符合以下七類之一：',
+    '       - true_false：是非題／對錯題（有是非／對錯／O/X／True/False／[是非] 標示，或僅有「是／否」「正確／錯誤」2 選項）。options 必須固定為 ["是（正確）", "否（錯誤）"]，correctIndices 為 [0] 或 [1]。',
+    '       - mcq_single：單選題（畫面明確列出 2–6 個具體選項，且未標示多選／複選）。務必忠實保留原題幹與原有選項數量及文字（去除選項前 A./B./1. 編號），絕不可自行編造額外選項。',
+    '       - mcq_multi：多選題（畫面明確列出 2–6 個具體選項，且有「多選」「複選」「可複選」「選出所有…」「[多選]」等明確提示）。忠實保留原選項數量與內容。',
+    '       - pin：圖上點選（畫面明確要求在圖上「點出位置」「指出哪裡」「標示一點」或含 [點圖]/[圖上點選]）。',
+    '       - drawing：截圖手繪（畫面明確要求在圖上「圈出」「畫出」「連線」「塗鴉標記」或含 [手繪]/[圈選]）。',
+    '       - wordcloud：文字雲（畫面明確要求輸入「1–2 個關鍵字」「一個詞」「文字雲／詞雲」或含 [文字雲]/[關鍵字]）。',
+    '       - short_answer：簡答題（畫面有明確要求撰寫理由、觀點、案例、步驟或含 [簡答] 的開放式問答題）。',
+    '   ※ 若講者在題目前後或角落加上小標籤（如 [是非]、[單選]、[多選]、[點圖]、[手繪]、[文字雲]、[簡答]），請 100% 遵從該標籤判定題型，並將 [標籤] 從輸出的 title 中移除。',
+    '',
+    '2. 若有下列任一情況，務必將 status 設為 "needs_teacher"（交由老師人工判讀，絕不硬猜出題）：',
+    '   - 畫面僅有圖表、照片、流程圖、程式碼或課文條列，沒有明確提問句。',
+    '   - 畫面同時出現 2 題以上，無法確定講者要出哪一題。',
+    '   - 畫面只有不完整的片段、只有選項沒題幹、或有選擇題題幹卻漏截選項。',
+    '   - 畫面只有一句極簡開放問句，但無法確定老師想用「文字雲」、「簡答題」還是「圖上點選／手繪」。',
+    '   ※ 回傳 needs_teacher 時：',
+    '     - reason 請用 10–22 字自然繁體中文說明為何交給老師（例如「畫面為圖表與教材，未偵測到明確題目」、「偵測到多道題目，請重新框選單題或手動選擇」、「已讀到提問句，請決定互動題型」）。',
+    '     - 若畫面有讀到明確提問句但題型／選項不完整，請把該原句放入 extractedPrompt（否則回傳空字串）。',
+    '     - suggestedModes 請從七類中挑選 1–2 個最適合這張畫面的推薦題型。',
+    params.customHint?.trim() ? `\n老師補充指令：${params.customHint.trim()}` : '',
+    '當 status 為 "ready" 時，explanation 請用 1–2 句提供老師講評參考；當 status 為 "needs_teacher" 時，title、options、correctIndices、explanation 回傳空值即可。',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const schema = {
+    type: 'object',
+    properties: {
+      status: {
+        type: 'string',
+        enum: ['ready', 'needs_teacher'],
+        description: 'ready 表示畫面已有講者安排好的完整題目與明確題型；needs_teacher 表示資訊不足交由老師人工判讀',
+      },
+      reason: {
+        type: 'string',
+        description: '10–22 字簡短說明判讀結果或退回原因',
+      },
+      detectedMode: {
+        type: 'string',
+        enum: [
+          'true_false',
+          'mcq_single',
+          'mcq_multi',
+          'pin',
+          'drawing',
+          'wordcloud',
+          'short_answer',
+        ],
+        description: 'status 為 ready 時的判定題型；needs_teacher 時可填入最接近的一種',
+      },
+      title: {
+        type: 'string',
+        description: 'status 為 ready 時的原題幹（已移除 [是非] 等講者標籤）',
+      },
+      options: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'status 為 ready 且為選擇／是非題時的原選項陣列；其他情況回傳空陣列',
+      },
+      correctIndices: {
+        type: 'array',
+        items: { type: 'integer' },
+        description: 'status 為 ready 且為選擇／是非題時的 0-based 正解索引；其他情況回傳空陣列',
+      },
+      explanation: {
+        type: 'string',
+        description: 'status 為 ready 時的 1–2 句講評參考',
+      },
+      extractedPrompt: {
+        type: 'string',
+        description: 'status 為 needs_teacher 但畫面有讀到提問句時，保留該提問原句；否則回傳空字串',
+      },
+      suggestedModes: {
+        type: 'array',
+        items: {
+          type: 'string',
+          enum: [
+            'true_false',
+            'mcq_single',
+            'mcq_multi',
+            'pin',
+            'drawing',
+            'wordcloud',
+            'short_answer',
+          ],
+        },
+        description: 'status 為 needs_teacher 時推薦給老師的 1–2 個互動題型',
+      },
+    },
+    required: [
+      'status',
+      'reason',
+      'detectedMode',
+      'title',
+      'options',
+      'correctIndices',
+      'explanation',
+      'extractedPrompt',
+      'suggestedModes',
+    ],
+  };
+
+  const response = await ai.interactions.create({
+    model: params.model,
+    input: [
+      {
+        type: 'user_input',
+        content: [
+          { type: 'text', text: promptText },
+          { type: 'image', data: base64, mime_type: mimeType as 'image/jpeg' | 'image/png' },
+        ],
+      },
+    ],
+    response_format: {
+      type: 'text',
+      mime_type: 'application/json',
+      schema,
+    },
+    store: false,
+  });
+
+  const parsed = JSON.parse(cleanJsonText(response.output_text)) as {
+    status?: string;
+    reason?: string;
+    detectedMode?: string;
+    title?: string;
+    options?: string[];
+    correctIndices?: number[];
+    explanation?: string;
+    extractedPrompt?: string;
+    suggestedModes?: string[];
+  };
+
+  const suggestedModes = Array.isArray(parsed.suggestedModes)
+    ? Array.from(
+        new Set(
+          parsed.suggestedModes.filter((m): m is DetectedQuestionMode =>
+            VALID_DETECTED_MODES.includes(m as DetectedQuestionMode)
+          )
+        )
+      ).slice(0, 2)
+    : [];
+
+  const extractedPrompt = stripSpeakerTags((parsed.extractedPrompt || '').trim());
+  const reason = (parsed.reason || '').trim();
+  const mode = VALID_DETECTED_MODES.includes(parsed.detectedMode as DetectedQuestionMode)
+    ? (parsed.detectedMode as DetectedQuestionMode)
+    : undefined;
+
+  if (parsed.status !== 'ready' || !mode) {
+    return {
+      status: 'needs_teacher',
+      reason: reason || '畫面資訊不足，請由您選擇互動題型',
+      extractedPrompt: extractedPrompt || undefined,
+      suggestedModes:
+        suggestedModes.length > 0 ? suggestedModes : mode ? [mode] : ['mcq_single', 'short_answer'],
+    };
+  }
+
+  const cleanTitle = stripSpeakerTags((parsed.title || '').trim());
+  if (!cleanTitle) {
+    return {
+      status: 'needs_teacher',
+      reason: reason || '未偵測到完整題目，請由您選擇互動題型',
+      extractedPrompt: extractedPrompt || undefined,
+      suggestedModes: suggestedModes.length > 0 ? suggestedModes : [mode],
+    };
+  }
+
+  const explanation = (parsed.explanation || '').trim();
+  const id = `q-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+
+  let question: Question;
+  if (mode === 'true_false') {
+    const firstCorrect =
+      Array.isArray(parsed.correctIndices) && parsed.correctIndices[0] === 1 ? 1 : 0;
+    question = {
+      id,
+      type: 'mcq',
+      title: cleanTitle,
+      options: ['是（正確）', '否（錯誤）'],
+      isTrueFalse: true,
+      allowMultiple: false,
+      correctIndices: [firstCorrect],
+      captureScreen: true,
+      durationSeconds: 30,
+      explanation,
+    };
+  } else if (mode === 'mcq_single' || mode === 'mcq_multi') {
+    const opts = Array.isArray(parsed.options)
+      ? parsed.options.slice(0, 6).map((s) => String(s).trim()).filter(Boolean)
+      : [];
+
+    // 防呆保護：若 AI 判定為單選／多選但畫面中根本沒有足夠選項，絕不硬湊選項，改退回給老師人工判讀！
+    if (opts.length < 2) {
+      return {
+        status: 'needs_teacher',
+        reason: '畫面有提問但未偵測到完整選項，請選擇題型',
+        extractedPrompt: cleanTitle,
+        suggestedModes: [mode, 'short_answer'],
+      };
+    }
+
+    const validCorrect = Array.isArray(parsed.correctIndices)
+      ? Array.from(
+          new Set(
+            parsed.correctIndices.filter((n) => Number.isInteger(n) && n >= 0 && n < opts.length)
+          )
+        ).sort((a, b) => a - b)
+      : [0];
+
+    question = {
+      id,
+      type: 'mcq',
+      title: cleanTitle,
+      options: opts,
+      allowMultiple: mode === 'mcq_multi' || validCorrect.length > 1,
+      correctIndices: validCorrect.length > 0 ? validCorrect : [0],
+      captureScreen: true,
+      durationSeconds: 45,
+      explanation,
+    };
+  } else {
+    question = {
+      id,
+      type: mode,
+      title: cleanTitle,
+      captureScreen: true,
+      durationSeconds: mode === 'wordcloud' ? 60 : 90,
+      explanation,
+    };
+  }
+
+  return {
+    status: 'ready',
+    reason: reason || '已依投影片原題辨識題目與題型',
+    detectedMode: mode,
+    draft: {
+      question,
+      screenshotDataUrl: params.screenshotDataUrl,
+      explanation,
+      detectedFromSlide: true,
+    },
   };
 }
 

@@ -1,26 +1,30 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   CheckSquare,
   Cloud,
   GripVertical,
+  Info,
   ListChecks,
   Loader2,
   MapPin,
   MessageSquare,
   PenTool,
   Play,
+  Plus,
   RefreshCw,
   Scissors,
   Settings,
   SlidersHorizontal,
   Sparkles,
+  Wand2,
   X,
   Zap,
 } from 'lucide-react';
 import {
   AiGeneratedQuestionDraft,
   AppSettings,
+  DetectedQuestionMode,
   Question,
   QuestionType,
 } from '../../shared/types';
@@ -41,10 +45,12 @@ const TRUE_FALSE_LETTERS = ['O', 'X'];
 
 interface TypeChoice {
   key: string;
+  mode: DetectedQuestionMode;
   type: QuestionType;
   allowMultiple?: boolean;
   isTrueFalse?: boolean;
   label: string;
+  shortLabel: string;
   desc: string;
   icon: React.ReactNode;
 }
@@ -52,58 +58,91 @@ interface TypeChoice {
 const TYPE_CHOICES: TypeChoice[] = [
   {
     key: 'true-false',
+    mode: 'true_false',
     type: 'mcq',
     allowMultiple: false,
     isTrueFalse: true,
     label: '是非題',
+    shortLabel: '是非',
     desc: '固定 O / X 兩選項判斷對錯',
     icon: <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />,
   },
   {
     key: 'mcq-single',
+    mode: 'mcq_single',
     type: 'mcq',
     allowMultiple: false,
     label: '單選題',
+    shortLabel: '單選',
     desc: 'AI 辨識原題選項或看圖出題',
     icon: <ListChecks className="w-3.5 h-3.5 shrink-0" />,
   },
   {
     key: 'mcq-multi',
+    mode: 'mcq_multi',
     type: 'mcq',
     allowMultiple: true,
     label: '多選題',
+    shortLabel: '多選',
     desc: '允許多個答案選項',
     icon: <CheckSquare className="w-3.5 h-3.5 shrink-0" />,
   },
   {
     key: 'pin',
+    mode: 'pin',
     type: 'pin',
     label: '圖上點選',
+    shortLabel: '點圖',
     desc: '全班點擊位置疊回原圖',
     icon: <MapPin className="w-3.5 h-3.5 shrink-0" />,
   },
   {
     key: 'drawing',
+    mode: 'drawing',
     type: 'drawing',
     label: '截圖手繪',
+    shortLabel: '手繪',
     desc: '直接在截圖上圈選或標註',
     icon: <PenTool className="w-3.5 h-3.5 shrink-0" />,
   },
   {
     key: 'wordcloud',
+    mode: 'wordcloud',
     type: 'wordcloud',
     label: '文字雲',
+    shortLabel: '文字雲',
     desc: '收集全班關鍵字即時放大',
     icon: <Cloud className="w-3.5 h-3.5 shrink-0" />,
   },
   {
     key: 'short_answer',
+    mode: 'short_answer',
     type: 'short_answer',
     label: '簡答題',
+    shortLabel: '簡答',
     desc: '文字卡片牆＋AI 歸納觀點',
     icon: <MessageSquare className="w-3.5 h-3.5 shrink-0" />,
   },
 ];
+
+function getChoiceByMode(mode?: DetectedQuestionMode): TypeChoice | null {
+  if (!mode) return null;
+  return TYPE_CHOICES.find((c) => c.mode === mode) || null;
+}
+
+function getModeFromQuestion(q: Question): DetectedQuestionMode {
+  if (q.type === 'mcq') {
+    if (q.isTrueFalse) return 'true_false';
+    return q.allowMultiple ? 'mcq_multi' : 'mcq_single';
+  }
+  return q.type;
+}
+
+interface FallbackNotice {
+  reason: string;
+  extractedPrompt?: string;
+  suggestedModes: DetectedQuestionMode[];
+}
 
 export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
   visible,
@@ -119,10 +158,15 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
   const [useAi, setUseAi] = useState(true);
   const [showHintInput, setShowHintInput] = useState(false);
   const [customHint, setCustomHint] = useState('');
+  const [autoDetecting, setAutoDetecting] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [fallbackNotice, setFallbackNotice] = useState<FallbackNotice | null>(null);
   const [draft, setDraft] = useState<AiGeneratedQuestionDraft | null>(null);
   const [editedQuestion, setEditedQuestion] = useState<Question | null>(null);
+
+  const requestSeqRef = useRef(0);
+  const savedMcqOptionsRef = useRef<string[] | null>(null);
 
   const { dragHandleProps, transformStyle, isDragging, resetPosition } = useDraggable(
     visible,
@@ -134,27 +178,114 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
     resetPosition();
   }, [hasDraft, resetPosition]);
 
-  useEffect(() => {
-    if (visible) {
-      window.soilAPI?.getSettings().then((s) => {
-        setSettings(s);
-        setUseAi(Boolean(s.geminiApiKey));
-      });
-    } else {
-      setSelectedChoice(null);
-      setShowHintInput(false);
-      setCustomHint('');
+  const launchNow = useCallback(
+    async (question: Question, targetScreenshot?: string) => {
+      const img = targetScreenshot || screenshotUrl;
+      if (!img) return;
+      await window.soilAPI?.launchDirectQuestion(
+        question,
+        question.captureScreen || question.type === 'drawing' || question.type === 'pin'
+          ? img
+          : undefined
+      );
+      onLaunched();
+      onClose();
+    },
+    [screenshotUrl, onLaunched, onClose]
+  );
+
+  const runAutoDetect = useCallback(
+    async (targetScreenshot: string, currentSettings: AppSettings, hint?: string) => {
+      const seq = ++requestSeqRef.current;
+      setAutoDetecting(true);
       setLoading(false);
       setErrorMsg('');
+      setFallbackNotice(null);
       setDraft(null);
       setEditedQuestion(null);
-    }
-  }, [visible]);
+
+      try {
+        const res = await window.soilAPI?.autoDetectAiQuestionFromImage({
+          imageDataUrl: targetScreenshot,
+          customHint: hint?.trim() || undefined,
+        });
+        if (seq !== requestSeqRef.current || !res) return;
+
+        if (res.status === 'ready' && res.draft) {
+          const matchedChoice =
+            getChoiceByMode(res.detectedMode) ||
+            getChoiceByMode(getModeFromQuestion(res.draft.question));
+          setSelectedChoice(matchedChoice);
+
+          if (
+            res.draft.question.type === 'mcq' &&
+            !res.draft.question.isTrueFalse &&
+            res.draft.question.options?.length
+          ) {
+            savedMcqOptionsRef.current = [...res.draft.question.options];
+          }
+
+          // 安全護欄：唯有確認是講者完整原題（status === 'ready'）時才允許自動送出
+          if (currentSettings.autoSendAfterAi) {
+            await launchNow(res.draft.question, targetScreenshot);
+            return;
+          }
+
+          setDraft(res.draft);
+          setEditedQuestion(res.draft.question);
+        } else {
+          // 資訊不足：強制退回老師人工判讀，不硬猜、不自動送出
+          setFallbackNotice({
+            reason: res.reason || '畫面資訊不足，請由您選擇互動題型',
+            extractedPrompt: res.extractedPrompt,
+            suggestedModes: res.suggestedModes || [],
+          });
+        }
+      } catch (err) {
+        if (seq !== requestSeqRef.current) return;
+        const raw = err instanceof Error ? err.message : String(err);
+        setErrorMsg(raw.replace(/^Error invoking remote method '[^']+':\s*/i, ''));
+      } finally {
+        if (seq === requestSeqRef.current) {
+          setAutoDetecting(false);
+        }
+      }
+    },
+    [launchNow]
+  );
+
+  useEffect(() => {
+    const initSeq = ++requestSeqRef.current;
+    savedMcqOptionsRef.current = null;
+    setSelectedChoice(null);
+    setShowHintInput(false);
+    setCustomHint('');
+    setAutoDetecting(false);
+    setLoading(false);
+    setErrorMsg('');
+    setFallbackNotice(null);
+    setDraft(null);
+    setEditedQuestion(null);
+
+    if (!visible || !screenshotUrl) return;
+
+    window.soilAPI?.getSettings().then((s) => {
+      if (initSeq !== requestSeqRef.current) return;
+      setSettings(s);
+      const hasKey = Boolean(s.geminiApiKey);
+      setUseAi(hasKey);
+
+      if (hasKey && s.autoDetectSlideQuestion !== false) {
+        runAutoDetect(screenshotUrl, s);
+      }
+    });
+  }, [visible, screenshotUrl, runAutoDetect]);
 
   useEffect(() => {
     if (!visible) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        requestSeqRef.current += 1;
         onClose();
       }
     };
@@ -166,27 +297,24 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
 
   const hasApiKey = Boolean(settings?.geminiApiKey);
   const autoSend = Boolean(settings?.autoSendAfterAi);
+  const autoDetectEnabled = settings?.autoDetectSlideQuestion !== false;
 
-  const launchNow = async (question: Question) => {
-    await window.soilAPI?.launchDirectQuestion(
-      question,
-      question.captureScreen || question.type === 'drawing' || question.type === 'pin'
-        ? screenshotUrl
-        : undefined
-    );
-    onLaunched();
-    onClose();
+  const handleCancelToManual = () => {
+    requestSeqRef.current += 1;
+    setAutoDetecting(false);
+    setLoading(false);
   };
 
-  /** 免 AI 直接發送（看截圖作答：純 A–D／圖上點選／截圖手繪／文字雲／簡答） */
+  /** 免 AI 直接發送（若先前自動判讀已擷取到原提問句，直接沿用原題幹免重打！） */
   const handleDirectWithoutAi = async (choice: TypeChoice) => {
     const id = `q-${Date.now().toString(36)}`;
+    const extracted = fallbackNotice?.extractedPrompt?.trim();
     let q: Question;
     if (choice.type === 'mcq' && choice.isTrueFalse) {
       q = {
         id,
         type: 'mcq',
-        title: '請看上方截圖判斷是或否',
+        title: extracted || '請看上方截圖判斷是或否',
         options: ['是（正確）', '否（錯誤）'],
         isTrueFalse: true,
         allowMultiple: false,
@@ -198,7 +326,7 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
       q = {
         id,
         type: 'mcq',
-        title: '請看上方截圖選出你的答案',
+        title: extracted || '請看上方截圖選出你的答案',
         options: ['A', 'B', 'C', 'D'],
         allowMultiple: Boolean(choice.allowMultiple),
         correctIndices: [],
@@ -209,7 +337,7 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
       q = {
         id,
         type: 'pin',
-        title: '請在圖片上點出你的答案位置',
+        title: extracted || '請在圖片上點出你的答案位置',
         captureScreen: true,
         durationSeconds: 60,
       };
@@ -217,7 +345,7 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
       q = {
         id,
         type: 'drawing',
-        title: '請在圖片上圈選或手繪標註重點',
+        title: extracted || '請在圖片上圈選或手繪標註重點',
         captureScreen: true,
         durationSeconds: 90,
       };
@@ -225,7 +353,7 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
       q = {
         id,
         type: 'wordcloud',
-        title: '請針對畫面輸入 1–2 個關鍵字',
+        title: extracted || '請針對畫面輸入 1–2 個關鍵字',
         captureScreen: true,
         durationSeconds: 60,
       };
@@ -233,7 +361,7 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
       q = {
         id,
         type: 'short_answer',
-        title: '請針對畫面寫下你的回答或想法',
+        title: extracted || '請針對畫面寫下你的回答或想法',
         captureScreen: true,
         durationSeconds: 90,
       };
@@ -241,7 +369,7 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
     await launchNow(q);
   };
 
-  /** 點選題型：依目前模式走 Gemini AI 辨識出題，或直接免 AI 發送 */
+  /** 點選指定題型：依目前模式走 Gemini AI 辨識／擬題，或直接免 AI 發送 */
   const handlePickType = async (choice: TypeChoice) => {
     setSelectedChoice(choice);
     setErrorMsg('');
@@ -256,37 +384,120 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
         await handleDirectWithoutAi(choice);
         return;
       }
-      setErrorMsg('尚未設定 Gemini API Key，可先切換「免 AI 直發」，或點右側設定金鑰。');
+      setErrorMsg('尚未設定 Gemini API Key，可先切換「直接發送」，或點右側設定金鑰。');
       return;
     }
 
+    const seq = ++requestSeqRef.current;
     setLoading(true);
+    setAutoDetecting(false);
+
+    const extracted = fallbackNotice?.extractedPrompt?.trim();
+    const effectiveHint =
+      customHint.trim() ||
+      (extracted ? `畫面已有原提問句「${extracted}」，請優先保留原意整理` : undefined);
+
     try {
       const res = await window.soilAPI?.generateAiQuestionFromImage({
         imageDataUrl: screenshotUrl,
         targetType: choice.type,
         allowMultiple: choice.allowMultiple,
         isTrueFalse: choice.isTrueFalse,
-        customHint: customHint.trim() || undefined,
+        customHint: effectiveHint,
       });
-      if (res) {
-        if (autoSend) {
-          await launchNow(res.question);
-          return;
-        }
-        setDraft(res);
-        setEditedQuestion(res.question);
+      if (seq !== requestSeqRef.current || !res) return;
+
+      if (
+        res.question.type === 'mcq' &&
+        !res.question.isTrueFalse &&
+        res.question.options?.length
+      ) {
+        savedMcqOptionsRef.current = [...res.question.options];
       }
+
+      if (autoSend && res.detectedFromSlide) {
+        await launchNow(res.question);
+        return;
+      }
+      setDraft(res);
+      setEditedQuestion(res.question);
     } catch (err) {
+      if (seq !== requestSeqRef.current) return;
       const raw = err instanceof Error ? err.message : String(err);
       setErrorMsg(raw.replace(/^Error invoking remote method '[^']+':\s*/i, ''));
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   };
 
-  /* 狀態三：右下角精簡審題小卡（無遮罩，不擋中央投影片，可自由拖曳） */
-  if (!loading && editedQuestion) {
+  /** 審題小卡內一鍵切換題型（免重截、即時轉換） */
+  const handleSwitchDraftMode = (targetChoice: TypeChoice) => {
+    if (!editedQuestion) return;
+    const currentMode = getModeFromQuestion(editedQuestion);
+    if (currentMode === targetChoice.mode) return;
+
+    if (
+      editedQuestion.type === 'mcq' &&
+      !editedQuestion.isTrueFalse &&
+      editedQuestion.options &&
+      editedQuestion.options.length >= 2
+    ) {
+      savedMcqOptionsRef.current = [...editedQuestion.options];
+    }
+
+    setSelectedChoice(targetChoice);
+
+    if (targetChoice.mode === 'true_false') {
+      setEditedQuestion({
+        ...editedQuestion,
+        type: 'mcq',
+        isTrueFalse: true,
+        allowMultiple: false,
+        options: ['是（正確）', '否（錯誤）'],
+        correctIndices: [0],
+        durationSeconds: 30,
+      });
+    } else if (targetChoice.mode === 'mcq_single' || targetChoice.mode === 'mcq_multi') {
+      const restoredOptions =
+        savedMcqOptionsRef.current && savedMcqOptionsRef.current.length >= 2
+          ? [...savedMcqOptionsRef.current]
+          : ['選項 A', '選項 B', '選項 C', '選項 D'];
+      const validCorrect = (editedQuestion.correctIndices || []).filter(
+        (idx) => idx >= 0 && idx < restoredOptions.length
+      );
+      setEditedQuestion({
+        ...editedQuestion,
+        type: 'mcq',
+        isTrueFalse: false,
+        allowMultiple: targetChoice.mode === 'mcq_multi',
+        options: restoredOptions,
+        correctIndices:
+          targetChoice.mode === 'mcq_multi'
+            ? validCorrect.length > 0
+              ? validCorrect
+              : [0]
+            : [validCorrect[0] ?? 0],
+        durationSeconds: 45,
+      });
+    } else {
+      setEditedQuestion({
+        id: editedQuestion.id,
+        type: targetChoice.type,
+        title: editedQuestion.title,
+        captureScreen: true,
+        durationSeconds: targetChoice.type === 'wordcloud' ? 60 : 90,
+        explanation: editedQuestion.explanation,
+      });
+    }
+  };
+
+  /* 狀態三：右下角精簡審題小卡（無遮罩，不擋中央投影片，可自由拖曳與一鍵改題型） */
+  if (!loading && !autoDetecting && editedQuestion) {
+    const activeMode = getModeFromQuestion(editedQuestion);
+    const activeChoice = getChoiceByMode(activeMode);
+
     return (
       <div
         data-overlay-interactive="true"
@@ -294,7 +505,7 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
         style={transformStyle}
         onMouseEnter={() => onHoverChange(true)}
         onMouseLeave={() => onHoverChange(false)}
-        className={`pointer-events-auto fixed bottom-20 right-5 z-40 w-[410px] max-w-[92vw] max-h-[72vh] flex flex-col rounded-2xl bg-surface-lowest/98 text-on-surface border border-outline-variant/80 shadow-2xl backdrop-blur-xl overflow-hidden ${
+        className={`pointer-events-auto fixed bottom-20 right-5 z-40 w-[430px] max-w-[92vw] max-h-[76vh] flex flex-col rounded-2xl bg-surface-lowest/98 text-on-surface border border-outline-variant/80 shadow-2xl backdrop-blur-xl overflow-hidden ${
           isDragging ? 'ring-2 ring-primary/40' : ''
         }`}
       >
@@ -313,11 +524,26 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
               className="w-10 h-7 rounded object-cover bg-white border border-outline-variant/60 shrink-0 pointer-events-none"
             />
             <div className="min-w-0">
-              <h2 className="font-headline text-sm font-bold text-on-surface truncate">
-                確認題目並送出互動
-              </h2>
+              <div className="flex items-center gap-1.5">
+                <h2 className="font-headline text-sm font-bold text-on-surface truncate">
+                  確認題目並送出
+                </h2>
+                {activeChoice && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold shrink-0 ${
+                      draft?.detectedFromSlide
+                        ? 'bg-primary/12 text-primary'
+                        : 'bg-secondary-container text-on-secondary-container'
+                    }`}
+                  >
+                    {draft?.detectedFromSlide ? '原題辨識' : 'AI 擬題'} · {activeChoice.label}
+                  </span>
+                )}
+              </div>
               <p className="text-[11px] text-on-surface-variant truncate">
-                {draft?.detectedFromSlide ? 'Gemini 已辨識原題，確認即可送出' : 'Gemini 已看圖擬題，可微調後送出'}
+                {draft?.detectedFromSlide
+                  ? '已依畫面原題與題型整理，確認即可送出'
+                  : '可微調題目、選項或於下方直接改題型'}
               </p>
             </div>
           </div>
@@ -333,7 +559,10 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
             </button>
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => {
+                requestSeqRef.current += 1;
+                onClose();
+              }}
               className="p-1.5 rounded-full hover:bg-surface-container text-on-surface-variant"
               title="取消 (Esc)"
             >
@@ -344,6 +573,32 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
+          {/* 一鍵切換題型逃生口 */}
+          <div>
+            <div className="text-[11px] font-medium text-on-surface-variant mb-1.5">
+              互動題型（可一鍵切換）
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {TYPE_CHOICES.map((c) => {
+                const isActive = c.mode === activeMode;
+                return (
+                  <button
+                    key={c.key}
+                    type="button"
+                    onClick={() => handleSwitchDraftMode(c)}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition border ${
+                      isActive
+                        ? 'bg-primary text-white border-primary'
+                        : 'bg-surface-low/80 hover:bg-surface-container text-on-surface-variant border-outline-variant/60'
+                    }`}
+                  >
+                    {c.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div>
             <label className="block text-[11px] font-medium text-on-surface-variant mb-1">
               題目標題（可直接修改）
@@ -369,9 +624,15 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
                     <input
                       type="checkbox"
                       checked={Boolean(editedQuestion.allowMultiple)}
-                      onChange={(e) =>
-                        setEditedQuestion({ ...editedQuestion, allowMultiple: e.target.checked })
-                      }
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        const cur = editedQuestion.correctIndices || [];
+                        setEditedQuestion({
+                          ...editedQuestion,
+                          allowMultiple: checked,
+                          correctIndices: checked ? cur : cur.slice(0, 1),
+                        });
+                      }}
                       className="accent-primary"
                     />
                     允許多選
@@ -423,9 +684,46 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
                     >
                       正解
                     </button>
+                    {!editedQuestion.isTrueFalse && (editedQuestion.options?.length || 0) > 2 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextOpts = (editedQuestion.options || []).filter((_, i) => i !== idx);
+                          const nextCorrect = (editedQuestion.correctIndices || [])
+                            .filter((c) => c !== idx)
+                            .map((c) => (c > idx ? c - 1 : c));
+                          setEditedQuestion({
+                            ...editedQuestion,
+                            options: nextOpts,
+                            correctIndices: nextCorrect,
+                          });
+                        }}
+                        className="p-0.5 rounded-full hover:bg-surface-container text-outline hover:text-on-surface shrink-0"
+                        title="刪除此選項"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    )}
                   </div>
                 );
               })}
+
+              {!editedQuestion.isTrueFalse && editedQuestion.options.length < 6 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextOpts = [
+                      ...(editedQuestion.options || []),
+                      `選項 ${OPTION_LETTERS[editedQuestion.options?.length || 0] || ''}`,
+                    ];
+                    setEditedQuestion({ ...editedQuestion, options: nextOpts });
+                  }}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline pt-0.5"
+                >
+                  <Plus className="w-3 h-3" />
+                  新增選項
+                </button>
+              )}
             </div>
           )}
 
@@ -450,15 +748,15 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
             >
               ← 重選
             </button>
-            {selectedChoice && (
+            {activeChoice && hasApiKey && (
               <button
                 type="button"
-                onClick={() => handlePickType(selectedChoice)}
+                onClick={() => handlePickType(activeChoice)}
                 className="inline-flex items-center gap-1 rounded-full bg-surface-container hover:bg-surface-high text-on-surface-variant px-2.5 py-1.5 text-xs font-medium transition"
-                title="請 Gemini 重新出一題"
+                title={`請 Gemini 依「${activeChoice.label}」重新整理題目`}
               >
                 <RefreshCw className="w-3 h-3" />
-                重出
+                AI 重整
               </button>
             )}
           </div>
@@ -476,7 +774,7 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
     );
   }
 
-  /* 狀態一 & 二：無遮罩底部「單行橫向選題膠囊列」（全程 100% 不遮住中央投影片！） */
+  /* 狀態一 & 二：無遮罩底部「AI 自動判讀中」或「人工選題膠囊列」（全程 100% 不遮住中央投影片！） */
   return (
     <div className="fixed bottom-20 inset-x-0 z-40 flex flex-col items-center gap-2 px-4 pointer-events-none">
       <div
@@ -488,7 +786,7 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
         className="pointer-events-auto flex flex-col items-center gap-2 max-w-full"
       >
         {/* 錯誤提示小條（非阻擋） */}
-        {errorMsg && !loading && (
+        {errorMsg && !loading && !autoDetecting && (
           <div className="max-w-xl rounded-2xl bg-[#ffdad6]/95 border border-[#ba1a1a]/25 px-4 py-2.5 shadow-xl backdrop-blur-xl flex flex-wrap items-center justify-between gap-2 text-xs text-[#93000a]">
             <span className="font-medium break-words flex-1 min-w-[200px]">{errorMsg}</span>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -520,17 +818,55 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
           </div>
         )}
 
-        {/* 選填補充指令與自動送出微調列（僅點展開鈕才顯示） */}
-        {showHintInput && !loading && (
-          <div className="flex items-center gap-3 rounded-full bg-surface-lowest/96 border border-outline-variant/70 px-4 py-1.5 shadow-xl backdrop-blur-xl whitespace-nowrap">
+        {/* 資訊不足退回人工判讀的輕量提示（非阻擋） */}
+        {fallbackNotice && !loading && !autoDetecting && !errorMsg && (
+          <div className="max-w-2xl rounded-2xl bg-surface-lowest/96 border border-primary/30 px-4 py-2 shadow-xl backdrop-blur-xl flex items-center gap-2.5 text-xs text-on-surface">
+            <Info className="w-4 h-4 text-primary shrink-0" />
+            <div className="min-w-0 flex-1">
+              <span className="font-semibold text-primary">交由您手動選擇題型：</span>
+              <span className="text-on-surface-variant">{fallbackNotice.reason}</span>
+              {fallbackNotice.extractedPrompt && (
+                <div className="text-[11px] text-on-surface mt-0.5 truncate">
+                  已擷取畫面提問：「{fallbackNotice.extractedPrompt}」（點「直接發送」可立即沿用）
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setFallbackNotice(null)}
+              className="p-1 rounded-full hover:bg-surface-container text-outline shrink-0"
+              title="隱藏提示"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* 選填補充指令與自動判讀／自動送出微調列（僅點展開鈕才顯示） */}
+        {showHintInput && !loading && !autoDetecting && (
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface-lowest/96 border border-outline-variant/70 px-4 py-2 shadow-xl backdrop-blur-xl">
             <input
               type="text"
               value={customHint}
               onChange={(e) => setCustomHint(e.target.value)}
               placeholder="選填補充指令（例如：考圖表趨勢、出給大學生）"
-              className="w-64 sm:w-72 bg-transparent text-xs text-on-surface focus:outline-none"
+              className="w-60 sm:w-64 bg-transparent text-xs text-on-surface focus:outline-none"
             />
             <div className="w-px h-3.5 bg-outline-variant/60 shrink-0" />
+            <label className="inline-flex items-center gap-1.5 text-[11px] text-on-surface-variant cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                checked={autoDetectEnabled}
+                onChange={async (e) => {
+                  const next = await window.soilAPI?.saveSettings({
+                    autoDetectSlideQuestion: e.target.checked,
+                  });
+                  if (next) setSettings(next);
+                }}
+                className="accent-primary"
+              />
+              截圖優先自動判讀原題
+            </label>
             <label className="inline-flex items-center gap-1.5 text-[11px] text-on-surface-variant cursor-pointer shrink-0">
               <input
                 type="checkbox"
@@ -543,29 +879,46 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
                 }}
                 className="accent-primary"
               />
-              AI 完成直接送出（免預覽）
+              確認原題直接送出
             </label>
           </div>
         )}
 
-        {/* AI 處理中精簡狀態膠囊 */}
-        {loading ? (
+        {/* AI 處理中精簡狀態膠囊（自動判讀原題 或 依選定題型整理） */}
+        {autoDetecting || loading ? (
           <div
             {...dragHandleProps}
             className="flex items-center gap-2.5 whitespace-nowrap rounded-full bg-surface-lowest/96 text-on-surface border border-primary/35 pl-3 pr-2.5 py-2 shadow-2xl backdrop-blur-xl cursor-grab active:cursor-grabbing select-none"
           >
             <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" />
             <span className="text-xs font-semibold text-primary">
-              Gemini 正在閱讀截圖並整理「{selectedChoice?.label}」...
+              {autoDetecting
+                ? 'Gemini 正在判讀畫面原題與題型...'
+                : `Gemini 正在整理「${selectedChoice?.label}」...`}
             </span>
             <span className="text-[11px] text-outline">
-              {autoSend ? '完成後將直接送出' : '完成後於右下角預覽'}
+              {autoDetecting
+                ? '資訊不足將自動交由您選擇'
+                : autoSend
+                ? '原題確認後直接送出'
+                : '完成後於右下角預覽'}
             </span>
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleCancelToManual}
+              className="rounded-full bg-surface-container hover:bg-surface-high text-on-surface-variant px-2.5 py-0.5 text-[11px] font-medium transition"
+              title="不等 AI，立即切換手動選題列"
+            >
+              手動選題
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                requestSeqRef.current += 1;
+                onClose();
+              }}
               className="p-1 rounded-full hover:bg-surface-container text-outline hover:text-on-surface"
-              title="取消"
+              title="取消 (Esc)"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -585,7 +938,7 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
             <button
               type="button"
               onClick={onResnip}
-              className="relative group w-11 h-7 rounded-lg overflow-hidden border border-outline-variant/70 bg-white shrink-0 mr-1"
+              className="relative group w-11 h-7 rounded-lg overflow-hidden border border-outline-variant/70 bg-white shrink-0 mr-0.5"
               title="已擷取畫面（點擊可重新框選截圖）"
             >
               <img
@@ -599,23 +952,48 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
               </span>
             </button>
 
-            {/* 六大互動題型單行按鈕 */}
-            {TYPE_CHOICES.map((c) => (
+            {/* 一鍵重新 AI 自動判讀（僅於已設金鑰時顯示） */}
+            {hasApiKey && settings && (
               <button
-                key={c.key}
                 type="button"
-                onClick={() => handlePickType(c)}
-                className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap rounded-full bg-surface-low hover:bg-primary hover:text-white text-on-surface border border-outline-variant/60 hover:border-primary px-2.5 py-1.5 text-xs font-semibold transition"
-                title={`${useAi ? '使用 AI 協助建立' : '免 AI 直接發送'}${c.label}：${c.desc}`}
+                onClick={() => runAutoDetect(screenshotUrl, settings, customHint)}
+                className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap rounded-full bg-primary/10 hover:bg-primary hover:text-white text-primary border border-primary/35 px-2.5 py-1.5 text-xs font-semibold transition"
+                title="由 Gemini 自動判讀畫面原題與題型（資訊不足時退回手動選擇）"
               >
-                {c.icon}
-                <span>{c.label}</span>
+                <Wand2 className="w-3.5 h-3.5 shrink-0" />
+                <span>AI 判讀</span>
               </button>
-            ))}
+            )}
 
-            <div className="w-px h-4 bg-outline-variant/60 mx-1 shrink-0" />
+            {/* 七大互動題型單行按鈕（AI 退回時會輕量高亮推薦題型） */}
+            {TYPE_CHOICES.map((c) => {
+              const isSuggested = Boolean(fallbackNotice?.suggestedModes.includes(c.mode));
+              return (
+                <button
+                  key={c.key}
+                  type="button"
+                  onClick={() => handlePickType(c)}
+                  className={`inline-flex items-center gap-1 shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-xs font-semibold transition ${
+                    isSuggested
+                      ? 'bg-primary/[0.08] hover:bg-primary hover:text-white text-primary border-primary/60 hover:border-primary'
+                      : 'bg-surface-low hover:bg-primary hover:text-white text-on-surface border-outline-variant/60 hover:border-primary'
+                  }`}
+                  title={`${useAi ? '使用 AI 協助建立' : '免 AI 直接發送'}${c.label}${
+                    isSuggested ? '（AI 推薦）' : ''
+                  }：${c.desc}`}
+                >
+                  {c.icon}
+                  <span>{c.label}</span>
+                  {isSuggested && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+                  )}
+                </button>
+              );
+            })}
 
-            {/* AI 出題 / 免 AI 直發 快速切換 */}
+            <div className="w-px h-4 bg-outline-variant/60 mx-0.5 shrink-0" />
+
+            {/* AI 出題 / 免 AI 直接發送 快速切換 */}
             <button
               type="button"
               onClick={() => setUseAi((v) => !v)}
@@ -626,8 +1004,8 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
               }`}
               title={
                 useAi
-                  ? '目前為「AI 辨識／出題」模式；點擊可切換為「免 AI 直接發送截圖」'
-                  : '目前為「免 AI 直接發送截圖」模式；點擊可切換回「AI 辨識／出題」'
+                  ? '目前為「AI 協助出題」模式；點擊可切換為「免 AI 直接發送截圖」'
+                  : '目前為「免 AI 直接發送截圖」模式；點擊可切換回「AI 協助出題」'
               }
             >
               {useAi ? (
@@ -643,7 +1021,7 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
               )}
             </button>
 
-            {/* 展開補充指令／自動送出微調 */}
+            {/* 展開補充指令／自動判讀與送出微調 */}
             <button
               type="button"
               onClick={() => setShowHintInput((v) => !v)}
@@ -652,14 +1030,17 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
                   ? 'bg-primary/12 text-primary'
                   : 'hover:bg-surface-container text-on-surface-variant'
               }`}
-              title="補充 AI 指令／切換自動送出"
+              title="補充 AI 指令／切換自動判讀與送出"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
             </button>
 
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => {
+                requestSeqRef.current += 1;
+                onClose();
+              }}
               className="p-1.5 shrink-0 rounded-full hover:bg-surface-container text-outline hover:text-on-surface"
               title="關閉選題列 (Esc)"
             >

@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import {
+  AiAutoDetectResult,
   AiGeneratedQuestionDraft,
   AiSummaryResult,
   AppSettings,
@@ -48,6 +49,10 @@ export interface SoilAPI {
     apiKey: string,
     model: GeminiModelId
   ) => Promise<{ ok: boolean; message: string }>;
+  autoDetectAiQuestionFromImage: (params: {
+    imageDataUrl: string;
+    customHint?: string;
+  }) => Promise<AiAutoDetectResult>;
   generateAiQuestionFromImage: (params: {
     imageDataUrl: string;
     targetType: QuestionType;
@@ -82,6 +87,8 @@ const api: SoilAPI = {
   saveSettings: (patch) => ipcRenderer.invoke('settings:save', patch),
   testGeminiConnection: (apiKey, model) =>
     ipcRenderer.invoke('settings:testGemini', { apiKey, model }),
+  autoDetectAiQuestionFromImage: (params) =>
+    ipcRenderer.invoke('ai:autoDetectFromImage', params),
   generateAiQuestionFromImage: (params) => ipcRenderer.invoke('ai:generateFromImage', params),
   summarizeActiveShortAnswers: () => ipcRenderer.invoke('ai:summarizeActive'),
   onSessionUpdate: (cb) => {
