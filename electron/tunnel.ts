@@ -1,9 +1,100 @@
 import { ChildProcess, spawn } from 'child_process';
+import dns from 'dns';
 import fs from 'fs';
+import https from 'https';
 import net from 'net';
 import os from 'os';
 import { Client as SshClient } from 'ssh2';
 import { TunnelStatus } from '../src/shared/types';
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** 取得 trycloudflare.com 的權威 DNS IP（kevin.ns.cloudflare.com），查詢權威伺服器完全不會污染任何遞迴 DNS 負快取 */
+async function getCloudflareAuthNsIp(): Promise<string> {
+  for (const host of ['kevin.ns.cloudflare.com', 'dana.ns.cloudflare.com']) {
+    try {
+      const res = await dns.promises.lookup(host, { family: 4 });
+      if (res?.address) return res.address;
+    } catch {
+      // try next
+    }
+  }
+  return '173.245.59.191';
+}
+
+/** 直接查詢權威 DNS，回傳 IP、'NOT_YET'（尚未發佈）或 'BLOCKED'（防火牆阻擋 UDP 53） */
+async function queryAuthoritativeDns(
+  hostname: string,
+  authNsIp: string,
+  timeoutMs = 1500
+): Promise<{ state: 'ready'; ip: string } | { state: 'not_yet' } | { state: 'blocked' }> {
+  try {
+    const resolver = new dns.promises.Resolver();
+    resolver.setServers([authNsIp]);
+    const res = await Promise.race([
+      resolver
+        .resolve4(hostname)
+        .then((ips) =>
+          ips.length > 0 ? ({ state: 'ready', ip: ips[0] } as const) : ({ state: 'not_yet' } as const)
+        )
+        .catch((err: NodeJS.ErrnoException) => {
+          if (err?.code === 'ENOTFOUND' || err?.code === 'ENODATA') {
+            return { state: 'not_yet' } as const;
+          }
+          return { state: 'blocked' } as const;
+        }),
+      sleep(timeoutMs).then(() => ({ state: 'blocked' } as const)),
+    ]);
+    return res;
+  } catch {
+    return { state: 'blocked' };
+  }
+}
+
+/** 透過已知 IP（自訂 lookup，不碰 Windows OS DNS 快取）實測公網 HTTPS /api/health 回傳 200 */
+function probeHealthEndpoint(
+  baseUrl: string,
+  overrideIp?: string,
+  timeoutMs = 3000
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    try {
+      const options: https.RequestOptions = { timeout: timeoutMs };
+      if (overrideIp) {
+        options.lookup = ((
+          _hostname: string,
+          opts: { all?: boolean } | ((err: NodeJS.ErrnoException | null, address: string, family: number) => void),
+          cb?: (
+            err: NodeJS.ErrnoException | null,
+            address: string | Array<{ address: string; family: number }>,
+            family?: number
+          ) => void
+        ) => {
+          if (typeof opts === 'function') {
+            opts(null, overrideIp, 4);
+          } else if (opts && opts.all) {
+            cb?.(null, [{ address: overrideIp, family: 4 }]);
+          } else {
+            cb?.(null, overrideIp, 4);
+          }
+        }) as https.RequestOptions['lookup'];
+      }
+      const req = https.get(`${baseUrl}/api/health`, options, (res) => {
+        res.resume();
+        resolve(res.statusCode === 200);
+      });
+      req.on('timeout', () => {
+        req.destroy();
+        resolve(false);
+      });
+      req.on('error', () => resolve(false));
+    } catch {
+      resolve(false);
+    }
+  });
+}
 
 export function getLocalLanIp(): string {
   const interfaces = os.networkInterfaces();
@@ -65,6 +156,14 @@ export class TunnelManager {
   private currentUrl: string | null = null;
   private status: TunnelStatus = 'idle';
 
+  getStatus(): TunnelStatus {
+    return this.status;
+  }
+
+  getUrl(): string | null {
+    return this.currentUrl;
+  }
+
   start(port: number, callbacks: TunnelCallbacks): void {
     this.stop();
     const myRunId = ++this.runId;
@@ -72,7 +171,7 @@ export class TunnelManager {
     this.currentUrl = null;
     callbacks.onStatus('starting', null);
 
-    // 主通道：Cloudflare Quick Tunnel（遇暫時性 429 自動重試 2 次，最後備援 localhost.run）
+    // 主通道：Cloudflare Quick Tunnel（搭配權威 DNS 無污染探測＋斷線自動重連）
     this.startCloudflare(port, myRunId, callbacks, 0);
   }
 
@@ -81,6 +180,85 @@ export class TunnelManager {
       clearTimeout(this.timeoutHandle);
       this.timeoutHandle = null;
     }
+  }
+
+  /**
+   * 關鍵防負快取探測流程：
+   * 1) 只向 Cloudflare 權威 DNS（kevin.ns.cloudflare.com）輪詢，絕不提早碰任何遞迴 DNS（避免觸發 60 秒 NXDOMAIN 負快取）。
+   * 2) 一旦權威 DNS 發佈該子網域 IP，立即用該 IP（自訂 lookup）驗證 HTTPS /api/health 回傳 200。
+   * 3) 若學校防火牆封鎖 UDP 53 導致無法直連權威 DNS，退回等待 8 秒後再做標準 HTTPS 探測。
+   */
+  private async waitUntilPublicReady(baseUrl: string, myRunId: number): Promise<boolean> {
+    let hostname = '';
+    try {
+      hostname = new URL(baseUrl).hostname;
+    } catch {
+      return false;
+    }
+
+    const authNsIp = await getCloudflareAuthNsIp();
+    const deadline = Date.now() + 150000;
+    let resolvedIp: string | undefined;
+    let udpBlockedCount = 0;
+    let udpFallbackMode = false;
+
+    while (Date.now() < deadline) {
+      if (this.runId !== myRunId) return false;
+
+      const check = await queryAuthoritativeDns(hostname, authNsIp, 1500);
+      if (this.runId !== myRunId) return false;
+
+      if (check.state === 'ready') {
+        resolvedIp = check.ip;
+        break;
+      }
+
+      if (check.state === 'blocked') {
+        udpBlockedCount++;
+        if (udpBlockedCount >= 2) {
+          udpFallbackMode = true;
+          break;
+        }
+      } else {
+        udpBlockedCount = 0;
+      }
+
+      await sleep(650);
+    }
+
+    if (this.runId !== myRunId) return false;
+
+    // 若防火牆擋 UDP 53，稍候 8 秒讓 DNS 先行發佈後再透過系統網路探測 /api/health
+    if (udpFallbackMode) {
+      await sleep(8000);
+      const fallbackDeadline = Date.now() + 40000;
+      while (Date.now() < fallbackDeadline) {
+        if (this.runId !== myRunId) return false;
+        if (await probeHealthEndpoint(baseUrl, undefined, 3000)) {
+          await sleep(1000);
+          return this.runId === myRunId;
+        }
+        await sleep(2500);
+      }
+      return false;
+    }
+
+    if (!resolvedIp) {
+      return false;
+    }
+
+    // 權威 DNS 已發佈！用該 IP 驗證端對端 HTTPS /api/health（仍不污染 Windows DNS）
+    for (let i = 0; i < 6; i++) {
+      if (this.runId !== myRunId) return false;
+      if (await probeHealthEndpoint(baseUrl, resolvedIp, 2500)) {
+        // 權威 DNS 與 HTTPS 端點皆已就緒，留極短緩衝即可讓 5G 電信首次查詢一次命中
+        await sleep(300);
+        return this.runId === myRunId;
+      }
+      await sleep(700);
+    }
+
+    return false;
   }
 
   private startCloudflare(
@@ -93,9 +271,12 @@ export class TunnelManager {
     const targetUrl = `http://127.0.0.1:${port}`;
     const urlRegex = /https:\/\/[a-z0-9-]+\.trycloudflare\.com/i;
     let handledFailure = false;
+    let foundCandidateUrl: string | null = null;
+    let tunnelRegistered = false;
+    let probeStarted = false;
 
     const handleFailure = (reason: string, isTransientRateLimit: boolean) => {
-      if (handledFailure || this.runId !== myRunId || this.currentUrl) return;
+      if (handledFailure || this.runId !== myRunId || this.status === 'ready') return;
       handledFailure = true;
       this.clearTimer();
       if (this.proc) {
@@ -118,8 +299,26 @@ export class TunnelManager {
         return;
       }
 
-      console.warn(`[Tunnel] Cloudflare 通道失敗（${reason}），自動切換備援公網通道 localhost.run...`);
+      console.warn(`[Tunnel] Cloudflare 通道失敗（${reason}），嘗試備援公網通道 localhost.run...`);
       this.startLocalhostRun(port, myRunId, callbacks, reason);
+    };
+
+    const maybeStartProbe = (proc: ChildProcess) => {
+      if (probeStarted || !foundCandidateUrl || !tunnelRegistered) return;
+      probeStarted = true;
+      const candidate = foundCandidateUrl;
+      this.clearTimer();
+
+      void this.waitUntilPublicReady(candidate, myRunId).then((ok) => {
+        if (this.runId !== myRunId) return;
+        if (ok && this.proc === proc) {
+          this.currentUrl = candidate;
+          this.status = 'ready';
+          callbacks.onStatus('ready', candidate);
+        } else if (!handledFailure && this.status !== 'ready') {
+          handleFailure('公網 DNS 同步逾時', false);
+        }
+      });
     };
 
     try {
@@ -133,26 +332,34 @@ export class TunnelManager {
       );
       this.proc = proc;
 
+      // 僅在連網址都還沒拿到／通道都沒註冊時才判定建立逾時
       this.timeoutHandle = setTimeout(() => {
-        handleFailure('建立逾時', false);
-      }, 14000);
+        if (!probeStarted) {
+          if (foundCandidateUrl) {
+            tunnelRegistered = true;
+            maybeStartProbe(proc);
+          } else {
+            handleFailure('建立逾時', false);
+          }
+        }
+      }, 16000);
 
       let stderrTail = '';
       const handleOutput = (chunk: Buffer) => {
         if (this.runId !== myRunId) return;
         const text = chunk.toString('utf-8');
         stderrTail = (stderrTail + text).slice(-600);
+
         const match = text.match(urlRegex);
-        if (match && !this.currentUrl) {
-          const foundUrl = match[0];
-          this.clearTimer();
-          this.currentUrl = foundUrl;
-          // 稍候 1.5 秒待 Cloudflare DNS 同步完成再顯示就緒，避免學生秒掃出現 DNS 尚未生效
-          this.timeoutHandle = setTimeout(() => {
-            if (this.runId !== myRunId) return;
-            this.status = 'ready';
-            callbacks.onStatus('ready', foundUrl);
-          }, 1500);
+        if (match && !foundCandidateUrl) {
+          foundCandidateUrl = match[0];
+        }
+        if (/Registered tunnel connection/i.test(text)) {
+          tunnelRegistered = true;
+        }
+
+        if (foundCandidateUrl && tunnelRegistered) {
+          maybeStartProbe(proc);
         }
       };
 
@@ -165,13 +372,26 @@ export class TunnelManager {
 
       proc.on('exit', (code) => {
         if (this.proc === proc) this.proc = null;
-        if (!this.currentUrl && this.runId === myRunId) {
-          const is429 = /429|rate|limit|Tunnelstore/i.test(stderrTail);
-          handleFailure(
-            is429 ? 'Cloudflare 暫時限流 (429)' : `代碼 ${code ?? 'unknown'}`,
-            is429
-          );
+        if (this.runId !== myRunId) return;
+
+        if (this.status === 'ready') {
+          console.warn(`[Tunnel] Cloudflare 通道中途斷線（代碼 ${code ?? 'unknown'}），正在自動重連...`);
+          this.currentUrl = null;
+          this.status = 'starting';
+          callbacks.onStatus('starting', null);
+          this.timeoutHandle = setTimeout(() => {
+            if (this.runId === myRunId) {
+              this.startCloudflare(port, myRunId, callbacks, 0);
+            }
+          }, 1500);
+          return;
         }
+
+        const is429 = /429|rate|limit|Tunnelstore/i.test(stderrTail);
+        handleFailure(
+          is429 ? 'Cloudflare 暫時限流 (429)' : `代碼 ${code ?? 'unknown'}`,
+          is429
+        );
       });
     } catch (err) {
       handleFailure(err instanceof Error ? err.message : String(err), false);
@@ -206,7 +426,11 @@ export class TunnelManager {
         // ignore
       }
       failAll('備援通道逾時');
-    }, 12000);
+    }, 10000);
+
+    conn.on('keyboard-interactive', (_n, _i, _l, prompts, finish) => {
+      finish(prompts.map(() => ''));
+    });
 
     conn.on('ready', () => {
       if (this.runId !== myRunId) {
@@ -220,7 +444,7 @@ export class TunnelManager {
           return;
         }
 
-        conn.shell({ term: 'vt100' }, (shellErr, stream) => {
+        conn.shell(false, (shellErr, stream) => {
           if (shellErr || !stream) {
             failAll(`無法取得備援網址: ${shellErr?.message || 'stream error'}`);
             return;
@@ -287,7 +511,7 @@ export class TunnelManager {
         host: 'localhost.run',
         port: 22,
         username: 'nokey',
-        readyTimeout: 10000,
+        readyTimeout: 8000,
         keepaliveInterval: 15000,
         keepaliveCountMax: 4,
         authHandler: ['none', 'keyboard-interactive'],

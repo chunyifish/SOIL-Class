@@ -62,7 +62,7 @@ const TYPE_CHOICES: TypeChoice[] = [
     type: 'mcq',
     allowMultiple: false,
     isTrueFalse: true,
-    label: '是非題',
+    label: '是非',
     shortLabel: '是非',
     desc: '固定 O / X 兩選項判斷對錯',
     icon: <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />,
@@ -72,7 +72,7 @@ const TYPE_CHOICES: TypeChoice[] = [
     mode: 'mcq_single',
     type: 'mcq',
     allowMultiple: false,
-    label: '單選題',
+    label: '單選',
     shortLabel: '單選',
     desc: 'AI 辨識原題選項或看圖出題',
     icon: <ListChecks className="w-3.5 h-3.5 shrink-0" />,
@@ -82,7 +82,7 @@ const TYPE_CHOICES: TypeChoice[] = [
     mode: 'mcq_multi',
     type: 'mcq',
     allowMultiple: true,
-    label: '多選題',
+    label: '多選',
     shortLabel: '多選',
     desc: '允許多個答案選項',
     icon: <CheckSquare className="w-3.5 h-3.5 shrink-0" />,
@@ -91,7 +91,7 @@ const TYPE_CHOICES: TypeChoice[] = [
     key: 'pin',
     mode: 'pin',
     type: 'pin',
-    label: '圖上點選',
+    label: '點圖',
     shortLabel: '點圖',
     desc: '全班點擊位置疊回原圖',
     icon: <MapPin className="w-3.5 h-3.5 shrink-0" />,
@@ -100,7 +100,7 @@ const TYPE_CHOICES: TypeChoice[] = [
     key: 'drawing',
     mode: 'drawing',
     type: 'drawing',
-    label: '截圖手繪',
+    label: '手繪',
     shortLabel: '手繪',
     desc: '直接在截圖上圈選或標註',
     icon: <PenTool className="w-3.5 h-3.5 shrink-0" />,
@@ -118,7 +118,7 @@ const TYPE_CHOICES: TypeChoice[] = [
     key: 'short_answer',
     mode: 'short_answer',
     type: 'short_answer',
-    label: '簡答題',
+    label: '簡答',
     shortLabel: '簡答',
     desc: '文字卡片牆＋AI 歸納觀點',
     icon: <MessageSquare className="w-3.5 h-3.5 shrink-0" />,
@@ -298,6 +298,7 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
   const hasApiKey = Boolean(settings?.geminiApiKey);
   const autoSend = Boolean(settings?.autoSendAfterAi);
   const autoDetectEnabled = settings?.autoDetectSlideQuestion !== false;
+  const fastDetectEnabled = settings?.fastAutoDetectModel !== false;
 
   const handleCancelToManual = () => {
     requestSeqRef.current += 1;
@@ -870,6 +871,20 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
             <label className="inline-flex items-center gap-1.5 text-[11px] text-on-surface-variant cursor-pointer shrink-0">
               <input
                 type="checkbox"
+                checked={fastDetectEnabled}
+                onChange={async (e) => {
+                  const next = await window.soilAPI?.saveSettings({
+                    fastAutoDetectModel: e.target.checked,
+                  });
+                  if (next) setSettings(next);
+                }}
+                className="accent-primary"
+              />
+              極速原題判讀
+            </label>
+            <label className="inline-flex items-center gap-1.5 text-[11px] text-on-surface-variant cursor-pointer shrink-0">
+              <input
+                type="checkbox"
                 checked={autoSend}
                 onChange={async (e) => {
                   const next = await window.soilAPI?.saveSettings({
@@ -893,7 +908,9 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
             <Loader2 className="w-4 h-4 animate-spin text-primary shrink-0" />
             <span className="text-xs font-semibold text-primary">
               {autoDetecting
-                ? 'Gemini 正在判讀畫面原題與題型...'
+                ? fastDetectEnabled
+                  ? 'Gemini 極速判讀畫面原題中...'
+                  : 'Gemini 正在判讀畫面原題與題型...'
                 : `Gemini 正在整理「${selectedChoice?.label}」...`}
             </span>
             <span className="text-[11px] text-outline">

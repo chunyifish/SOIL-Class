@@ -4,13 +4,16 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
+  Loader2,
   Monitor,
   Play,
+  RefreshCw,
   Scissors,
   Settings,
   Sparkles,
   Square,
   Users,
+  Wifi,
 } from 'lucide-react';
 import { AppSettings, DisplayInfo, SessionSnapshot } from '../shared/types';
 import { BrandLogo } from '../components/BrandLogo';
@@ -27,6 +30,7 @@ export const DashboardPage: React.FC = () => {
     geminiApiKey: '',
     geminiModel: 'gemini-4-hydrogen',
     autoDetectSlideQuestion: true,
+    fastAutoDetectModel: true,
     autoSendAfterAi: false,
     defaultClassName: 'SOIL 互動課堂',
     defaultRoster: [],
@@ -229,6 +233,24 @@ export const DashboardPage: React.FC = () => {
                 <span>截圖後優先由 AI 自動判讀原題與題型（資訊不足時自動退回老師手動選擇）</span>
               </label>
 
+              <label className="flex items-center gap-2 text-xs text-on-surface-variant cursor-pointer pl-5">
+                <input
+                  type="checkbox"
+                  disabled={!settings.autoDetectSlideQuestion}
+                  checked={settings.fastAutoDetectModel}
+                  onChange={async (e) => {
+                    const next = await window.soilAPI?.saveSettings({
+                      fastAutoDetectModel: e.target.checked,
+                    });
+                    if (next) setSettings(next);
+                  }}
+                  className="accent-primary disabled:opacity-50"
+                />
+                <span className={settings.autoDetectSlideQuestion ? '' : 'opacity-50'}>
+                  原題判讀採用極速模型（gemini-3.5-flash-lite，大幅縮短等待時間）
+                </span>
+              </label>
+
               <label className="flex items-center gap-2 text-xs text-on-surface-variant cursor-pointer">
                 <input
                   type="checkbox"
@@ -272,6 +294,45 @@ export const DashboardPage: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* Background Public Tunnel Prewarm Status */}
+          {!session?.isRunning && session?.connection && session.connection.tunnelStatus !== 'idle' && (
+            <div
+              className={`rounded-xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs border ${
+                session.connection.tunnelStatus === 'ready'
+                  ? 'bg-secondary-container/45 border-secondary/30 text-on-secondary-container'
+                  : session.connection.tunnelStatus === 'starting'
+                  ? 'bg-surface-low/80 border-outline-variant/60 text-on-surface-variant'
+                  : 'bg-tertiary-fixed/50 border-tertiary/25 text-on-tertiary-fixed'
+              }`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                {session.connection.tunnelStatus === 'ready' ? (
+                  <Wifi className="w-3.5 h-3.5 text-primary shrink-0" />
+                ) : session.connection.tunnelStatus === 'starting' ? (
+                  <Loader2 className="w-3.5 h-3.5 text-primary animate-spin shrink-0" />
+                ) : (
+                  <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span className="truncate">
+                  {session.connection.tunnelStatus === 'ready'
+                    ? '4G/5G 公開通道已就緒（開始上課即可秒掃）'
+                    : session.connection.tunnelStatus === 'starting'
+                    ? '4G/5G 公開通道背景預熱中（等待 DNS 生效，可直接點開始上課）'
+                    : '公開通道暫未就緒，開始上課後將先使用區域網路'}
+                </span>
+              </div>
+              {session.connection.tunnelStatus === 'error' && (
+                <button
+                  type="button"
+                  onClick={() => window.soilAPI?.restartTunnel()}
+                  className="shrink-0 underline font-semibold text-xs"
+                >
+                  重試
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Primary Launch Button */}
           {session?.isRunning ? (

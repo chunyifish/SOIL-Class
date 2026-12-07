@@ -403,17 +403,17 @@ export const StudentPage: React.FC = () => {
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-container text-on-surface-variant">
                   {aq.question.type === 'mcq'
                     ? aq.question.isTrueFalse
-                      ? '是非題'
+                      ? '是非'
                       : aq.question.allowMultiple
-                      ? '多選題'
-                      : '單選題'
+                      ? '多選'
+                      : '單選'
                     : aq.question.type === 'wordcloud'
                     ? '文字雲'
                     : aq.question.type === 'short_answer'
-                    ? '簡答題'
+                    ? '簡答'
                     : aq.question.type === 'pin'
-                    ? '圖上點選'
-                    : '截圖手繪'}
+                    ? '點圖'
+                    : '手繪'}
                   {aq.roundNumber > 1 ? `・第 ${aq.roundNumber} 輪` : ''}
                 </span>
 

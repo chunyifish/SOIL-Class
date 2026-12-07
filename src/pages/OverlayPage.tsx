@@ -10,6 +10,10 @@ import { AiQuestionModal } from '../components/overlay/AiQuestionModal';
 import { ScreenSnipOverlay } from '../components/overlay/ScreenSnipOverlay';
 
 export const OverlayPage: React.FC = () => {
+  useEffect(() => {
+    document.title = '';
+  }, []);
+
   const [session, setSession] = useState<SessionSnapshot | null>(null);
   const [drawingMode, setDrawingMode] = useState(false);
   const [showResults, setShowResults] = useState(false);

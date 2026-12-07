@@ -27,6 +27,22 @@ function stripSpeakerTags(text: string): string {
   return text.replace(SPEAKER_TAG_REGEX, '').trim();
 }
 
+let cachedAiClient: { key: string; client: GoogleGenAI } | null = null;
+
+function getAiClient(apiKey: string): GoogleGenAI {
+  if (cachedAiClient && cachedAiClient.key === apiKey) {
+    return cachedAiClient.client;
+  }
+  const client = new GoogleGenAI({ apiKey, apiVersion: 'v1beta' });
+  cachedAiClient = { key: apiKey, client };
+  return client;
+}
+
+/** 依模型選用最低延遲思考層級：Flash-Lite 用 minimal（近零思考），Gemini 4 用 low */
+function getFastThinkingLevel(model: GeminiModelId): 'minimal' | 'low' {
+  return model === 'gemini-3.5-flash-lite' ? 'minimal' : 'low';
+}
+
 function parseDataUrl(dataUrl: string): { mimeType: string; base64: string } {
   const match = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
   if (!match) {
@@ -53,10 +69,13 @@ export async function testGeminiConnection(
   }
 
   try {
-    const ai = new GoogleGenAI({ apiKey: key, apiVersion: 'v1beta' });
+    const ai = getAiClient(key);
     const interaction = await ai.interactions.create({
       model,
       input: 'Reply with OK in two letters only.',
+      generation_config: {
+        thinking_level: getFastThinkingLevel(model),
+      },
       store: false,
     });
     const out = (interaction.output_text || '').trim();
@@ -74,6 +93,8 @@ export async function generateQuestionFromSlideImage(params: {
   apiKey: string;
   model: GeminiModelId;
   screenshotDataUrl: string;
+  /** 送給 Gemini 用的輕量縮圖（若未傳則使用 screenshotDataUrl） */
+  aiImageDataUrl?: string;
   targetType: QuestionType;
   allowMultiple?: boolean;
   isTrueFalse?: boolean;
@@ -84,8 +105,8 @@ export async function generateQuestionFromSlideImage(params: {
     throw new Error('尚未設定 Gemini API Key，請先到主視窗「AI 設定」填入 API Key。');
   }
 
-  const { mimeType, base64 } = parseDataUrl(params.screenshotDataUrl);
-  const ai = new GoogleGenAI({ apiKey: key, apiVersion: 'v1beta' });
+  const { mimeType, base64 } = parseDataUrl(params.aiImageDataUrl || params.screenshotDataUrl);
+  const ai = getAiClient(key);
 
   const mcqSubInstruction = params.isTrueFalse
     ? '老師選擇【是非題】。若截圖中「已經有」是非題或待判斷對錯的陳述句，請忠實辨識原題幹並將 detectedFromSlide 設為 true；若截圖中沒有明列是非題，請依據畫面文字或圖表設計一句明確的對錯判斷陳述句，將 detectedFromSlide 設為 false。options 必須固定只回傳 2 個選項 ["是（正確）", "否（錯誤）"]（絕對不可編造第 3、第 4 個選項），allowMultiple 必須為 false，correctIndices 必須為 [0]（代表正確）或 [1]（代表錯誤）。'
@@ -162,10 +183,18 @@ export async function generateQuestionFromSlideImage(params: {
         type: 'user_input',
         content: [
           { type: 'text', text: promptText },
-          { type: 'image', data: base64, mime_type: mimeType as 'image/jpeg' | 'image/png' },
+          {
+            type: 'image',
+            data: base64,
+            mime_type: mimeType as 'image/jpeg' | 'image/png',
+            resolution: 'medium',
+          },
         ],
       },
     ],
+    generation_config: {
+      thinking_level: getFastThinkingLevel(params.model),
+    },
     response_format: {
       type: 'text',
       mime_type: 'application/json',
@@ -257,6 +286,8 @@ export async function analyzeSlideForAutoQuestion(params: {
   apiKey: string;
   model: GeminiModelId;
   screenshotDataUrl: string;
+  /** 送給 Gemini 用的輕量縮圖（若未傳則使用 screenshotDataUrl） */
+  aiImageDataUrl?: string;
   customHint?: string;
 }): Promise<AiAutoDetectResult> {
   const key = params.apiKey.trim();
@@ -264,37 +295,25 @@ export async function analyzeSlideForAutoQuestion(params: {
     throw new Error('尚未設定 Gemini API Key，請先到主視窗「AI 設定」填入 API Key。');
   }
 
-  const { mimeType, base64 } = parseDataUrl(params.screenshotDataUrl);
-  const ai = new GoogleGenAI({ apiKey: key, apiVersion: 'v1beta' });
+  const { mimeType, base64 } = parseDataUrl(params.aiImageDataUrl || params.screenshotDataUrl);
+  const ai = getAiClient(key);
 
   const promptText = [
-    '你是 SOIL Class 課堂互動工具的「原題自動判讀助理」，請以「臺灣繁體中文」回覆（專業英文術語可保留原文）。',
-    '任務：判斷這張課堂截圖中，是否「已經包含講者預先安排好的單一完整互動題目」。',
-    '',
-    '【嚴格判定規則】',
-    '1. 只有當畫面「同時滿足」以下兩條件時，status 才可回傳 "ready"：',
-    '   (a) 畫面中有「單一明確的提問句、待判斷陳述句或作答指令」（而非純標題、純圖表、純課文重點或同時框到 2 題以上）。',
-    '   (b) 互動題型可明確判定，符合以下七類之一：',
-    '       - true_false：是非題／對錯題（有是非／對錯／O/X／True/False／[是非] 標示，或僅有「是／否」「正確／錯誤」2 選項）。options 必須固定為 ["是（正確）", "否（錯誤）"]，correctIndices 為 [0] 或 [1]。',
-    '       - mcq_single：單選題（畫面明確列出 2–6 個具體選項，且未標示多選／複選）。務必忠實保留原題幹與原有選項數量及文字（去除選項前 A./B./1. 編號），絕不可自行編造額外選項。',
-    '       - mcq_multi：多選題（畫面明確列出 2–6 個具體選項，且有「多選」「複選」「可複選」「選出所有…」「[多選]」等明確提示）。忠實保留原選項數量與內容。',
-    '       - pin：圖上點選（畫面明確要求在圖上「點出位置」「指出哪裡」「標示一點」或含 [點圖]/[圖上點選]）。',
-    '       - drawing：截圖手繪（畫面明確要求在圖上「圈出」「畫出」「連線」「塗鴉標記」或含 [手繪]/[圈選]）。',
-    '       - wordcloud：文字雲（畫面明確要求輸入「1–2 個關鍵字」「一個詞」「文字雲／詞雲」或含 [文字雲]/[關鍵字]）。',
-    '       - short_answer：簡答題（畫面有明確要求撰寫理由、觀點、案例、步驟或含 [簡答] 的開放式問答題）。',
-    '   ※ 若講者在題目前後或角落加上小標籤（如 [是非]、[單選]、[多選]、[點圖]、[手繪]、[文字雲]、[簡答]），請 100% 遵從該標籤判定題型，並將 [標籤] 從輸出的 title 中移除。',
-    '',
-    '2. 若有下列任一情況，務必將 status 設為 "needs_teacher"（交由老師人工判讀，絕不硬猜出題）：',
-    '   - 畫面僅有圖表、照片、流程圖、程式碼或課文條列，沒有明確提問句。',
-    '   - 畫面同時出現 2 題以上，無法確定講者要出哪一題。',
-    '   - 畫面只有不完整的片段、只有選項沒題幹、或有選擇題題幹卻漏截選項。',
-    '   - 畫面只有一句極簡開放問句，但無法確定老師想用「文字雲」、「簡答題」還是「圖上點選／手繪」。',
-    '   ※ 回傳 needs_teacher 時：',
-    '     - reason 請用 10–22 字自然繁體中文說明為何交給老師（例如「畫面為圖表與教材，未偵測到明確題目」、「偵測到多道題目，請重新框選單題或手動選擇」、「已讀到提問句，請決定互動題型」）。',
-    '     - 若畫面有讀到明確提問句但題型／選項不完整，請把該原句放入 extractedPrompt（否則回傳空字串）。',
-    '     - suggestedModes 請從七類中挑選 1–2 個最適合這張畫面的推薦題型。',
-    params.customHint?.trim() ? `\n老師補充指令：${params.customHint.trim()}` : '',
-    '當 status 為 "ready" 時，explanation 請用 1–2 句提供老師講評參考；當 status 為 "needs_teacher" 時，title、options、correctIndices、explanation 回傳空值即可。',
+    '你是 SOIL Class 課堂原題判讀器，請用「臺灣繁體中文」精簡回傳 JSON。',
+    '目標：判斷截圖是否已有「單一完整互動題目」。',
+    '1. 同時符合「單一明確提問／陳述句」且「題型明確」才回 status="ready"：',
+    '- true_false：是非／對錯／O/X／[是非] → options 固定 ["是（正確）","否（錯誤）"]，correctIndices=[0]或[1]。',
+    '- mcq_single：單選＋2–6 個畫面原選項（去 A./B. 編號，嚴格保留原選項數，不可編造）。',
+    '- mcq_multi：明示多選／複選／[多選]＋2–6 個畫面原選項。',
+    '- pin：明示在圖上點出位置／[點圖]。',
+    '- drawing：明示在圖上圈選／畫出／標記／[手繪]。',
+    '- wordcloud：明示輸入關鍵字／一個詞／文字雲／[文字雲]。',
+    '- short_answer：明示開放簡答（寫理由、想法、案例或 [簡答]）。',
+    '若有 [是非]/[多選]/[點圖]/[手繪]/[文字雲]/[簡答] 標籤，100% 依標籤判定並從 title 移除標籤。',
+    '2. 純圖表／純課文無題目、同時 2 題以上、選項殘缺或無法確定題型 → 必回 status="needs_teacher"（不硬猜）：',
+    'reason 用 8–16 字說明；若讀到提問句則填 extractedPrompt；suggestedModes 推薦 1–2 類；title/options/correctIndices/explanation 留空。',
+    '3. status="ready" 時：reason 留空，explanation 限 20 字內一句重點即可（求極速）。',
+    params.customHint?.trim() ? `補充：${params.customHint.trim()}` : '',
   ]
     .filter(Boolean)
     .join('\n');
@@ -305,12 +324,8 @@ export async function analyzeSlideForAutoQuestion(params: {
       status: {
         type: 'string',
         enum: ['ready', 'needs_teacher'],
-        description: 'ready 表示畫面已有講者安排好的完整題目與明確題型；needs_teacher 表示資訊不足交由老師人工判讀',
       },
-      reason: {
-        type: 'string',
-        description: '10–22 字簡短說明判讀結果或退回原因',
-      },
+      reason: { type: 'string' },
       detectedMode: {
         type: 'string',
         enum: [
@@ -322,30 +337,12 @@ export async function analyzeSlideForAutoQuestion(params: {
           'wordcloud',
           'short_answer',
         ],
-        description: 'status 為 ready 時的判定題型；needs_teacher 時可填入最接近的一種',
       },
-      title: {
-        type: 'string',
-        description: 'status 為 ready 時的原題幹（已移除 [是非] 等講者標籤）',
-      },
-      options: {
-        type: 'array',
-        items: { type: 'string' },
-        description: 'status 為 ready 且為選擇／是非題時的原選項陣列；其他情況回傳空陣列',
-      },
-      correctIndices: {
-        type: 'array',
-        items: { type: 'integer' },
-        description: 'status 為 ready 且為選擇／是非題時的 0-based 正解索引；其他情況回傳空陣列',
-      },
-      explanation: {
-        type: 'string',
-        description: 'status 為 ready 時的 1–2 句講評參考',
-      },
-      extractedPrompt: {
-        type: 'string',
-        description: 'status 為 needs_teacher 但畫面有讀到提問句時，保留該提問原句；否則回傳空字串',
-      },
+      title: { type: 'string' },
+      options: { type: 'array', items: { type: 'string' } },
+      correctIndices: { type: 'array', items: { type: 'integer' } },
+      explanation: { type: 'string' },
+      extractedPrompt: { type: 'string' },
       suggestedModes: {
         type: 'array',
         items: {
@@ -360,7 +357,6 @@ export async function analyzeSlideForAutoQuestion(params: {
             'short_answer',
           ],
         },
-        description: 'status 為 needs_teacher 時推薦給老師的 1–2 個互動題型',
       },
     },
     required: [
@@ -383,10 +379,18 @@ export async function analyzeSlideForAutoQuestion(params: {
         type: 'user_input',
         content: [
           { type: 'text', text: promptText },
-          { type: 'image', data: base64, mime_type: mimeType as 'image/jpeg' | 'image/png' },
+          {
+            type: 'image',
+            data: base64,
+            mime_type: mimeType as 'image/jpeg' | 'image/png',
+            resolution: 'medium',
+          },
         ],
       },
     ],
+    generation_config: {
+      thinking_level: getFastThinkingLevel(params.model),
+    },
     response_format: {
       type: 'text',
       mime_type: 'application/json',
@@ -534,7 +538,7 @@ export async function summarizeShortAnswers(params: {
     throw new Error('目前尚未收到學生回答，無法進行歸納。');
   }
 
-  const ai = new GoogleGenAI({ apiKey: key, apiVersion: 'v1beta' });
+  const ai = getAiClient(key);
   const sampleLines = params.responses
     .slice(0, 80)
     .map((r, i) => `${i + 1}. [${r.studentName}] ${r.text}`)
@@ -580,6 +584,9 @@ export async function summarizeShortAnswers(params: {
   const response = await ai.interactions.create({
     model: params.model,
     input: promptText,
+    generation_config: {
+      thinking_level: getFastThinkingLevel(params.model),
+    },
     response_format: {
       type: 'text',
       mime_type: 'application/json',

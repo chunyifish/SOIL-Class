@@ -25,7 +25,23 @@ export const QrJoinCard: React.FC<QrJoinCardProps> = ({
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [copied, setCopied] = useState(false);
   const [expandedQr, setExpandedQr] = useState(false);
+  const [waitingSec, setWaitingSec] = useState(0);
   const { dragHandleProps, transformStyle, isDragging } = useDraggable(visible, onDragStateChange);
+
+  const isPublic = connection.activeUrlMode === 'public';
+  const isVerifyingPublic = isPublic && connection.tunnelStatus === 'starting';
+
+  useEffect(() => {
+    if (!isVerifyingPublic) {
+      setWaitingSec(0);
+      return;
+    }
+    const startAt = Date.now();
+    const timer = setInterval(() => {
+      setWaitingSec(Math.floor((Date.now() - startAt) / 1000));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isVerifyingPublic]);
 
   const activeBaseUrl =
     connection.activeUrlMode === 'public' && connection.publicUrl
@@ -50,8 +66,6 @@ export const QrJoinCard: React.FC<QrJoinCardProps> = ({
       // ignore
     }
   };
-
-  const isPublic = connection.activeUrlMode === 'public';
 
   return (
     <>
@@ -81,7 +95,7 @@ export const QrJoinCard: React.FC<QrJoinCardProps> = ({
             <button
               type="button"
               onClick={() => setExpandedQr(true)}
-              disabled={!qrDataUrl}
+              disabled={!qrDataUrl || (isPublic && connection.tunnelStatus === 'starting')}
               className="p-1 rounded-full hover:bg-surface-container text-outline hover:text-primary disabled:opacity-40"
               title="全螢幕放大 QR Code"
             >
@@ -101,14 +115,26 @@ export const QrJoinCard: React.FC<QrJoinCardProps> = ({
         {/* HERO Full-Width QR Code (~70% of card area!) */}
         <button
           type="button"
+          disabled={isPublic && connection.tunnelStatus === 'starting'}
           onClick={() => setExpandedQr(true)}
-          className="relative group w-full aspect-square rounded-xl bg-white border border-outline-variant/50 p-2 flex items-center justify-center shadow-xs mb-2.5 cursor-pointer"
-          title="點擊放大至全螢幕讓後排學生掃描"
+          className="relative group w-full aspect-square rounded-xl bg-white border border-outline-variant/50 p-2 flex items-center justify-center shadow-xs mb-2.5 cursor-pointer disabled:cursor-default"
+          title={
+            isPublic && connection.tunnelStatus === 'starting'
+              ? '正在驗證 4G/5G 公開網址，完成後即可掃描'
+              : '點擊放大至全螢幕讓後排學生掃描'
+          }
         >
           {isPublic && connection.tunnelStatus === 'starting' ? (
-            <div className="flex flex-col items-center gap-2 text-primary">
+            <div className="flex flex-col items-center gap-2 text-primary px-2 text-center">
               <RefreshCw className="w-7 h-7 animate-spin" />
-              <span className="text-xs font-medium text-on-surface-variant">建立公開網址中...</span>
+              <span className="text-xs font-semibold text-on-surface">
+                驗證 4G/5G 公開連線中{waitingSec > 0 ? `（${waitingSec} 秒）` : '...'}
+              </span>
+              <span className="text-[10px] text-outline leading-snug">
+                等 DNS 生效即顯示掃碼
+                <br />
+                急用可先點左下切「區域網路」
+              </span>
             </div>
           ) : qrDataUrl ? (
             <>
@@ -151,26 +177,38 @@ export const QrJoinCard: React.FC<QrJoinCardProps> = ({
             <span>{isPublic ? '4G/5G' : '區域網路'}</span>
           </button>
 
-          {joinUrl && (
-            <button
-              type="button"
-              onClick={copyUrl}
-              className="inline-flex items-center gap-1 rounded-full bg-surface-low hover:bg-surface-container border border-outline-variant/50 px-2.5 py-1 text-on-surface-variant hover:text-primary transition whitespace-nowrap"
-              title={`複製加入連結：${joinUrl}`}
-            >
-              {copied ? (
-                <>
-                  <Check className="w-3 h-3 text-primary shrink-0" />
-                  <span className="text-primary font-semibold">已複製</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3 h-3 text-primary shrink-0" />
-                  <span>複製連結</span>
-                </>
-              )}
-            </button>
-          )}
+          <div className="flex items-center gap-1">
+            {isPublic && connection.tunnelStatus !== 'starting' && (
+              <button
+                type="button"
+                onClick={() => window.soilAPI?.restartTunnel()}
+                className="p-1.5 rounded-full bg-surface-low hover:bg-surface-container border border-outline-variant/50 text-on-surface-variant hover:text-primary transition"
+                title="重新建立公開網址（換一個新連結）"
+              >
+                <RefreshCw className="w-3 h-3" />
+              </button>
+            )}
+            {joinUrl && !(isPublic && connection.tunnelStatus === 'starting') && (
+              <button
+                type="button"
+                onClick={copyUrl}
+                className="inline-flex items-center gap-1 rounded-full bg-surface-low hover:bg-surface-container border border-outline-variant/50 px-2.5 py-1 text-on-surface-variant hover:text-primary transition whitespace-nowrap"
+                title={`複製加入連結：${joinUrl}`}
+              >
+                {copied ? (
+                  <>
+                    <Check className="w-3 h-3 text-primary shrink-0" />
+                    <span className="text-primary font-semibold">已複製</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3 h-3 text-primary shrink-0" />
+                    <span>複製連結</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
         </div>
 
         {connection.tunnelStatus === 'error' && (

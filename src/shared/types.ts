@@ -143,6 +143,8 @@ export interface AppSettings {
   geminiModel: GeminiModelId;
   /** 截圖後是否優先由 AI 自動判讀原題與題型（資訊不足時自動退回老師人工選擇） */
   autoDetectSlideQuestion: boolean;
+  /** 原題自動判讀時是否優先使用極速模型（gemini-3.5-flash-lite + minimal 思考）以壓低延遲 */
+  fastAutoDetectModel: boolean;
   /** AI 辨識／出題完成後是否直接自動派發給學生（false = 先給老師預覽確認；資訊不足時一律停下由老師確認） */
   autoSendAfterAi: boolean;
   /** 課堂預設名稱 */

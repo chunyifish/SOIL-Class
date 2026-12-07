@@ -42,16 +42,16 @@ const CLOUD_PALETTE = [
 function getTypeLabel(question: ActiveQuestionState['question']): string {
   switch (question.type) {
     case 'mcq':
-      if (question.isTrueFalse) return '是非題';
-      return question.allowMultiple ? '多選題' : '單選題';
+      if (question.isTrueFalse) return '是非';
+      return question.allowMultiple ? '多選' : '單選';
     case 'wordcloud':
       return '文字雲';
     case 'short_answer':
-      return '簡答牆';
+      return '簡答';
     case 'pin':
-      return '圖上點選';
+      return '點圖';
     case 'drawing':
-      return '截圖手繪';
+      return '手繪';
     default:
       return '互動';
   }

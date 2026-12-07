@@ -6,6 +6,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   geminiApiKey: '',
   geminiModel: 'gemini-4-hydrogen',
   autoDetectSlideQuestion: true,
+  fastAutoDetectModel: true,
   autoSendAfterAi: false,
   defaultClassName: 'SOIL 互動課堂',
   defaultRoster: [],
@@ -37,6 +38,10 @@ export class SettingsStore {
           autoDetectSlideQuestion:
             typeof parsed.autoDetectSlideQuestion === 'boolean'
               ? parsed.autoDetectSlideQuestion
+              : true,
+          fastAutoDetectModel:
+            typeof parsed.fastAutoDetectModel === 'boolean'
+              ? parsed.fastAutoDetectModel
               : true,
           autoSendAfterAi: Boolean(parsed.autoSendAfterAi),
           defaultClassName:
@@ -85,6 +90,10 @@ export class SettingsStore {
         typeof patch.autoDetectSlideQuestion === 'boolean'
           ? patch.autoDetectSlideQuestion
           : this.settings.autoDetectSlideQuestion,
+      fastAutoDetectModel:
+        typeof patch.fastAutoDetectModel === 'boolean'
+          ? patch.fastAutoDetectModel
+          : this.settings.fastAutoDetectModel,
       autoSendAfterAi:
         typeof patch.autoSendAfterAi === 'boolean'
           ? patch.autoSendAfterAi

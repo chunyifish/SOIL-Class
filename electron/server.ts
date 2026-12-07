@@ -158,12 +158,40 @@ export class ClassroomServer {
     });
   }
 
+  /** 程式啟動時於背景預熱本機 HTTP 伺服器與 Cloudflare 公網通道，大幅縮短按「開始上課」後等待 DNS 生效的時間 */
+  async prewarm(preferredPort = 4567): Promise<void> {
+    if (this.isRunning || this.httpServer) return;
+    try {
+      const port = await this.listenOnAvailablePort(preferredPort);
+      const lanIp = getLocalLanIp();
+      this.connection = {
+        port,
+        roomCode: generateRoomCode(),
+        lanUrl: `http://${lanIp}:${port}`,
+        publicUrl: null,
+        tunnelStatus: 'starting',
+        tunnelError: undefined,
+        activeUrlMode: 'public',
+      };
+      this.startTunnel();
+      this.broadcastAll();
+    } catch (err) {
+      console.warn('[Prewarm] 背景預熱失敗，將於開始上課時重試:', err);
+    }
+  }
+
+  hasActiveResources(): boolean {
+    return Boolean(this.isRunning || this.httpServer || this.tunnel.getStatus() !== 'idle');
+  }
+
   async startSession(
     className: string,
     roster: string[] = [],
     preferredPort = 4567
   ): Promise<SessionSnapshot> {
-    await this.stopSession();
+    if (this.isRunning) {
+      await this.stopSession();
+    }
 
     this.courseName = className.trim() || 'SOIL 互動課堂';
     this.roster = roster.map((s) => s.trim()).filter(Boolean);
@@ -172,18 +200,31 @@ export class ClassroomServer {
     this.activeQuestion = null;
     this.historyCount = 0;
 
-    const port = await this.listenOnAvailablePort(preferredPort);
-    const lanIp = getLocalLanIp();
-    const roomCode = generateRoomCode();
+    const canReusePrewarm =
+      Boolean(this.httpServer) &&
+      (this.connection.tunnelStatus === 'ready' || this.connection.tunnelStatus === 'starting');
 
-    this.connection = {
-      port,
-      roomCode,
-      lanUrl: `http://${lanIp}:${port}`,
-      publicUrl: null,
-      tunnelStatus: 'starting',
-      activeUrlMode: 'public',
-    };
+    const roomCode = generateRoomCode();
+    if (canReusePrewarm) {
+      this.connection.roomCode = roomCode;
+      if (this.connection.tunnelStatus === 'ready' && this.connection.publicUrl) {
+        this.connection.activeUrlMode = 'public';
+      }
+    } else {
+      // 若先前預熱失敗或尚未啟動，重新建立本機伺服器與公網通道
+      await this.stopSession();
+      const port = await this.listenOnAvailablePort(preferredPort);
+      const lanIp = getLocalLanIp();
+      this.connection = {
+        port,
+        roomCode,
+        lanUrl: `http://${lanIp}:${port}`,
+        publicUrl: null,
+        tunnelStatus: 'starting',
+        tunnelError: undefined,
+        activeUrlMode: 'public',
+      };
+    }
 
     this.io = new SocketIOServer(this.httpServer!, {
       cors: { origin: '*' },
@@ -195,13 +236,15 @@ export class ClassroomServer {
     this.io.on('connection', (socket) => this.handleSocketConnection(socket));
 
     this.isRunning = true;
-    this.startTunnel();
+    if (!canReusePrewarm) {
+      this.startTunnel();
+    }
     this.broadcastAll();
     return this.getSnapshot();
   }
 
   startTunnel(): void {
-    if (!this.isRunning) return;
+    if (!this.httpServer) return;
     this.tunnel.start(this.connection.port, {
       onStatus: (status, url, error) => {
         this.connection.tunnelStatus = status;

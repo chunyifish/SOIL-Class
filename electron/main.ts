@@ -7,6 +7,7 @@ import {
   dialog,
   globalShortcut,
   ipcMain,
+  nativeImage,
   screen,
 } from 'electron';
 import QRCode from 'qrcode';
@@ -159,6 +160,7 @@ function createOverlayWindow(displayId: number): void {
     y: target.bounds.y,
     width: target.bounds.width,
     height: target.bounds.height,
+    title: '',
     transparent: true,
     frame: false,
     alwaysOnTop: true,
@@ -178,6 +180,9 @@ function createOverlayWindow(displayId: number): void {
   overlayWin.setAlwaysOnTop(true, 'screen-saver');
   overlayWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   overlayWin.setIgnoreMouseEvents(true, { forward: true });
+  overlayWin.on('page-title-updated', (e) => {
+    e.preventDefault();
+  });
 
   overlayWin.loadFile(getIndexHtmlPath(), { hash: '/overlay' });
 
@@ -227,11 +232,12 @@ function unregisterHotkeys(): void {
 }
 
 async function captureTargetDisplay(): Promise<string | null> {
-  const wasOverlayVisible = overlayWin && !overlayWin.isDestroyed();
+  const wasOverlayVisible = overlayWin && !overlayWin.isDestroyed() && overlayWin.isVisible();
   try {
     if (wasOverlayVisible) {
-      overlayWin!.setOpacity(0);
-      await new Promise((r) => setTimeout(r, 90));
+      // 改用 hide()/show() 取代 setOpacity(0)，避免 Windows 11 對透明無框視窗繪出左上角系統標題字樣
+      overlayWin!.hide();
+      await new Promise((r) => setTimeout(r, 120));
     }
 
     const displays = screen.getAllDisplays();
@@ -256,8 +262,24 @@ async function captureTargetDisplay(): Promise<string | null> {
     return null;
   } finally {
     if (wasOverlayVisible && overlayWin && !overlayWin.isDestroyed()) {
-      overlayWin.setOpacity(1);
+      overlayWin.show();
+      overlayWin.setAlwaysOnTop(true, 'screen-saver');
     }
+  }
+}
+
+/** 產生送給 Gemini 專用的輕量縮圖（最大寬度 960px、JPEG 72），大幅降低上傳與視覺辨識延遲；學生端仍保留原截圖 */
+function shrinkImageForAi(dataUrl: string, maxWidth = 960): string {
+  try {
+    const img = nativeImage.createFromDataURL(dataUrl);
+    if (img.isEmpty()) return dataUrl;
+    const size = img.getSize();
+    const resized =
+      size.width > maxWidth ? img.resize({ width: maxWidth, quality: 'good' }) : img;
+    const jpeg = resized.toJPEG(72);
+    return `data:image/jpeg;base64,${jpeg.toString('base64')}`;
+  } catch {
+    return dataUrl;
   }
 }
 
@@ -292,6 +314,8 @@ function setupIpcHandlers(): void {
     if (dashboardWin && !dashboardWin.isDestroyed()) {
       dashboardWin.restore();
       dashboardWin.focus();
+      // 結束本堂課後若主視窗仍開著，自動在背景為下一節課預熱全新公網通道
+      void classroomServer.prewarm();
     }
     return snapshot;
   });
@@ -363,10 +387,13 @@ function setupIpcHandlers(): void {
       if (!settings.geminiApiKey) {
         throw new Error('尚未設定 Gemini API Key，請先點「設定」填入 API Key，或改用「免 AI 直接發送」。');
       }
+      const detectModel: GeminiModelId =
+        settings.fastAutoDetectModel !== false ? 'gemini-3.5-flash-lite' : settings.geminiModel;
       return analyzeSlideForAutoQuestion({
         apiKey: settings.geminiApiKey,
-        model: settings.geminiModel,
+        model: detectModel,
         screenshotDataUrl: imageDataUrl,
+        aiImageDataUrl: shrinkImageForAi(imageDataUrl, 960),
         customHint,
       });
     }
@@ -398,6 +425,7 @@ function setupIpcHandlers(): void {
         apiKey: settings.geminiApiKey,
         model: settings.geminiModel,
         screenshotDataUrl: imageDataUrl,
+        aiImageDataUrl: shrinkImageForAi(imageDataUrl, 960),
         targetType,
         allowMultiple,
         isTrueFalse,
@@ -434,6 +462,8 @@ app.whenReady().then(() => {
 
   setupIpcHandlers();
   createDashboardWindow();
+  // 視窗開啟後立即於背景預熱公網通道，讓 Cloudflare DNS 提早完成同步
+  void classroomServer.prewarm();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
@@ -451,7 +481,7 @@ app.on('before-quit', (event) => {
   isQuitting = true;
   unregisterHotkeys();
 
-  if (classroomServer && classroomServer.getSnapshot().isRunning) {
+  if (classroomServer && classroomServer.hasActiveResources()) {
     event.preventDefault();
     const hardExit = setTimeout(() => app.exit(0), 1200);
     classroomServer

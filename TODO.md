@@ -37,13 +37,14 @@
 - [x] **v0.3.9 新增獨立「是非題」題型**：底部選題膠囊列新增「是非題」（AI 與免 AI 皆固定輸出 `O 是（正確）`、`X 否（錯誤）` 兩選項），並加強單選／多選題 AI 提示詞忠實保留原選項數量不硬湊 4 選項，打包至 `outputs/SOIL-Class-Portable-0.3.9.exe`
 - [x] **製作 3 張 SOIL 品牌高解析度教學與架構圖卡**：產出 `assets/cards/card-1-quickstart.png`（4 步驟上手）、`card-2-features.png`（7 大題型與快捷鍵速查）、`card-3-architecture.png`（系統技術架構圖），並嵌入 `README.md`
 - [x] **上傳 GitHub 並建立 Release `v0.3.9`**：完成首次提交並推送至 `https://github.com/chunyifish/SOIL-Class`（目前為 Private），同步上傳 `SOIL-Class-Portable-0.3.9.exe` 至 GitHub Release `v0.3.9`
-- [x] **v0.4.0「投影片即題庫」AI 優先自動判讀原題與題型＋資訊不足退回人工判讀**：截圖後優先由 Gemini 自動辨識講者預先安排的單一完整原題與題型（支援 `[是非]`/`[多選]`/`[點圖]`/`[手繪]`/`[文字雲]`/`[簡答]` 標籤自動清理）；若為純圖表、多題、選項殘缺或題型不明則強制退回底部選題膠囊列（附原因提示、推薦題型高亮與保留原提問句免重跑），右下角審題小卡新增一鍵切換題型與增刪選項，並加上「僅原題完整才允許自動送出」安全護欄與設定開關，打包至 `outputs/SOIL-Class-Portable-0.4.0.exe`
+- [x] **v0.4.0「投影片即題庫」AI 優先自動判讀原題與題型＋資訊不足退回人工判讀**：截圖後優先由 Gemini 自動辨識講者預先安排的單一完整原題與題型（支援 `[是非]`/`[多選]`/`[點圖]`/`[手繪]`/`[文字雲]`/`[簡答]` 標籤自動清理）；若為純圖表、多題、選項殘缺或題型不明則強制退回底部選題膠囊列（附原因提示、推薦題型高亮與保留原提問句免重跑），右下角審題小卡新增一鍵切換題型與增刪選項，並加上「僅原題完整才允許自動送出」安全護欄與設定開關，已推送 GitHub 與 Release `v0.4.0`（並完成使用者實機正向回饋）
+- [x] **v0.4.1 Gemini 原題判讀極速優化＋精簡題型命名＋公網權威 DNS 無污染預熱＋截圖殘影修復**：針對實機回饋將所有互動呼叫改為低延遲 `thinking_level`（`gemini-3.5-flash-lite` 採 `minimal`、`gemini-4-hydrogen` 採 `low`），原題自動判讀預設改走極速雙軌模型 `gemini-3.5-flash-lite`，新增 Electron `nativeImage` 送 AI 專用 `960px`（JPEG 72）縮圖＋`resolution: 'medium'`，精簡 Prompt 與輸出字數並快取 SDK Client；全介面 7 大題型文字統一為 `是非／單選／多選／點圖／手繪／文字雲／簡答`；改以只輪詢 Cloudflare 權威 DNS（`kevin.ns.cloudflare.com`，每 `650ms`）＋自訂 `lookup` 驗證 `/api/health`＋程式啟動與下課後自動背景預熱通道，徹底根治 5G 秒掃 `NXDOMAIN` 60 秒負快取問題；截圖改用 `overlayWin.hide()/show()` 並清空懸浮視窗標題以消除 Windows 11 左上角 `SOIL Class` 殘影，打包至 `outputs/SOIL-Class-Portable-0.4.1.exe`
 
 ## 必要後續（高優先）
 
-- [ ] 實際使用 `outputs/SOIL-Class-Portable-0.4.0.exe` 在真實簡報環境演練完整流程（重點驗收：事前寫好題目的自動判讀、純圖表／資訊不足時退回老師手動選擇、原提問句沿用、右下角一鍵切換題型、右上角大 QR 掃碼與關程式自動下課）
+- [ ] 實機確認 `outputs/SOIL-Class-Portable-0.4.1.exe` 截圖左上角已無 `SOIL Class` 字樣且預熱後秒出 QR Code
 - [ ] 決定 GitHub 儲存庫 `chunyifish/SOIL-Class` 是否要從 Private 改為 Public（若需開放給其他老師下載 `.exe`）
-- [ ] 若實機驗收無誤，將 `v0.4.0` 變更與文件提交推送至 GitHub 並發布 Release `v0.4.0`
+- [ ] 視實戰使用情況決定是否於 `v0.5.0` 升級固定網址雲端版（Cloudflare Workers / Named Tunnel，達成永遠 0 秒秒出 QR Code）
 
 ## 選做擴充（低優先・待確認）
 
