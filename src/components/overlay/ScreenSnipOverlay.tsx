@@ -94,6 +94,30 @@ export const ScreenSnipOverlay: React.FC<ScreenSnipOverlayProps> = ({
     }
   };
 
+  const confirmFullPage = () => {
+    const img = imgRef.current;
+    if (!img || !img.naturalWidth || !img.naturalHeight) {
+      onConfirmCrop(fullScreenshotUrl);
+      return;
+    }
+    const maxW = 1280;
+    const ratio = img.naturalWidth > maxW ? maxW / img.naturalWidth : 1;
+    if (ratio >= 1) {
+      onConfirmCrop(fullScreenshotUrl);
+      return;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * ratio));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * ratio));
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      onConfirmCrop(canvas.toDataURL('image/jpeg', 0.82));
+    } else {
+      onConfirmCrop(fullScreenshotUrl);
+    }
+  };
+
   return (
     <div
       data-overlay-interactive="true"
@@ -150,7 +174,7 @@ export const ScreenSnipOverlay: React.FC<ScreenSnipOverlayProps> = ({
           <div className="w-px h-4 bg-outline-variant/60 shrink-0" />
           <button
             type="button"
-            onClick={() => onConfirmCrop(fullScreenshotUrl)}
+            onClick={confirmFullPage}
             className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap rounded-full bg-primary hover:bg-primary-container text-white px-3 py-1 text-xs font-medium transition cursor-pointer"
           >
             <Maximize className="w-3.5 h-3.5 shrink-0" />

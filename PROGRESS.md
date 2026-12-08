@@ -1,7 +1,7 @@
 # PROGRESS
 
-- **更新日期**：2026-12-07
-- **目前狀態**：**SOIL Class v0.4.1 已完成極速原題判讀、精簡題型命名、公網權威 DNS 無污染預熱與截圖殘影修復，並完成打包與 GitHub 同步準備**
+- **更新日期**：2026-12-08
+- **目前狀態**：**SOIL Class v0.4.2 已完成高併發瘦身優化、單列收合工具列與本機打包（`outputs/SOIL-Class-Portable-0.4.2.exe`）**
 
 ## 已完成
 
@@ -59,41 +59,50 @@
     - 找出 5G 手機秒掃 `trycloudflare.com` 出現 `DNS_PROBE_FINISHED_NXDOMAIN` 的根因：`trycloudflare.com` 的 SOA TTL 為 60 秒，提早查詢任何遞迴 DNS（含系統 DNS）都會觸發 60 秒負快取；另修復 Node 22 `autoSelectFamily` 下自訂 `lookup` 的 `{ all: true }` 回呼格式。
     - 於 [electron/tunnel.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/tunnel.ts) 改以**只輪詢 Cloudflare 權威 DNS（`kevin.ns.cloudflare.com`）**確認發佈後，再以已知 IP 自訂 `lookup` 驗證 `/api/health` 回傳 `200`（完全不污染遞迴 DNS），並補上就緒後斷線自動重連；端對端實測 15.6 秒即就緒，就緒瞬間中華電信 DNS (`168.95.1.1`)、Google DNS (`8.8.8.8`) 與 OS HTTPS 全部首次查詢一次命中 `200 OK`。
     - 於 [electron/server.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/server.ts)、[electron/main.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/main.ts) 與 [DashboardPage.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/pages/DashboardPage.tsx) 加入「程式啟動與結束上課後自動於背景預熱公網通道」，主畫面即時顯示預熱狀態，按「開始上課」直接沿用預熱通道；並將權威 DNS 輪詢加密至 `650ms` 縮短等待；[QrJoinCard.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/components/overlay/QrJoinCard.tsx) 驗證期間顯示即時秒數並新增一鍵重新產生公開網址按鈕。
-  - **消除截圖左上角 `SOIL Class` 系統標題殘影**：於 [electron/main.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/main.ts) 與 [OverlayPage.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/pages/OverlayPage.tsx) 截圖改用 `overlayWin.hide()/show()` 取代 `setOpacity(0)`，並清空懸浮視窗標題且攔截 `page-title-updated`，重新打包完成 `outputs/SOIL-Class-Portable-0.4.1.exe`。
+  - **消除截圖左上角 `SOIL Class` 系統標題殘影**：於 [electron/main.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/main.ts) 與 [OverlayPage.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/pages/OverlayPage.tsx) 截圖改用 `overlayWin.hide()/show()` 取代 `setOpacity(0)`，並清空懸浮視窗標題且攔截 `page-title-updated`，重新打包完成 `outputs/SOIL-Class-Portable-0.4.1.exe`，已推送至 `main`（`f1716cb`）並發布 GitHub Release：`https://github.com/chunyifish/SOIL-Class/releases/tag/v0.4.1`。
+- **v0.4.2 本機高併發瘦身優化（100–150 人規模）＋收合工具列單列極簡化**：
+  - **媒體改走 HTTP 二進位長快取（含 Cloudflare Edge 快取）**：於 [electron/server.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/server.ts) 新增記憶體媒體快取與 `GET /api/media/:filename`（附 `Cache-Control: public, max-age=3600, immutable`）及 Vite 靜態資源長快取，題目截圖與學生手繪作品不再以 Base64 塞進 Socket.IO 或 Electron IPC（單筆 `session:state` 封包由約 253 KB 縮減至 **430 bytes**，縮小逾 600 倍；且透過 `.jpg` 靜態網址可由 Cloudflare 邊緣節點快取，大幅省下老師筆電上傳頻寬）。
+  - **消除 $O(N^2)$ 交卷廣播風暴＋高頻節流**：改寫 [electron/server.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/server.ts) 與 [StudentPage.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/pages/StudentPage.tsx)，學生送出答案時僅透過 `ack` 即時確認本人狀態，不再重播給全班其他同學；老師端畫面更新改為 `150ms` 節流合併，學生端線上人數改用 `800ms` 合併的超輕量 `session:count` 事件；同步調整 `httpServer` keep-alive、`pingTimeout: 12000` 與手機重連寬限，降低高併發瞬抖誤判下課的機率。
+  - **整頁截圖尺寸瘦身**：[ScreenSnipOverlay.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/components/overlay/ScreenSnipOverlay.tsx)「直接截整頁」改為自動縮至最大寬度 `1280px`（JPEG 82），兼顧手機清晰度與傳輸速度；[StudentDrawingPad.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/components/student/StudentDrawingPad.tsx) 補上 `crossOrigin = 'anonymous'` 確保 HTTP 底圖可順暢匯出畫布。
+  - **收合工具列改為單列極簡設計**：重構 [FloatingDock.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/components/overlay/FloatingDock.tsx) 收合狀態，將原本上下兩層浮動的「已回答｜顯示結果」膠囊與底列合併為單一水平膠囊列（依序排列：拖曳把手、`✂ 截圖出題`、`● 已答 N/M・顯示結果／收起`、`QR N人`、展開鈕），畫面更清爽不雜亂。
+  - 完成打包 `outputs/SOIL-Class-Portable-0.4.2.exe`（100,806,787 bytes）。
 
 ## 檢查與驗證紀錄
 
 - **已自動驗證**：
-  - `npm.cmd run typecheck` 與 `npm.cmd run build`（v0.4.1 通過，無型別或編譯錯誤）。
-  - `electron-builder --win portable` 成功產出 `outputs/SOIL-Class-Portable-0.4.1.exe`（100,807,095 bytes）。
-  - 三張圖卡 PNG 均已以讀圖工具逐張檢視確認排版與繁體中文字型無誤；Git 提交前已掃描確認未包含 API 金鑰或大型執行檔。
-- **實機已確認項目（依先前實機截圖與回饋）**：
-  - Cloudflare Quick Tunnel 行動網路 4G/5G 公開網址連線正常、手機成功加入課堂。
-  - `v0.4.0` 智慧自動判讀原題與退回人工判讀實機測試效果良好；工具列單行橫排與 QR 卡片自由拖曳正常。
+  - `npm.cmd run typecheck` 與 `npm.cmd run build`（`v0.4.2` 通過，無型別或編譯錯誤）。
+  - **120 人本機併發模擬壓測通過**：120 位模擬學生於 `187 ms` 內完成連線加入；帶 253.4 KB 截圖出題時單筆 `session:state` 僅 **430 bytes**；`/api/media/*.jpg` 回傳 HTTP 200 與 `public, max-age=3600, immutable`；120 人同時交卷於 `329 ms` 完成，期間多餘全班廣播為 **0 次**、老師端 IPC 節流為 **1 次**、120/120 份完整入帳；停答保留作答狀態、再做一次沿用快取截圖網址與手繪圖 HTTP 存取皆驗證通過。
+  - `electron-builder --win portable` 成功產出 `outputs/SOIL-Class-Portable-0.4.2.exe`（100,806,787 bytes）。
+  - 先前已完成 `TunnelManager` 端對端真實網路測試與三張圖卡視覺檢查。
+- **實機已確認項目（依先前實機回饋）**：
+  - `v0.4.0` 智慧自動判讀原題與退回人工判讀實機回饋「效果相當好」。
+  - `v0.4.1` 權威 DNS 無污染探測與極速原題判讀實機測試通過（使用者確認「已經 ok」）。
 - **仍需人工實機確認**：
-  - 截圖時畫面左上角已不再出現 `SOIL Class` 字樣，以及下課後自動預熱下一堂課通道的體驗。
+  - `v0.4.2` 收合工具列改為單列後的實際視覺效果、截圖左上角無 `SOIL Class` 字樣，以及實機手繪／點圖／選擇題透過 `/api/media/` 載圖與作答流暢度。
 
 ## 重要決策
 
 - **品牌與產品命名**：正式定名為 **SOIL Class**（母品牌為 `SOIL`）。
 - **目標平台**：講師端以 **Windows 免安裝便攜版 `.exe` 為主**；學員端採純 Web（跨手機／平板瀏覽器）。
-- **核心使用流程**：移除事前備課選項，全面聚焦於「上課現場框選任意軟體畫面（PowerPoint／Word／PDF／瀏覽器）→ 底部無遮罩選題膠囊列選題型 → Gemini AI 辨識原題或看圖出題 → 零遮擋收答 → 一鍵展開大畫面講解」。
-- **介面與臺灣用語標準**：全面統一為臺灣繁體中文常用詞（`文字雲`、`行動網路 4G/5G`、`區域網路`、`作答中`、`課堂代碼`、`送出題目`、`已擷取畫面`），QR 卡片預設右上角主視覺大圖、計時器預設左下角、審題小卡預設右下角。
-- **技術棧**：Electron 35 + React 19 + Vite 6 + TypeScript 5.7 + Tailwind CSS v4 + Express + Socket.IO + `@google/genai` v3.7 Interactions API（`v1beta` / `store: false`）+ 本機 JSON 設定 + Cloudflare Quick Tunnel（內建 `cloudflared`＋`ssh2` `localhost.run` 備援＋區域網路備援）。
-- **GitHub 交付策略**：原始碼與教學圖卡託管於 `chunyifish/SOIL-Class`（先設為 Private 保障隱私），大型 `.exe` 便攜檔排除於 Git 歷史外並改由 GitHub Releases 提供下載。
+- **核心使用流程（「投影片即題庫」智慧分流）**：截圖後優先由 Gemini 自動辨識講者預先安排的單一完整原題與題型；資訊不足、純圖表／教材、多題或題型不明時**強制退回底部選題膠囊列交由老師人工判讀**（絕不硬猜、絕不自動送出），並保留已擷取提問原句與推薦題型高亮。
+- **速度與準度雙軌分工**：原題自動判讀預設採 `gemini-3.5-flash-lite`（`thinking_level: minimal`）＋送 AI 專用 `960px` 縮圖與 `resolution: medium` 求極速；看圖新出題與簡答歸納維持主模型（`thinking_level: low`）；學生端仍保留清晰原截圖。
+- **介面與臺灣用語標準**：全面統一為臺灣繁體中文常用詞，7 大題型文字精簡統一為 **`是非／單選／多選／點圖／手繪／文字雲／簡答`**；QR 卡片預設右上角、計時器左下角、審題小卡右下角。
+- **連線演進兩步走決策**：本輪先完成 `v0.4.1` 權威 DNS 無污染＋背景預熱並發布免設定穩定版；下一階段 `v0.5.0` 再視實際授課頻率決定是否升級固定網址版（Cloudflare Workers 免費版或 Named Tunnel，達成永遠 0 秒秒出 QR Code）。
+- **技術棧**：Electron 35 + React 19 + Vite 6 + TypeScript 5.7 + Tailwind CSS v4 + Express + Socket.IO + `@google/genai` v3.7 Interactions API（`v1beta` / `store: false`）+ 本機 JSON 設定 + Cloudflare Quick Tunnel（內建 `cloudflared`＋權威 DNS 探測＋`ssh2` `localhost.run` 備援＋區域網路備援）。
+- **GitHub 交付策略**：原始碼與教學圖卡託管於 `chunyifish/SOIL-Class`（目前為 Private），大型 `.exe` 便攜檔排除於 Git 歷史外並改由 GitHub Releases 提供下載。
 
 ## 未完成工作、已知問題與待確認事項
 
-- **未完成**：`v0.4.1` 截圖左上角無殘影複測；評估下一階段 `v0.5.0` 是否升級固定網址雲端版（Cloudflare Workers / Named Tunnel，達成 0 秒秒出 QR Code）。
-- **已知問題**：無未解決的阻斷性錯誤；`outputs/` 目錄內仍留有舊版 `0.1.0`～`0.4.0` 的本機 `.exe` 檔，可依個人硬碟空間決定是否手動清理。
+- **未完成**：`v0.4.2` 實機複測與 GitHub 推送／Release 建立；評估下一階段 `v0.5.0` 是否升級固定網址雲端版。
+- **已知問題**：無未解決的阻斷性錯誤；`outputs/` 目錄內仍留有舊版 `0.1.0`～`0.4.1` 的本機 `.exe` 檔，可依個人硬碟空間決定是否手動清理。
 - **待確認**：
   1. GitHub 儲存庫是否要由 Private 改為 Public 方便對外分享下載？
   2. 下一階段 `v0.5.0` 是否升級固定網址雲端後端（Cloudflare Workers 免費版或 Named Tunnel）與課後作答紀錄匯出（CSV/Excel）？
 
 ## 下次開工建議
 
-- **第一步具體動作**：使用最新版 `outputs/SOIL-Class-Portable-0.4.1.exe` 實際授課或彩排，驗證截圖左上角無 `SOIL Class` 殘影與背景預熱後秒出 QR Code。
+- **第一步具體動作**：使用最新版 `outputs/SOIL-Class-Portable-0.4.2.exe` 實際彩排，確認收合單列工具列、截圖左上角無殘影、以及手機掃碼載圖與作答體驗。
 - **驗收方式**：
-  1. 截圖框選時畫面完全乾淨無左上角標題字樣；
-  2. 開啟主畫面待「4G/5G 公開通道已就緒」後按開始上課，QR Code 立即呈現且 5G 手機一次掃通；
-  3. 視實戰需求決定是否開啟 `v0.5.0` 固定網址架構升級。
+  1. 截圖出題並收合工具列後，僅顯示單一水平膠囊列（不再上下兩層堆疊）；
+  2. 選擇題／點圖題／手繪題在手機與老師端皆正常載入圖片與回傳作品；
+  3. 確認無誤後即可提交推送並發布 GitHub Release `v0.4.2`。

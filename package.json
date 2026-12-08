@@ -1,6 +1,6 @@
 {
   "name": "soil-class",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "SOIL Class — 跨簡報軟體的即時互動教學懸浮工具",
   "main": "dist-electron/electron/main.js",
   "scripts": {

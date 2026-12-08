@@ -22,6 +22,21 @@ function makeId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+function parseImageDataUrl(
+  dataUrl: string
+): { buffer: Buffer; mime: string; ext: string } | null {
+  const match = dataUrl.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,(.+)$/i);
+  if (!match) return null;
+  const rawMime = match[1].toLowerCase();
+  const mime = rawMime === 'image/jpg' ? 'image/jpeg' : rawMime;
+  const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+  return {
+    buffer: Buffer.from(match[2], 'base64'),
+    mime,
+    ext,
+  };
+}
+
 export class ClassroomServer {
   private app = express();
   private httpServer: http.Server | null = null;
@@ -37,6 +52,16 @@ export class ClassroomServer {
   private socketToStudent = new Map<string, string>();
   private activeQuestion: ActiveQuestionState | null = null;
   private historyCount = 0;
+
+  /** 記憶體二進位圖片快取：截圖與手繪改走 HTTP 端點快取傳輸，避免 Socket/IPC 重複序列化 Base64 */
+  private mediaStore = new Map<string, { buffer: Buffer; mime: string }>();
+  private activeScreenshotMediaFile: string | null = null;
+  private studentDrawingMediaFiles = new Map<string, string>();
+
+  /** 高併發節流計時器：合併老師端畫面更新與學生端線上人數推送 */
+  private teacherSnapshotTimer: NodeJS.Timeout | null = null;
+  private participantCountTimer: NodeJS.Timeout | null = null;
+  private lastBroadcastedCount = -1;
 
   private connection: ConnectionInfo = {
     port: 4567,
@@ -67,9 +92,33 @@ export class ClassroomServer {
       });
     });
 
-    this.app.use(express.static(this.staticDir));
+    this.app.get('/api/media/:filename', (req, res) => {
+      const item = this.mediaStore.get(req.params.filename);
+      if (!item) {
+        res.status(404).end();
+        return;
+      }
+      res.setHeader('Content-Type', item.mime);
+      res.setHeader('Cache-Control', 'public, max-age=3600, immutable');
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      res.send(item.buffer);
+    });
+
+    this.app.use(
+      express.static(this.staticDir, {
+        maxAge: '1h',
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith('.html')) {
+            res.setHeader('Cache-Control', 'no-cache');
+          } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
+          }
+        },
+      })
+    );
 
     this.app.get('*', (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
       res.sendFile(path.join(this.staticDir, 'index.html'));
     });
   }
@@ -94,20 +143,99 @@ export class ClassroomServer {
     };
   }
 
-  private buildStudentState(studentId?: string): StudentViewState {
-    let mySubmitted = false;
-    if (this.activeQuestion && studentId) {
-      const aq = this.activeQuestion;
-      if (aq.question.type === 'mcq') {
-        mySubmitted = aq.mcqResponses.some((r) => r.studentId === studentId);
-      } else if (aq.question.type === 'drawing') {
-        mySubmitted = aq.drawingResponses.some((r) => r.studentId === studentId);
-      } else if (aq.question.type === 'pin') {
-        mySubmitted = aq.pinResponses.some((r) => r.studentId === studentId);
-      } else {
-        mySubmitted = aq.textResponses.some((r) => r.studentId === studentId);
+  private storeMediaDataUrl(dataUrl: string, prefix: string): string | null {
+    const parsed = parseImageDataUrl(dataUrl);
+    if (!parsed) return null;
+    const filename = `${prefix}-${makeId('m')}.${parsed.ext}`;
+    this.mediaStore.set(filename, { buffer: parsed.buffer, mime: parsed.mime });
+    return filename;
+  }
+
+  private getLocalMediaUrl(filename: string): string {
+    return `http://127.0.0.1:${this.connection.port}/api/media/${filename}`;
+  }
+
+  private getPublicMediaUrl(filename: string): string {
+    return `/api/media/${filename}`;
+  }
+
+  private clearDrawingMedia(): void {
+    for (const filename of this.studentDrawingMediaFiles.values()) {
+      this.mediaStore.delete(filename);
+    }
+    this.studentDrawingMediaFiles.clear();
+  }
+
+  private clearActiveQuestionMedia(): void {
+    if (this.activeScreenshotMediaFile) {
+      this.mediaStore.delete(this.activeScreenshotMediaFile);
+      this.activeScreenshotMediaFile = null;
+    }
+    this.clearDrawingMedia();
+  }
+
+  private clearPendingTimers(): void {
+    if (this.teacherSnapshotTimer) {
+      clearTimeout(this.teacherSnapshotTimer);
+      this.teacherSnapshotTimer = null;
+    }
+    if (this.participantCountTimer) {
+      clearTimeout(this.participantCountTimer);
+      this.participantCountTimer = null;
+    }
+  }
+
+  private notifyTeacher(immediate = false): void {
+    if (immediate) {
+      if (this.teacherSnapshotTimer) {
+        clearTimeout(this.teacherSnapshotTimer);
+        this.teacherSnapshotTimer = null;
+      }
+      this.onSnapshot(this.getSnapshot());
+      return;
+    }
+    if (this.teacherSnapshotTimer) return;
+    this.teacherSnapshotTimer = setTimeout(() => {
+      this.teacherSnapshotTimer = null;
+      this.onSnapshot(this.getSnapshot());
+    }, 150);
+  }
+
+  private scheduleParticipantCountBroadcast(): void {
+    if (!this.io) return;
+    if (this.participantCountTimer) return;
+    this.participantCountTimer = setTimeout(() => {
+      this.participantCountTimer = null;
+      if (!this.io) return;
+      const count = this.getConnectedCount();
+      if (count !== this.lastBroadcastedCount) {
+        this.lastBroadcastedCount = count;
+        this.io.emit('session:count', { participantCount: count });
+      }
+    }, 800);
+  }
+
+  private buildStudentState(studentId?: string, overrideSubmitted?: boolean): StudentViewState {
+    let mySubmitted: boolean | undefined = overrideSubmitted;
+    if (mySubmitted === undefined && studentId) {
+      mySubmitted = false;
+      if (this.activeQuestion) {
+        const aq = this.activeQuestion;
+        if (aq.question.type === 'mcq') {
+          mySubmitted = aq.mcqResponses.some((r) => r.studentId === studentId);
+        } else if (aq.question.type === 'drawing') {
+          mySubmitted = aq.drawingResponses.some((r) => r.studentId === studentId);
+        } else if (aq.question.type === 'pin') {
+          mySubmitted = aq.pinResponses.some((r) => r.studentId === studentId);
+        } else {
+          mySubmitted = aq.textResponses.some((r) => r.studentId === studentId);
+        }
       }
     }
+
+    const studentScreenshotUrl = this.activeScreenshotMediaFile
+      ? this.getPublicMediaUrl(this.activeScreenshotMediaFile)
+      : this.activeQuestion?.screenshotDataUrl;
 
     return {
       connected: true,
@@ -119,7 +247,7 @@ export class ClassroomServer {
             question: this.activeQuestion.question,
             status: this.activeQuestion.status,
             roundNumber: this.activeQuestion.roundNumber,
-            screenshotDataUrl: this.activeQuestion.screenshotDataUrl,
+            screenshotDataUrl: studentScreenshotUrl,
             showCorrectAnswer: this.activeQuestion.showCorrectAnswer,
           }
         : null,
@@ -127,21 +255,20 @@ export class ClassroomServer {
     };
   }
 
-  private broadcastAll(): void {
-    this.onSnapshot(this.getSnapshot());
+  /** 僅於題目生命週期異動（出題、停答、重開、切正解、結束本題）單次廣播輕量狀態給全班 */
+  private broadcastQuestionStateToAll(resetSubmitted: boolean): void {
+    this.notifyTeacher(true);
     if (!this.io) return;
-
-    for (const [socketId, studentId] of this.socketToStudent.entries()) {
-      const sock = this.io.sockets.sockets.get(socketId);
-      if (sock) {
-        sock.emit('session:state', this.buildStudentState(studentId));
-      }
-    }
+    const sharedState = this.buildStudentState(undefined, resetSubmitted ? false : undefined);
+    this.lastBroadcastedCount = sharedState.participantCount;
+    this.io.emit('session:state', sharedState);
   }
 
   private listenOnAvailablePort(preferredPort: number): Promise<number> {
     return new Promise((resolve, reject) => {
       const server = http.createServer(this.app);
+      server.keepAliveTimeout = 65000;
+      server.headersTimeout = 66000;
       server.once('error', (err: NodeJS.ErrnoException) => {
         if (err.code === 'EADDRINUSE' && preferredPort !== 0) {
           this.listenOnAvailablePort(0).then(resolve).catch(reject);
@@ -174,7 +301,7 @@ export class ClassroomServer {
         activeUrlMode: 'public',
       };
       this.startTunnel();
-      this.broadcastAll();
+      this.notifyTeacher(true);
     } catch (err) {
       console.warn('[Prewarm] 背景預熱失敗，將於開始上課時重試:', err);
     }
@@ -197,6 +324,10 @@ export class ClassroomServer {
     this.roster = roster.map((s) => s.trim()).filter(Boolean);
     this.participants.clear();
     this.socketToStudent.clear();
+    this.clearPendingTimers();
+    this.clearActiveQuestionMedia();
+    this.mediaStore.clear();
+    this.lastBroadcastedCount = -1;
     this.activeQuestion = null;
     this.historyCount = 0;
 
@@ -229,8 +360,9 @@ export class ClassroomServer {
     this.io = new SocketIOServer(this.httpServer!, {
       cors: { origin: '*' },
       maxHttpBufferSize: 10e6,
-      pingInterval: 8000,
-      pingTimeout: 6000,
+      pingInterval: 10000,
+      pingTimeout: 12000,
+      perMessageDeflate: false,
     });
 
     this.io.on('connection', (socket) => this.handleSocketConnection(socket));
@@ -239,7 +371,7 @@ export class ClassroomServer {
     if (!canReusePrewarm) {
       this.startTunnel();
     }
-    this.broadcastAll();
+    this.notifyTeacher(true);
     return this.getSnapshot();
   }
 
@@ -255,18 +387,19 @@ export class ClassroomServer {
         } else if (status === 'error') {
           this.connection.activeUrlMode = 'lan';
         }
-        this.broadcastAll();
+        this.notifyTeacher(true);
       },
     });
   }
 
   setUrlMode(mode: 'public' | 'lan'): SessionSnapshot {
     this.connection.activeUrlMode = mode;
-    this.broadcastAll();
+    this.notifyTeacher(true);
     return this.getSnapshot();
   }
 
   async stopSession(): Promise<SessionSnapshot> {
+    this.clearPendingTimers();
     // 1) 先在通道仍開啟時廣播下課訊號，並短暫等候讓 4G/5G 手機收到 WebSocket 封包
     if (this.io) {
       this.io.emit('session:ended');
@@ -289,22 +422,36 @@ export class ClassroomServer {
 
     this.isRunning = false;
     this.activeQuestion = null;
+    this.clearActiveQuestionMedia();
+    this.mediaStore.clear();
+    this.lastBroadcastedCount = -1;
     this.participants.clear();
     this.socketToStudent.clear();
     this.connection.tunnelStatus = 'idle';
     this.connection.publicUrl = null;
     this.connection.tunnelError = undefined;
-    this.broadcastAll();
+    this.notifyTeacher(true);
     return this.getSnapshot();
   }
 
   launchQuestion(question: Question, screenshotDataUrl?: string): SessionSnapshot {
     if (!this.isRunning) return this.getSnapshot();
     this.historyCount++;
+    this.clearActiveQuestionMedia();
+
+    let resolvedTeacherScreenshot = screenshotDataUrl;
+    if (screenshotDataUrl) {
+      const storedFile = this.storeMediaDataUrl(screenshotDataUrl, 'q');
+      if (storedFile) {
+        this.activeScreenshotMediaFile = storedFile;
+        resolvedTeacherScreenshot = this.getLocalMediaUrl(storedFile);
+      }
+    }
+
     this.activeQuestion = {
       question: { ...question },
       status: 'collecting',
-      screenshotDataUrl,
+      screenshotDataUrl: resolvedTeacherScreenshot,
       startedAt: new Date().toISOString(),
       roundNumber: 1,
       showCorrectAnswer: false,
@@ -313,11 +460,11 @@ export class ClassroomServer {
       pinResponses: [],
       drawingResponses: [],
     };
-    this.broadcastAll();
+    this.broadcastQuestionStateToAll(true);
     return this.getSnapshot();
   }
 
-  /** 同題再做一次（Peer Instruction 二輪作答，保留上輪統計供對照） */
+  /** 同題再做一次（Peer Instruction 二輪作答，保留上輪統計供對照，並沿用既有截圖快取） */
   rerunActiveQuestion(): SessionSnapshot {
     if (!this.isRunning || !this.activeQuestion) return this.getSnapshot();
     const cur = this.activeQuestion;
@@ -340,6 +487,8 @@ export class ClassroomServer {
       );
     }
 
+    this.clearDrawingMedia();
+
     this.activeQuestion = {
       ...cur,
       status: 'collecting',
@@ -352,14 +501,14 @@ export class ClassroomServer {
       pinResponses: [],
       drawingResponses: [],
     };
-    this.broadcastAll();
+    this.broadcastQuestionStateToAll(true);
     return this.getSnapshot();
   }
 
   closeQuestion(): SessionSnapshot {
     if (this.activeQuestion) {
       this.activeQuestion.status = 'closed';
-      this.broadcastAll();
+      this.broadcastQuestionStateToAll(false);
     }
     return this.getSnapshot();
   }
@@ -367,21 +516,22 @@ export class ClassroomServer {
   reopenQuestion(): SessionSnapshot {
     if (this.activeQuestion) {
       this.activeQuestion.status = 'collecting';
-      this.broadcastAll();
+      this.broadcastQuestionStateToAll(false);
     }
     return this.getSnapshot();
   }
 
   clearActiveQuestion(): SessionSnapshot {
     this.activeQuestion = null;
-    this.broadcastAll();
+    this.clearActiveQuestionMedia();
+    this.broadcastQuestionStateToAll(true);
     return this.getSnapshot();
   }
 
   toggleShowCorrectAnswer(): SessionSnapshot {
     if (this.activeQuestion) {
       this.activeQuestion.showCorrectAnswer = !this.activeQuestion.showCorrectAnswer;
-      this.broadcastAll();
+      this.broadcastQuestionStateToAll(false);
     }
     return this.getSnapshot();
   }
@@ -423,7 +573,8 @@ export class ClassroomServer {
         this.socketToStudent.set(socket.id, studentId);
         const state = this.buildStudentState(studentId);
         ack?.({ ok: true, studentId, state });
-        this.broadcastAll();
+        this.notifyTeacher(false);
+        this.scheduleParticipantCountBroadcast();
       }
     );
 
@@ -479,7 +630,7 @@ export class ClassroomServer {
         }
 
         ack?.({ ok: true });
-        this.broadcastAll();
+        this.notifyTeacher(false);
       }
     );
 
@@ -521,7 +672,7 @@ export class ClassroomServer {
         });
 
         ack?.({ ok: true });
-        this.broadcastAll();
+        this.notifyTeacher(false);
       }
     );
 
@@ -567,7 +718,7 @@ export class ClassroomServer {
         }
 
         ack?.({ ok: true });
-        this.broadcastAll();
+        this.notifyTeacher(false);
       }
     );
 
@@ -594,13 +745,24 @@ export class ClassroomServer {
           return;
         }
 
+        const storedFile = this.storeMediaDataUrl(dataUrl, 'draw');
+        let resolvedImageUrl = dataUrl;
+        if (storedFile) {
+          const prevFile = this.studentDrawingMediaFiles.get(student.id);
+          if (prevFile) {
+            this.mediaStore.delete(prevFile);
+          }
+          this.studentDrawingMediaFiles.set(student.id, storedFile);
+          resolvedImageUrl = this.getLocalMediaUrl(storedFile);
+        }
+
         const existingIdx = this.activeQuestion.drawingResponses.findIndex(
           (r) => r.studentId === student.id
         );
         const entry = {
           studentId: student.id,
           studentName: student.name,
-          imageDataUrl: dataUrl,
+          imageDataUrl: resolvedImageUrl,
           submittedAt: new Date().toISOString(),
         };
 
@@ -611,7 +773,7 @@ export class ClassroomServer {
         }
 
         ack?.({ ok: true });
-        this.broadcastAll();
+        this.notifyTeacher(false);
       }
     );
 
@@ -623,7 +785,8 @@ export class ClassroomServer {
         const student = this.participants.get(studentId);
         if (student && !stillConnected) {
           student.connected = false;
-          this.broadcastAll();
+          this.notifyTeacher(false);
+          this.scheduleParticipantCountBroadcast();
         }
       }
     });

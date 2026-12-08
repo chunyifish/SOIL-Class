@@ -78,6 +78,7 @@ export const StudentDrawingPad: React.FC<StudentDrawingPadProps> = ({
       return;
     }
     const img = new Image();
+    img.crossOrigin = 'anonymous';
     img.onload = () => {
       bgImgRef.current = img;
       redraw([]);

@@ -124,7 +124,7 @@ export interface StudentViewState {
     screenshotDataUrl?: string;
     showCorrectAnswer: boolean;
   } | null;
-  mySubmitted: boolean;
+  mySubmitted?: boolean;
 }
 
 export type GeminiModelId = 'gemini-4-hydrogen' | 'gemini-3.5-flash-lite';

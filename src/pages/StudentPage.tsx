@@ -49,10 +49,10 @@ export const StudentPage: React.FC = () => {
     const socket = io(window.location.origin, {
       transports: ['websocket', 'polling'],
       reconnection: true,
-      reconnectionAttempts: 3,
+      reconnectionAttempts: 5,
       reconnectionDelay: 1000,
-      reconnectionDelayMax: 1500,
-      timeout: 4000,
+      reconnectionDelayMax: 2000,
+      timeout: 6000,
     });
     socketRef.current = socket;
 
@@ -112,7 +112,7 @@ export const StudentPage: React.FC = () => {
           if (!socket.connected) {
             markClassEnded();
           }
-        }, 4500);
+        }, 8000);
       }
     });
 
@@ -123,11 +123,11 @@ export const StudentPage: React.FC = () => {
     });
 
     socket.on('session:state', (nextState: StudentViewState) => {
-      setState(nextState);
       const nextQKey = nextState.activeQuestion
         ? `${nextState.activeQuestion.question.id}#${nextState.activeQuestion.roundNumber}`
         : null;
-      if (nextQKey !== activeQKeyRef.current) {
+      const isNewRound = nextQKey !== activeQKeyRef.current;
+      if (isNewRound) {
         activeQKeyRef.current = nextQKey;
         setSelectedIndices([]);
         setTextInput('');
@@ -135,6 +135,22 @@ export const StudentPage: React.FC = () => {
         setPinPos(null);
         setZoomScreenshot(false);
       }
+      setState((prev) => ({
+        ...nextState,
+        mySubmitted:
+          nextState.mySubmitted !== undefined
+            ? nextState.mySubmitted
+            : isNewRound
+            ? false
+            : prev?.mySubmitted ?? false,
+      }));
+    });
+
+    socket.on('session:count', (payload: { participantCount?: number }) => {
+      if (typeof payload?.participantCount !== 'number') return;
+      setState((prev) =>
+        prev ? { ...prev, participantCount: payload.participantCount! } : prev
+      );
     });
 
     socket.on('session:ended', () => {
@@ -191,8 +207,12 @@ export const StudentPage: React.FC = () => {
       'student:submit_mcq',
       { selectedIndices },
       (res: { ok: boolean; error?: string }) => {
-        if (res?.ok) showToast('已送出答案');
-        else showToast(res?.error || '送出失敗');
+        if (res?.ok) {
+          setState((prev) => (prev ? { ...prev, mySubmitted: true } : prev));
+          showToast('已送出答案');
+        } else {
+          showToast(res?.error || '送出失敗');
+        }
       }
     );
   };
@@ -206,6 +226,7 @@ export const StudentPage: React.FC = () => {
       { text: cleaned },
       (res: { ok: boolean; error?: string }) => {
         if (res?.ok) {
+          setState((prev) => (prev ? { ...prev, mySubmitted: true } : prev));
           setSentTexts((prev) => [cleaned, ...prev]);
           setTextInput('');
           showToast('已送出回答');
@@ -222,8 +243,12 @@ export const StudentPage: React.FC = () => {
       'student:submit_pin',
       { x: pinPos.x, y: pinPos.y },
       (res: { ok: boolean; error?: string }) => {
-        if (res?.ok) showToast('已送出標點位置');
-        else showToast(res?.error || '送出失敗');
+        if (res?.ok) {
+          setState((prev) => (prev ? { ...prev, mySubmitted: true } : prev));
+          showToast('已送出標點位置');
+        } else {
+          showToast(res?.error || '送出失敗');
+        }
       }
     );
   };
@@ -234,8 +259,12 @@ export const StudentPage: React.FC = () => {
       'student:submit_drawing',
       { imageDataUrl },
       (res: { ok: boolean; error?: string }) => {
-        if (res?.ok) showToast('作品已成功傳給老師');
-        else showToast(res?.error || '傳送失敗');
+        if (res?.ok) {
+          setState((prev) => (prev ? { ...prev, mySubmitted: true } : prev));
+          showToast('作品已成功傳給老師');
+        } else {
+          showToast(res?.error || '傳送失敗');
+        }
       }
     );
   };
@@ -637,7 +666,7 @@ export const StudentPage: React.FC = () => {
               <StudentDrawingPad
                 backgroundDataUrl={aq.screenshotDataUrl}
                 disabled={Boolean(isClosed)}
-                submitted={state.mySubmitted}
+                submitted={Boolean(state.mySubmitted)}
                 onSubmit={submitDrawing}
               />
             )}
