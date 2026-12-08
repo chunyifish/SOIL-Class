@@ -1,7 +1,7 @@
 # PROGRESS
 
 - **更新日期**：2026-12-08
-- **目前狀態**：**SOIL Class v0.4.2 已完成高併發瘦身優化、單列收合工具列與本機打包（`outputs/SOIL-Class-Portable-0.4.2.exe`）**
+- **目前狀態**：**SOIL Class v0.4.3 已完成本機打包（`outputs/SOIL-Class-Portable-0.4.3.exe`，待實機確認後再決定是否推送 GitHub Release）**
 
 ## 已完成
 
@@ -65,20 +65,22 @@
   - **消除 $O(N^2)$ 交卷廣播風暴＋高頻節流**：改寫 [electron/server.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/server.ts) 與 [StudentPage.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/pages/StudentPage.tsx)，學生送出答案時僅透過 `ack` 即時確認本人狀態，不再重播給全班其他同學；老師端畫面更新改為 `150ms` 節流合併，學生端線上人數改用 `800ms` 合併的超輕量 `session:count` 事件；同步調整 `httpServer` keep-alive、`pingTimeout: 12000` 與手機重連寬限，降低高併發瞬抖誤判下課的機率。
   - **整頁截圖尺寸瘦身**：[ScreenSnipOverlay.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/components/overlay/ScreenSnipOverlay.tsx)「直接截整頁」改為自動縮至最大寬度 `1280px`（JPEG 82），兼顧手機清晰度與傳輸速度；[StudentDrawingPad.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/components/student/StudentDrawingPad.tsx) 補上 `crossOrigin = 'anonymous'` 確保 HTTP 底圖可順暢匯出畫布。
   - **收合工具列改為單列極簡設計**：重構 [FloatingDock.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/components/overlay/FloatingDock.tsx) 收合狀態，將原本上下兩層浮動的「已回答｜顯示結果」膠囊與底列合併為單一水平膠囊列（依序排列：拖曳把手、`✂ 截圖出題`、`● 已答 N/M・顯示結果／收起`、`QR N人`、展開鈕），畫面更清爽不雜亂。
-  - 完成打包 `outputs/SOIL-Class-Portable-0.4.2.exe`（100,806,787 bytes）。
+  - 完成打包 `outputs/SOIL-Class-Portable-0.4.2.exe`（100,806,787 bytes），已於 `README.md` 補上單堂課建議安全人數 100 人以內說明，並推送至 `main`（`ab82961`）及發布 GitHub Release：`https://github.com/chunyifish/SOIL-Class/releases/tag/v0.4.2`。
+- **v0.4.3 收合工具列截圖不自動展開＋公網預熱優化**：
+  - **收合工具列狀態與位置完整保留**：將 `dockCollapsed` 狀態提升至 [OverlayPage.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/pages/OverlayPage.tsx) 管理並傳入 [FloatingDock.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/components/overlay/FloatingDock.tsx)；截圖覆蓋層開啟時改以 `hidden` 視覺隱藏而不卸載覆蓋元件，使截圖後一律維持收合單列狀態（除非老師手動點展開），並同步保留所有懸浮面板拖曳位置。
+  - **下課保留已預熱通道（二次開課 0 秒秒開）**：更新 [electron/server.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/server.ts) 與 [electron/main.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/main.ts)，結束課堂時先送出 `session:ended` 並以 `io.disconnectSockets(true)` 中斷所有舊學生連線（不呼叫 `io.close()` 以免誤關底層 `httpServer`）、同時輪換全新 4 位數課堂代碼並封鎖下課期間的新加入請求，完整保留已就緒公網通道直到程式關閉；第二次啟動課堂直接沿用，0 ms 就緒。
+  - **雙權威 DNS 並行探測＋35 秒逾時自動重抽＋主畫面秒數回饋**：更新 [electron/tunnel.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/tunnel.ts) 同時並行查詢 `kevin` 與 `dana` 兩台 Cloudflare 權威 DNS（每 `500ms`），單次隨機子網域若遇 Cloudflare 慢佇列超過 `35 秒` 即自動重抽新網址避免乾等；[DashboardPage.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/pages/DashboardPage.tsx) 顯示預熱即時經過秒數，滿 10 秒提供「換新網址」手動重試按鈕。
+  - 完成打包 `outputs/SOIL-Class-Portable-0.4.3.exe`（100,808,442 bytes）。
 
 ## 檢查與驗證紀錄
 
 - **已自動驗證**：
-  - `npm.cmd run typecheck` 與 `npm.cmd run build`（`v0.4.2` 通過，無型別或編譯錯誤）。
-  - **120 人本機併發模擬壓測通過**：120 位模擬學生於 `187 ms` 內完成連線加入；帶 253.4 KB 截圖出題時單筆 `session:state` 僅 **430 bytes**；`/api/media/*.jpg` 回傳 HTTP 200 與 `public, max-age=3600, immutable`；120 人同時交卷於 `329 ms` 完成，期間多餘全班廣播為 **0 次**、老師端 IPC 節流為 **1 次**、120/120 份完整入帳；停答保留作答狀態、再做一次沿用快取截圖網址與手繪圖 HTTP 存取皆驗證通過。
-  - `electron-builder --win portable` 成功產出 `outputs/SOIL-Class-Portable-0.4.2.exe`（100,806,787 bytes）。
-  - 先前已完成 `TunnelManager` 端對端真實網路測試與三張圖卡視覺檢查。
-- **實機已確認項目（依先前實機回饋）**：
-  - `v0.4.0` 智慧自動判讀原題與退回人工判讀實機回饋「效果相當好」。
-  - `v0.4.1` 權威 DNS 無污染探測與極速原題判讀實機測試通過（使用者確認「已經 ok」）。
+  - `npm.cmd run typecheck` 與 `npm.cmd run build`（`v0.4.3` 通過，無型別或編譯錯誤）。
+  - **下課保留熱通道二次秒開測試通過**：驗證第 1 節課結束時送出 `session:ended` 並中斷學生連線、保留已就緒通道與底層 HTTP 伺服器、下課期間拒絕加入請求、第 2 節課於 **0 ms** 沿用熱通道並換發新課堂代碼、關閉整個程式時完整停止通道。
+  - **120 人本機併發模擬壓測通過**（`v0.4.2` 驗證：單筆 `session:state` 430 bytes、120 人交卷 0 次多餘全班廣播）。
+  - `electron-builder --win portable` 成功產出 `outputs/SOIL-Class-Portable-0.4.3.exe`（100,808,442 bytes）。
 - **仍需人工實機確認**：
-  - `v0.4.2` 收合工具列改為單列後的實際視覺效果、截圖左上角無 `SOIL Class` 字樣，以及實機手繪／點圖／選擇題透過 `/api/media/` 載圖與作答流暢度。
+  - `v0.4.3` 收合工具列截圖後維持單列不展開、下課重開秒出 QR Code，以及主畫面預熱秒數與「換新網址」功能。
 
 ## 重要決策
 
@@ -93,16 +95,16 @@
 
 ## 未完成工作、已知問題與待確認事項
 
-- **未完成**：`v0.4.2` 實機複測與 GitHub 推送／Release 建立；評估下一階段 `v0.5.0` 是否升級固定網址雲端版。
-- **已知問題**：無未解決的阻斷性錯誤；`outputs/` 目錄內仍留有舊版 `0.1.0`～`0.4.1` 的本機 `.exe` 檔，可依個人硬碟空間決定是否手動清理。
+- **未完成**：`v0.4.3` 實機複測與 GitHub 推送／Release 建立；評估下一階段 `v0.5.0` 是否升級固定網址雲端版。
+- **已知問題**：無未解決的阻斷性錯誤；`outputs/` 目錄內仍留有舊版 `0.1.0`～`0.4.2` 的本機 `.exe` 檔，可依個人硬碟空間決定是否手動清理。
 - **待確認**：
   1. GitHub 儲存庫是否要由 Private 改為 Public 方便對外分享下載？
   2. 下一階段 `v0.5.0` 是否升級固定網址雲端後端（Cloudflare Workers 免費版或 Named Tunnel）與課後作答紀錄匯出（CSV/Excel）？
 
 ## 下次開工建議
 
-- **第一步具體動作**：使用最新版 `outputs/SOIL-Class-Portable-0.4.2.exe` 實際彩排，確認收合單列工具列、截圖左上角無殘影、以及手機掃碼載圖與作答體驗。
+- **第一步具體動作**：使用最新版 `outputs/SOIL-Class-Portable-0.4.3.exe` 實際測試兩項修正，滿意後再決定是否推送 GitHub Release `v0.4.3`。
 - **驗收方式**：
-  1. 截圖出題並收合工具列後，僅顯示單一水平膠囊列（不再上下兩層堆疊）；
-  2. 選擇題／點圖題／手繪題在手機與老師端皆正常載入圖片與回傳作品；
-  3. 確認無誤後即可提交推送並發布 GitHub Release `v0.4.2`。
+  1. 收合工具列後按 `✂ 截圖出題`（或 `Alt+A`）完成出題或取消，工具列全程維持單列縮合不自動展開，拖曳位置亦不重置；
+  2. 主畫面預熱期間顯示即時等待秒數（滿 10 秒可點「換新網址」，超過 35 秒自動重抽），且結束課堂再重開課堂時 QR Code 0 秒即就緒；
+  3. 確認實戰需求後，決定是否推送 `v0.4.3` 至 GitHub 或啟動 `v0.5.0` 固定網址雲端架構升級。

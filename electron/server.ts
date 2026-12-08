@@ -357,15 +357,17 @@ export class ClassroomServer {
       };
     }
 
-    this.io = new SocketIOServer(this.httpServer!, {
-      cors: { origin: '*' },
-      maxHttpBufferSize: 10e6,
-      pingInterval: 10000,
-      pingTimeout: 12000,
-      perMessageDeflate: false,
-    });
+    if (!this.io) {
+      this.io = new SocketIOServer(this.httpServer!, {
+        cors: { origin: '*' },
+        maxHttpBufferSize: 10e6,
+        pingInterval: 10000,
+        pingTimeout: 12000,
+        perMessageDeflate: false,
+      });
 
-    this.io.on('connection', (socket) => this.handleSocketConnection(socket));
+      this.io.on('connection', (socket) => this.handleSocketConnection(socket));
+    }
 
     this.isRunning = true;
     if (!canReusePrewarm) {
@@ -398,26 +400,28 @@ export class ClassroomServer {
     return this.getSnapshot();
   }
 
-  async stopSession(): Promise<SessionSnapshot> {
+  async stopSession(keepTunnelAlive = false): Promise<SessionSnapshot> {
     this.clearPendingTimers();
+
+    // 若只是結束本堂課且主視窗仍開著，保留已打通的公網通道與本機 HTTP（僅踢出舊學生並輪換課堂代碼），讓下一節課 0 秒秒開！
+    const canKeepWarm =
+      keepTunnelAlive &&
+      Boolean(this.httpServer) &&
+      (this.connection.tunnelStatus === 'ready' || this.connection.tunnelStatus === 'starting');
+
     // 1) 先在通道仍開啟時廣播下課訊號，並短暫等候讓 4G/5G 手機收到 WebSocket 封包
     if (this.io) {
       this.io.emit('session:ended');
       await new Promise((r) => setTimeout(r, 320));
-      await new Promise<void>((resolve) => {
-        this.io!.close(() => resolve());
-      });
-      this.io = null;
-    }
-
-    // 2) 再關閉公網通道與本機 HTTP 伺服器
-    this.tunnel.stop();
-
-    if (this.httpServer) {
-      await new Promise<void>((resolve) => {
-        this.httpServer!.close(() => resolve());
-      });
-      this.httpServer = null;
+      if (canKeepWarm) {
+        // 僅中斷所有學生連線，不可呼叫 io.close()（io.close 會連帶關閉底層 httpServer）
+        this.io.disconnectSockets(true);
+      } else {
+        await new Promise<void>((resolve) => {
+          this.io!.close(() => resolve());
+        });
+        this.io = null;
+      }
     }
 
     this.isRunning = false;
@@ -427,6 +431,23 @@ export class ClassroomServer {
     this.lastBroadcastedCount = -1;
     this.participants.clear();
     this.socketToStudent.clear();
+
+    if (canKeepWarm) {
+      this.connection.roomCode = generateRoomCode();
+      this.notifyTeacher(true);
+      return this.getSnapshot();
+    }
+
+    // 2) 完整關閉公網通道與本機 HTTP 伺服器
+    this.tunnel.stop();
+
+    if (this.httpServer) {
+      await new Promise<void>((resolve) => {
+        this.httpServer!.close(() => resolve());
+      });
+      this.httpServer = null;
+    }
+
     this.connection.tunnelStatus = 'idle';
     this.connection.publicUrl = null;
     this.connection.tunnelError = undefined;
@@ -543,6 +564,10 @@ export class ClassroomServer {
         payload: { name?: string; roomCode?: string; studentId?: string },
         ack?: (res: { ok: boolean; error?: string; studentId?: string; state?: StudentViewState }) => void
       ) => {
+        if (!this.isRunning) {
+          ack?.({ ok: false, error: '目前尚未開始上課，請等老師開啟課堂後再加入' });
+          return;
+        }
         const code = (payload?.roomCode || '').trim();
         const name = (payload?.name || '').trim().slice(0, 24);
 

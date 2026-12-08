@@ -310,12 +310,15 @@ function setupIpcHandlers(): void {
 
   ipcMain.handle('session:stop', async () => {
     closeOverlayWindow();
-    const snapshot = await classroomServer.stopSession();
-    if (dashboardWin && !dashboardWin.isDestroyed()) {
+    const keepWarm = Boolean(dashboardWin && !dashboardWin.isDestroyed());
+    const snapshot = await classroomServer.stopSession(keepWarm);
+    if (keepWarm && dashboardWin && !dashboardWin.isDestroyed()) {
       dashboardWin.restore();
       dashboardWin.focus();
-      // 結束本堂課後若主視窗仍開著，自動在背景為下一節課預熱全新公網通道
-      void classroomServer.prewarm();
+      // 若先前通道未啟動或異常，補行背景預熱；若通道原已就緒則直接沿用達成 0 秒秒開
+      if (!classroomServer.hasActiveResources()) {
+        void classroomServer.prewarm();
+      }
     }
     return snapshot;
   });
@@ -485,7 +488,7 @@ app.on('before-quit', (event) => {
     event.preventDefault();
     const hardExit = setTimeout(() => app.exit(0), 1200);
     classroomServer
-      .stopSession()
+      .stopSession(false)
       .catch(() => {})
       .finally(() => {
         clearTimeout(hardExit);

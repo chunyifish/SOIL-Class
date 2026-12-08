@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   BarChart3,
   ChevronDown,
@@ -18,6 +18,8 @@ import { useDraggable } from '../../hooks/useDraggable';
 
 interface FloatingDockProps {
   session: SessionSnapshot;
+  collapsed: boolean;
+  onCollapsedChange: (collapsed: boolean) => void;
   drawingMode: boolean;
   showResults: boolean;
   showTimer: boolean;
@@ -37,6 +39,8 @@ interface FloatingDockProps {
 
 export const FloatingDock: React.FC<FloatingDockProps> = ({
   session,
+  collapsed,
+  onCollapsedChange,
   drawingMode,
   showResults,
   showTimer,
@@ -53,7 +57,6 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   onHoverChange,
   onDragStateChange,
 }) => {
-  const [collapsed, setCollapsed] = useState(false);
   const { dragHandleProps, transformStyle, isDragging } = useDraggable(undefined, onDragStateChange);
 
   const connectedCount = session.participants.filter((p) => p.connected).length;
@@ -153,7 +156,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
 
           <button
             type="button"
-            onClick={() => setCollapsed(false)}
+            onClick={() => onCollapsedChange(false)}
             className="p-1 shrink-0 rounded-full hover:bg-surface-low text-outline hover:text-on-surface transition"
             title="展開完整工具列"
           >
@@ -318,7 +321,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
 
           <button
             type="button"
-            onClick={() => setCollapsed(true)}
+            onClick={() => onCollapsedChange(true)}
             className="p-1.5 shrink-0 rounded-full hover:bg-surface-low text-on-surface-variant hover:text-on-surface transition"
             title="收合至右下角"
           >

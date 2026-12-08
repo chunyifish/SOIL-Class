@@ -40,10 +40,11 @@
 - [x] **v0.4.0「投影片即題庫」AI 優先自動判讀原題與題型＋資訊不足退回人工判讀**：截圖後優先由 Gemini 自動辨識講者預先安排的單一完整原題與題型（支援 `[是非]`/`[多選]`/`[點圖]`/`[手繪]`/`[文字雲]`/`[簡答]` 標籤自動清理）；若為純圖表、多題、選項殘缺或題型不明則強制退回底部選題膠囊列（附原因提示、推薦題型高亮與保留原提問句免重跑），右下角審題小卡新增一鍵切換題型與增刪選項，並加上「僅原題完整才允許自動送出」安全護欄與設定開關，已推送 GitHub 與 Release `v0.4.0`（並完成使用者實機正向回饋）
 - [x] **v0.4.1 Gemini 原題判讀極速優化＋精簡題型命名＋公網權威 DNS 無污染預熱＋截圖殘影修復**：針對實機回饋將所有互動呼叫改為低延遲 `thinking_level`（`gemini-3.5-flash-lite` 採 `minimal`、`gemini-4-hydrogen` 採 `low`），原題自動判讀預設改走極速雙軌模型 `gemini-3.5-flash-lite`，新增 Electron `nativeImage` 送 AI 專用 `960px`（JPEG 72）縮圖＋`resolution: 'medium'`，精簡 Prompt 與輸出字數並快取 SDK Client；全介面 7 大題型文字統一為 `是非／單選／多選／點圖／手繪／文字雲／簡答`；改以只輪詢 Cloudflare 權威 DNS（`kevin.ns.cloudflare.com`，每 `650ms`）＋自訂 `lookup` 驗證 `/api/health`＋程式啟動與下課後自動背景預熱通道，徹底根治 5G 秒掃 `NXDOMAIN` 60 秒負快取問題；截圖改用 `overlayWin.hide()/show()` 並清空懸浮視窗標題以消除 Windows 11 左上角 `SOIL Class` 殘影，已完成打包並推送 GitHub Release `v0.4.1`
 - [x] **v0.4.2 本機高併發瘦身優化（支援 100–150 人）＋收合工具列單列極簡化**：將截圖與手繪作品改存本機記憶體二進位媒體端點 `/api/media/:filename`（附 `Cache-Control: public, max-age=3600, immutable` 與靜態資源長快取，配合 Cloudflare Edge 快取大幅節省老師筆電上傳頻寬），移除每次交卷對全班重播截圖的 $O(N^2)$ 廣播，改為點對點確認＋老師端 150ms 節流＋線上人數 800ms 輕量計數廣播，並將直接截整頁統一壓至最大寬度 `1280px`（JPEG 82）與放寬高併發連線逾時容錯（已通過 120 人模擬併發壓測）；同步將收合後的懸浮工具列由上下兩列整併為單一水平膠囊列
+- [x] **v0.4.3 收合工具列截圖後保持收合＋公網通道預熱優化**：將 `FloatingDock` 收合狀態提升至 `OverlayPage` 管理，並於截圖期間改採視覺隱藏而不卸載元件（同步完整保留工具列、QR 卡片與計時器的拖曳位置）；結束上課改採 `disconnectSockets(true)` 踢出舊學生並輪換課堂代碼，保留已預熱通道達成二次開課 0 秒秒開；新增雙權威 DNS 並行偵測（500ms）＋35 秒慢佇列自動重抽新網址＋主畫面即時等待秒數與「換新網址」手動重試按鈕
 
 ## 必要後續（高優先）
 
-- [ ] 實機確認 `outputs/SOIL-Class-Portable-0.4.2.exe` 截圖左上角無 `SOIL Class` 字樣、預熱後秒出 QR Code、以及收合工具列單列顯示效果
+- [ ] 實機確認 `outputs/SOIL-Class-Portable-0.4.3.exe` 收合狀態截圖後維持單列不展開、下課重開課堂秒出 QR Code，以及主畫面預熱秒數與換新網址功能
 - [ ] 決定 GitHub 儲存庫 `chunyifish/SOIL-Class` 是否要從 Private 改為 Public（若需開放給其他老師下載 `.exe`）
 - [ ] 視實戰使用情況決定是否於 `v0.5.0` 升級固定網址雲端版（Cloudflare Workers / Named Tunnel，達成永遠 0 秒秒出 QR Code）
 

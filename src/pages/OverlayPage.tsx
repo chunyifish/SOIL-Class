@@ -15,6 +15,7 @@ export const OverlayPage: React.FC = () => {
   }, []);
 
   const [session, setSession] = useState<SessionSnapshot | null>(null);
+  const [dockCollapsed, setDockCollapsed] = useState(false);
   const [drawingMode, setDrawingMode] = useState(false);
   const [showResults, setShowResults] = useState(false);
   const [showTimer, setShowTimer] = useState(false);
@@ -212,76 +213,77 @@ export const OverlayPage: React.FC = () => {
         onDragStateChange={handleDragStateChange}
       />
 
-      {!snipRawUrl && (
-        <>
-          <QrJoinCard
-            visible={showQr}
-            courseName={session.courseName}
-            participantCount={connectedCount}
-            connection={session.connection}
-            onClose={() => {
-              pointerOverInteractiveRef.current = false;
-              setShowQr(false);
-            }}
-            onHoverChange={handleHoverChange}
-            onDragStateChange={handleDragStateChange}
-          />
+      {/* 截圖期間僅視覺隱藏而不卸載元件，完整保留工具列收合狀態與各懸浮卡片拖曳位置 */}
+      <div className={snipRawUrl ? 'hidden' : undefined}>
+        <QrJoinCard
+          visible={showQr}
+          courseName={session.courseName}
+          participantCount={connectedCount}
+          connection={session.connection}
+          onClose={() => {
+            pointerOverInteractiveRef.current = false;
+            setShowQr(false);
+          }}
+          onHoverChange={handleHoverChange}
+          onDragStateChange={handleDragStateChange}
+        />
 
-          <TimerWidget
-            visible={showTimer}
-            initialSeconds={session.activeQuestion?.question.durationSeconds || 45}
-            onClose={() => {
-              pointerOverInteractiveRef.current = false;
-              setShowTimer(false);
-            }}
-            onHoverChange={handleHoverChange}
-            onDragStateChange={handleDragStateChange}
-          />
+        <TimerWidget
+          visible={showTimer}
+          initialSeconds={session.activeQuestion?.question.durationSeconds || 45}
+          onClose={() => {
+            pointerOverInteractiveRef.current = false;
+            setShowTimer(false);
+          }}
+          onHoverChange={handleHoverChange}
+          onDragStateChange={handleDragStateChange}
+        />
 
-          <ResultsPanel
-            visible={showResults && Boolean(session.activeQuestion) && !croppedUrl}
-            activeQuestion={session.activeQuestion}
-            participantCount={connectedCount}
-            onMinimize={() => {
-              pointerOverInteractiveRef.current = false;
-              setShowResults(false);
-            }}
-            onHoverChange={handleHoverChange}
-            onDragStateChange={handleDragStateChange}
-          />
+        <ResultsPanel
+          visible={showResults && Boolean(session.activeQuestion) && !croppedUrl}
+          activeQuestion={session.activeQuestion}
+          participantCount={connectedCount}
+          onMinimize={() => {
+            pointerOverInteractiveRef.current = false;
+            setShowResults(false);
+          }}
+          onHoverChange={handleHoverChange}
+          onDragStateChange={handleDragStateChange}
+        />
 
-          <NamePickerModal
-            visible={showPicker}
-            participants={session.participants}
-            roster={session.roster}
-            onClose={() => {
-              pointerOverInteractiveRef.current = false;
-              setShowPicker(false);
-            }}
-            onHoverChange={handleHoverChange}
-            onDragStateChange={handleDragStateChange}
-          />
+        <NamePickerModal
+          visible={showPicker}
+          participants={session.participants}
+          roster={session.roster}
+          onClose={() => {
+            pointerOverInteractiveRef.current = false;
+            setShowPicker(false);
+          }}
+          onHoverChange={handleHoverChange}
+          onDragStateChange={handleDragStateChange}
+        />
 
-          <FloatingDock
-            session={session}
-            drawingMode={drawingMode}
-            showResults={showResults}
-            showTimer={showTimer}
-            showPicker={showPicker}
-            showQr={showQr}
-            isSnipFlowActive={Boolean(croppedUrl)}
-            onStartSnip={startSnipCapture}
-            onToggleDraw={() => setDrawingMode((v) => !v)}
-            onToggleResults={() => setShowResults((v) => !v)}
-            onToggleTimer={() => setShowTimer((v) => !v)}
-            onTogglePicker={() => setShowPicker((v) => !v)}
-            onToggleQr={() => setShowQr((v) => !v)}
-            onStopSession={() => window.soilAPI?.stopSession()}
-            onHoverChange={handleHoverChange}
-            onDragStateChange={handleDragStateChange}
-          />
-        </>
-      )}
+        <FloatingDock
+          session={session}
+          collapsed={dockCollapsed}
+          onCollapsedChange={setDockCollapsed}
+          drawingMode={drawingMode}
+          showResults={showResults}
+          showTimer={showTimer}
+          showPicker={showPicker}
+          showQr={showQr}
+          isSnipFlowActive={Boolean(croppedUrl)}
+          onStartSnip={startSnipCapture}
+          onToggleDraw={() => setDrawingMode((v) => !v)}
+          onToggleResults={() => setShowResults((v) => !v)}
+          onToggleTimer={() => setShowTimer((v) => !v)}
+          onTogglePicker={() => setShowPicker((v) => !v)}
+          onToggleQr={() => setShowQr((v) => !v)}
+          onStopSession={() => window.soilAPI?.stopSession()}
+          onHoverChange={handleHoverChange}
+          onDragStateChange={handleDragStateChange}
+        />
+      </div>
     </div>
   );
 };

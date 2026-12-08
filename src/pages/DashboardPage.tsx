@@ -37,6 +37,22 @@ export const DashboardPage: React.FC = () => {
   });
   const [showAiSettings, setShowAiSettings] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [prewarmSeconds, setPrewarmSeconds] = useState(0);
+
+  const isPrewarming =
+    !session?.isRunning && session?.connection.tunnelStatus === 'starting';
+
+  useEffect(() => {
+    if (!isPrewarming) {
+      setPrewarmSeconds(0);
+      return;
+    }
+    setPrewarmSeconds(1);
+    const timer = window.setInterval(() => {
+      setPrewarmSeconds((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isPrewarming]);
 
   useEffect(() => {
     const api = window.soilAPI;
@@ -318,17 +334,22 @@ export const DashboardPage: React.FC = () => {
                   {session.connection.tunnelStatus === 'ready'
                     ? '4G/5G 公開通道已就緒（開始上課即可秒掃）'
                     : session.connection.tunnelStatus === 'starting'
-                    ? '4G/5G 公開通道背景預熱中（等待 DNS 生效，可直接點開始上課）'
+                    ? `4G/5G 公開通道背景預熱中（已等待 ${prewarmSeconds} 秒，超過 35 秒自動重抽；可直接點開始上課）`
                     : '公開通道暫未就緒，開始上課後將先使用區域網路'}
                 </span>
               </div>
-              {session.connection.tunnelStatus === 'error' && (
+              {(session.connection.tunnelStatus === 'error' ||
+                (session.connection.tunnelStatus === 'starting' && prewarmSeconds >= 10)) && (
                 <button
                   type="button"
-                  onClick={() => window.soilAPI?.restartTunnel()}
-                  className="shrink-0 underline font-semibold text-xs"
+                  onClick={() => {
+                    setPrewarmSeconds(1);
+                    window.soilAPI?.restartTunnel();
+                  }}
+                  className="shrink-0 underline font-semibold text-xs hover:text-primary transition"
+                  title="重新建立一組新的公開網址"
                 >
-                  重試
+                  {session.connection.tunnelStatus === 'error' ? '重試' : '換新網址'}
                 </button>
               )}
             </div>

@@ -11,21 +11,23 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** 取得 trycloudflare.com 的權威 DNS IP（kevin.ns.cloudflare.com），查詢權威伺服器完全不會污染任何遞迴 DNS 負快取 */
-async function getCloudflareAuthNsIp(): Promise<string> {
-  for (const host of ['kevin.ns.cloudflare.com', 'dana.ns.cloudflare.com']) {
-    try {
-      const res = await dns.promises.lookup(host, { family: 4 });
-      if (res?.address) return res.address;
-    } catch {
-      // try next
-    }
-  }
-  return '173.245.59.191';
+/** 取得 trycloudflare.com 的兩台權威 DNS IP（kevin / dana），並行查詢完全不會污染任何遞迴 DNS 負快取 */
+async function getCloudflareAuthNsIps(): Promise<string[]> {
+  const hosts = ['kevin.ns.cloudflare.com', 'dana.ns.cloudflare.com'];
+  const settled = await Promise.all(
+    hosts.map((host) =>
+      dns.promises
+        .lookup(host, { family: 4 })
+        .then((res) => res?.address || null)
+        .catch(() => null)
+    )
+  );
+  const ips = Array.from(new Set(settled.filter((ip): ip is string => Boolean(ip))));
+  return ips.length > 0 ? ips : ['173.245.59.191', '173.245.58.110'];
 }
 
-/** 直接查詢權威 DNS，回傳 IP、'NOT_YET'（尚未發佈）或 'BLOCKED'（防火牆阻擋 UDP 53） */
-async function queryAuthoritativeDns(
+/** 直接查詢單一權威 DNS，回傳 IP、'not_yet'（尚未發佈）或 'blocked'（防火牆阻擋 UDP 53） */
+async function querySingleAuthoritativeDns(
   hostname: string,
   authNsIp: string,
   timeoutMs = 1500
@@ -51,6 +53,21 @@ async function queryAuthoritativeDns(
   } catch {
     return { state: 'blocked' };
   }
+}
+
+/** 並行查詢所有權威 DNS，任一台先行發佈即立刻放行 */
+async function queryAuthoritativeDns(
+  hostname: string,
+  authNsIps: string[],
+  timeoutMs = 1500
+): Promise<{ state: 'ready'; ip: string } | { state: 'not_yet' } | { state: 'blocked' }> {
+  const results = await Promise.all(
+    authNsIps.map((ip) => querySingleAuthoritativeDns(hostname, ip, timeoutMs))
+  );
+  const ready = results.find((r) => r.state === 'ready');
+  if (ready) return ready;
+  if (results.some((r) => r.state === 'not_yet')) return { state: 'not_yet' };
+  return { state: 'blocked' };
 }
 
 /** 透過已知 IP（自訂 lookup，不碰 Windows OS DNS 快取）實測公網 HTTPS /api/health 回傳 200 */
@@ -196,8 +213,9 @@ export class TunnelManager {
       return false;
     }
 
-    const authNsIp = await getCloudflareAuthNsIp();
-    const deadline = Date.now() + 150000;
+    const authNsIps = await getCloudflareAuthNsIps();
+    // 單一隨機子網域最多等 35 秒；若 Cloudflare DNS 佇列塞車就提早重抽新網址，避免乾等數分鐘
+    const deadline = Date.now() + 35000;
     let resolvedIp: string | undefined;
     let udpBlockedCount = 0;
     let udpFallbackMode = false;
@@ -205,7 +223,7 @@ export class TunnelManager {
     while (Date.now() < deadline) {
       if (this.runId !== myRunId) return false;
 
-      const check = await queryAuthoritativeDns(hostname, authNsIp, 1500);
+      const check = await queryAuthoritativeDns(hostname, authNsIps, 1500);
       if (this.runId !== myRunId) return false;
 
       if (check.state === 'ready') {
@@ -223,19 +241,19 @@ export class TunnelManager {
         udpBlockedCount = 0;
       }
 
-      await sleep(650);
+      await sleep(500);
     }
 
     if (this.runId !== myRunId) return false;
 
-    // 若防火牆擋 UDP 53，稍候 8 秒讓 DNS 先行發佈後再透過系統網路探測 /api/health
+    // 若防火牆擋 UDP 53，稍候 15 秒讓 Cloudflare DNS 先行發佈後再透過系統網路探測 /api/health，避免提早污染負快取
     if (udpFallbackMode) {
-      await sleep(8000);
-      const fallbackDeadline = Date.now() + 40000;
+      await sleep(15000);
+      const fallbackDeadline = Date.now() + 30000;
       while (Date.now() < fallbackDeadline) {
         if (this.runId !== myRunId) return false;
         if (await probeHealthEndpoint(baseUrl, undefined, 3000)) {
-          await sleep(1000);
+          await sleep(500);
           return this.runId === myRunId;
         }
         await sleep(2500);
@@ -275,7 +293,10 @@ export class TunnelManager {
     let tunnelRegistered = false;
     let probeStarted = false;
 
-    const handleFailure = (reason: string, isTransientRateLimit: boolean) => {
+    const handleFailure = (
+      reason: string,
+      retryMode: 'none' | 'rate_limit' | 'dns_slow'
+    ) => {
       if (handledFailure || this.runId !== myRunId || this.status === 'ready') return;
       handledFailure = true;
       this.clearTimer();
@@ -288,9 +309,11 @@ export class TunnelManager {
         this.proc = null;
       }
 
-      if (isTransientRateLimit && attempt < 2) {
-        const delayMs = (attempt + 1) * 2000;
-        console.warn(`[Tunnel] Cloudflare 暫時限流，${delayMs / 1000} 秒後自動重試（第 ${attempt + 2} 次）...`);
+      if (retryMode !== 'none' && attempt < 2) {
+        const delayMs = retryMode === 'dns_slow' ? 500 : (attempt + 1) * 2000;
+        console.warn(
+          `[Tunnel] ${reason}，${delayMs / 1000} 秒後自動重抽新網址（第 ${attempt + 2} 次）...`
+        );
         this.timeoutHandle = setTimeout(() => {
           if (this.runId === myRunId) {
             this.startCloudflare(port, myRunId, callbacks, attempt + 1);
@@ -316,7 +339,7 @@ export class TunnelManager {
           this.status = 'ready';
           callbacks.onStatus('ready', candidate);
         } else if (!handledFailure && this.status !== 'ready') {
-          handleFailure('公網 DNS 同步逾時', false);
+          handleFailure('Cloudflare DNS 發布較慢', 'dns_slow');
         }
       });
     };
@@ -339,7 +362,7 @@ export class TunnelManager {
             tunnelRegistered = true;
             maybeStartProbe(proc);
           } else {
-            handleFailure('建立逾時', false);
+            handleFailure('建立逾時', 'dns_slow');
           }
         }
       }, 16000);
@@ -367,7 +390,7 @@ export class TunnelManager {
       proc.stderr?.on('data', handleOutput);
 
       proc.on('error', (err) => {
-        handleFailure(err.message, false);
+        handleFailure(err.message, 'none');
       });
 
       proc.on('exit', (code) => {
@@ -390,11 +413,11 @@ export class TunnelManager {
         const is429 = /429|rate|limit|Tunnelstore/i.test(stderrTail);
         handleFailure(
           is429 ? 'Cloudflare 暫時限流 (429)' : `代碼 ${code ?? 'unknown'}`,
-          is429
+          is429 ? 'rate_limit' : 'none'
         );
       });
     } catch (err) {
-      handleFailure(err instanceof Error ? err.message : String(err), false);
+      handleFailure(err instanceof Error ? err.message : String(err), 'none');
     }
   }
 

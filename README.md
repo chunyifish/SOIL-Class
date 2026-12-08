@@ -15,7 +15,7 @@
 ### 3. 系統技術架構圖
 ![SOIL Class 系統技術架構圖](assets/cards/card-3-architecture.png)
 
-### 核心設計與功能（v0.4.2）
+### 核心設計與功能（v0.4.3）
 
 - **極簡啟動（免事前建題組）**：開啟後只需確認課堂名稱、投影螢幕與 Gemini API Key，點「開始上課」即啟動透明懸浮工具列。
 - **「投影片即題庫」AI 優先自動判讀原題與題型**：按 `Alt+A` 框選螢幕上的題目（支援 `Win+Shift+S` 風格框選與一鍵截整頁，自動隱藏懸浮層）後，Gemini AI 會先自動判讀講者在簡報／Word／PDF 中預先安排好的題目、原選項與互動題型（亦支援 `[是非]`、`[多選]`、`[點圖]`、`[手繪]`、`[文字雲]`、`[簡答]` 等講者小標籤）；若畫面為純圖表、多題或資訊不足，**絕不硬猜出題**，自動退回底部選題膠囊列（並高亮推薦題型、保留擷取到的提問原句）交由老師人工判讀。
@@ -49,7 +49,7 @@
 > Windows PowerShell 若因執行原則限制無法直接執行 `npm`，請使用 `npm.cmd`。
 
 1. **直接執行免安裝便攜版（推薦直接帶進教室使用）**：
-   - 點兩下 `outputs/SOIL-Class-Portable-0.4.2.exe` 即可啟動（免安裝 Node.js，內含 `cloudflared.exe` 與 `ssh2` 備援通道）。
+   - 點兩下 `outputs/SOIL-Class-Portable-0.4.3.exe` 即可啟動（免安裝 Node.js，內含 `cloudflared.exe` 與 `ssh2` 備援通道）。
 2. **開發環境啟動**：
    - 點兩下專案根目錄的 `啟動 SOIL Class.bat`，或執行 `npm.cmd start`（修改程式碼後執行 `npm.cmd run dev`）。
 3. **重新打包 Windows 免安裝便攜版 `.exe`**：
