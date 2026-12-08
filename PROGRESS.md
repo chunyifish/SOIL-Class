@@ -1,7 +1,7 @@
 # PROGRESS
 
 - **更新日期**：2026-12-08
-- **目前狀態**：**SOIL Class v0.4.3 已完成本機打包（`outputs/SOIL-Class-Portable-0.4.3.exe`，待實機確認後再決定是否推送 GitHub Release）**
+- **目前狀態**：**SOIL Class v0.4.3 已完成打包並推送至 GitHub（提交 `bcd39f8`，含 Release `v0.4.3`）**
 
 ## 已完成
 
@@ -70,7 +70,8 @@
   - **收合工具列狀態與位置完整保留**：將 `dockCollapsed` 狀態提升至 [OverlayPage.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/pages/OverlayPage.tsx) 管理並傳入 [FloatingDock.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/components/overlay/FloatingDock.tsx)；截圖覆蓋層開啟時改以 `hidden` 視覺隱藏而不卸載覆蓋元件，使截圖後一律維持收合單列狀態（除非老師手動點展開），並同步保留所有懸浮面板拖曳位置。
   - **下課保留已預熱通道（二次開課 0 秒秒開）**：更新 [electron/server.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/server.ts) 與 [electron/main.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/main.ts)，結束課堂時先送出 `session:ended` 並以 `io.disconnectSockets(true)` 中斷所有舊學生連線（不呼叫 `io.close()` 以免誤關底層 `httpServer`）、同時輪換全新 4 位數課堂代碼並封鎖下課期間的新加入請求，完整保留已就緒公網通道直到程式關閉；第二次啟動課堂直接沿用，0 ms 就緒。
   - **雙權威 DNS 並行探測＋35 秒逾時自動重抽＋主畫面秒數回饋**：更新 [electron/tunnel.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/tunnel.ts) 同時並行查詢 `kevin` 與 `dana` 兩台 Cloudflare 權威 DNS（每 `500ms`），單次隨機子網域若遇 Cloudflare 慢佇列超過 `35 秒` 即自動重抽新網址避免乾等；[DashboardPage.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/pages/DashboardPage.tsx) 顯示預熱即時經過秒數，滿 10 秒提供「換新網址」手動重試按鈕。
-  - 完成打包 `outputs/SOIL-Class-Portable-0.4.3.exe`（100,808,442 bytes）。
+  - 完成打包 `outputs/SOIL-Class-Portable-0.4.3.exe`（100,808,442 bytes），已推送至 `main`（`bcd39f8`）並發布 GitHub Release：`https://github.com/chunyifish/SOIL-Class/releases/tag/v0.4.3`。
+  - 新增七大題型簡報專用極簡去背標章（`assets/badges/01-是非.png` ～ `07-簡答.png` 與 `preview-all-badges.png`，統一 SOIL 森林綠主色與程式介面用語）並更新至 `README.md`。
 
 ## 檢查與驗證紀錄
 
@@ -95,7 +96,7 @@
 
 ## 未完成工作、已知問題與待確認事項
 
-- **未完成**：`v0.4.3` 實機複測與 GitHub 推送／Release 建立；評估下一階段 `v0.5.0` 是否升級固定網址雲端版。
+- **未完成**：`v0.4.3` 實機複測；評估下一階段 `v0.5.0` 是否升級固定網址雲端版。
 - **已知問題**：無未解決的阻斷性錯誤；`outputs/` 目錄內仍留有舊版 `0.1.0`～`0.4.2` 的本機 `.exe` 檔，可依個人硬碟空間決定是否手動清理。
 - **待確認**：
   1. GitHub 儲存庫是否要由 Private 改為 Public 方便對外分享下載？
@@ -107,4 +108,4 @@
 - **驗收方式**：
   1. 收合工具列後按 `✂ 截圖出題`（或 `Alt+A`）完成出題或取消，工具列全程維持單列縮合不自動展開，拖曳位置亦不重置；
   2. 主畫面預熱期間顯示即時等待秒數（滿 10 秒可點「換新網址」，超過 35 秒自動重抽），且結束課堂再重開課堂時 QR Code 0 秒即就緒；
-  3. 確認實戰需求後，決定是否推送 `v0.4.3` 至 GitHub 或啟動 `v0.5.0` 固定網址雲端架構升級。
+  3. 確認實戰需求後，評估是否啟動 `v0.5.0` 固定網址雲端架構升級。
