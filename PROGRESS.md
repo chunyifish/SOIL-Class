@@ -1,7 +1,7 @@
 # PROGRESS
 
 - **更新日期**：2026-12-09
-- **目前狀態**：**SOIL Class v0.4.3 已完成打包並推送至 GitHub；本機已新增七大題型純向量 SVG 標章與 Windows PowerPoint 增益集（`ppt-addin/SOIL-Class-Badges.ppam`）並完成實機驗證**
+- **目前狀態**：**SOIL Class v0.4.3、PowerPoint 向量標章增益集、完整使用說明書與 6 張推廣圖卡皆已推送至 GitHub，儲存庫 `chunyifish/SOIL-Class` 已切換為 Public 並補齊作者（李俊儀）與教學／非商業授權條款**
 
 ## 已完成
 
@@ -80,6 +80,9 @@
   - 實機擷取 Microsoft PowerPoint「SOIL Class」最右側功能區與 SVG 標章插入畫面（`01`）、SOIL Class 老師端完整操作流程（`02`–`11`：主視窗、AI 設定、QR 卡片與懸浮工具列、框選截圖、右下角 AI 審題小卡、底部手動選題膠囊列、單列收合工具列、單選長條圖與正解講評、簡答牆＋Gemini AI 歸納、計時器與抽籤）與學生手機端作答畫面（`12`–`15`：掃碼進場、單選作答、圖上點選、下課結束提示），共 15 張高解析度真實截圖存於 `docs/screenshots/`。
   - 同步產出 GitHub Markdown 版 `docs/USER-GUIDE.md` 與 1 MB 單檔離線 HTML 手冊 `docs/SOIL-Class-使用說明書.html`（內嵌全部截圖、側邊目錄與 `Ctrl+P` PDF 列印樣式，支援 `docs/build_html_guide.py` 重新建置）。
   - 另產出 6 張高解析度（2400×1350）產品特色推廣圖卡 `docs/promo-cards/promo-01-hero.png` ～ `promo-06-ppt-addin.png`（結合真實軟體截圖與 SOIL 品牌視覺，附瀏覽總覽頁 `docs/promo-cards/index.html` 與建置腳本 `build_promo_cards.py`），可直接用於社群推廣、簡報提案與教師工作坊介紹。
+- **公開 GitHub 儲存庫與授權條款定案（2026-12-09）**：
+  - 新增 `LICENSE` 並同步更新 `README.md` 與 `package.json`：載明作者為 **李俊儀**，開放**教學與非商業用途免費使用與分享**，**商業用途須事先洽談授權**。
+  - 完成敏感資訊與截圖檢查後，將 `https://github.com/chunyifish/SOIL-Class` 由 Private 切換為 Public，方便教師下載 Releases 免安裝版與 PowerPoint 增益集。
 
 ## 檢查與驗證紀錄
 
@@ -101,19 +104,18 @@
 - **介面與臺灣用語標準**：全面統一為臺灣繁體中文常用詞，7 大題型文字精簡統一為 **`是非／單選／多選／點圖／手繪／文字雲／簡答`**；QR 卡片預設右上角、計時器左下角、審題小卡右下角。
 - **連線演進兩步走決策**：本輪先完成 `v0.4.1` 權威 DNS 無污染＋背景預熱並發布免設定穩定版；下一階段 `v0.5.0` 再視實際授課頻率決定是否升級固定網址版（Cloudflare Workers 免費版或 Named Tunnel，達成永遠 0 秒秒出 QR Code）。
 - **技術棧**：Electron 35 + React 19 + Vite 6 + TypeScript 5.7 + Tailwind CSS v4 + Express + Socket.IO + `@google/genai` v3.7 Interactions API（`v1beta` / `store: false`）+ 本機 JSON 設定 + Cloudflare Quick Tunnel（內建 `cloudflared`＋權威 DNS 探測＋`ssh2` `localhost.run` 備援＋區域網路備援）。
-- **GitHub 交付策略**：原始碼與教學圖卡託管於 `chunyifish/SOIL-Class`（目前為 Private），大型 `.exe` 便攜檔排除於 Git 歷史外並改由 GitHub Releases 提供下載。
+- **GitHub 交付策略**：原始碼、使用說明書、PowerPoint 增益集與教學圖卡公開託管於 `chunyifish/SOIL-Class`（Public，教學／非商業免費使用，商業用途須洽作者李俊儀授權），大型 `.exe` 便攜檔排除於 Git 歷史外並改由 GitHub Releases 提供下載。
 
 ## 未完成工作、已知問題與待確認事項
 
 - **未完成**：`v0.4.3` 實機複測；評估下一階段 `v0.5.0` 是否升級固定網址雲端版。
 - **已知問題**：無未解決的阻斷性錯誤；`outputs/` 目錄內仍留有舊版 `0.1.0`～`0.4.2` 的本機 `.exe` 檔，可依個人硬碟空間決定是否手動清理。
 - **待確認**：
-  1. GitHub 儲存庫是否要由 Private 改為 Public 方便對外分享下載？
-  2. 下一階段 `v0.5.0` 是否升級固定網址雲端後端（Cloudflare Workers 免費版或 Named Tunnel）與課後作答紀錄匯出（CSV/Excel）？
+  1. 下一階段 `v0.5.0` 是否升級固定網址雲端後端（Cloudflare Workers 免費版或 Named Tunnel）與課後作答紀錄匯出（CSV/Excel）？
 
 ## 下次開工建議
 
-- **第一步具體動作**：使用最新版 `outputs/SOIL-Class-Portable-0.4.3.exe` 實際測試兩項修正，滿意後再決定是否推送 GitHub Release `v0.4.3`。
+- **第一步具體動作**：使用最新版 `outputs/SOIL-Class-Portable-0.4.3.exe` 實際測試 v0.4.3 兩項修正。
 - **驗收方式**：
   1. 收合工具列後按 `✂ 截圖出題`（或 `Alt+A`）完成出題或取消，工具列全程維持單列縮合不自動展開，拖曳位置亦不重置；
   2. 主畫面預熱期間顯示即時等待秒數（滿 10 秒可點「換新網址」，超過 35 秒自動重抽），且結束課堂再重開課堂時 QR Code 0 秒即就緒；

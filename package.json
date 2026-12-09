@@ -2,6 +2,12 @@
   "name": "soil-class",
   "version": "0.4.3",
   "description": "SOIL Class — 跨簡報軟體的即時互動教學懸浮工具",
+  "author": "李俊儀",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chunyifish/SOIL-Class.git"
+  },
   "main": "dist-electron/electron/main.js",
   "scripts": {
     "dev:web": "vite",

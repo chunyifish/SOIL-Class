@@ -44,10 +44,11 @@
 - [x] **Windows PowerPoint 七大題型純向量 SVG 標章增益集（`ppt-addin/SOIL-Class-Badges.ppam`）**：將 7 款極簡簡報標章改為低調不搶戲的「柔和淺灰」（`#EBEBE6` 底＋`#3A3F3C` 深炭灰＋`#C6C6BE` 細框）純向量 SVG（`assets/badges/svg/`，微軟正黑體粗體文字已轉 `<path>` 外框、跨電腦零跑版），並打包為離線單檔 PowerPoint `.ppam` 增益集（含「SOIL Class」專屬功能區分頁、7 顆自製 `64×64` 圖示按鈕、一鍵置中插入與自動安裝／移除 `.bat` 腳本，已通過 PowerPoint 實機端對端插入驗證）
 - [x] **完整真實截圖使用說明書（`docs/USER-GUIDE.md` ＋ `docs/SOIL-Class-使用說明書.html`）**：實機擷取 Microsoft PowerPoint 增益集功能區＋SOIL Class 老師端全部介面＋學生手機端 4 階段真實作答畫面共 15 張高解析度截圖，產出 GitHub Markdown 圖文手冊與單檔離線 HTML 手冊（含列印 PDF 排版）
 
+- [x] **公開 GitHub 儲存庫並補齊作者與授權條款**：新增 [LICENSE](LICENSE)（作者李俊儀，教學與非商業使用免費開放、商業使用須洽談授權），更新 `README.md` 與 `package.json`，並將 `chunyifish/SOIL-Class` 由 Private 切換為 Public
+
 ## 必要後續（高優先）
 
 - [ ] 實機確認 `outputs/SOIL-Class-Portable-0.4.3.exe` 收合狀態截圖後維持單列不展開、下課重開課堂秒出 QR Code，以及主畫面預熱秒數與換新網址功能
-- [ ] 決定 GitHub 儲存庫 `chunyifish/SOIL-Class` 是否要從 Private 改為 Public（若需開放給其他老師下載 `.exe`）
 - [ ] 視實戰使用情況決定是否於 `v0.5.0` 升級固定網址雲端版（Cloudflare Workers / Named Tunnel，達成永遠 0 秒秒出 QR Code）
 
 ## 選做擴充（低優先・待確認）

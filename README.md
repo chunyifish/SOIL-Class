@@ -1,5 +1,8 @@
 # SOIL Class
 
+> **作者**：李俊儀 ｜ **授權**：教學與非商業使用免費開放，商業使用請聯繫作者洽談（詳見 [LICENSE](LICENSE)）  
+> **下載與說明**：[GitHub Releases 下載免安裝版](https://github.com/chunyifish/SOIL-Class/releases) ｜ [完整真實截圖使用說明書](docs/USER-GUIDE.md)
+
 ## 專案目的
 
 **SOIL Class**（SOIL 品牌旗下產品）是一款專為課堂打造的**「零備課・截圖即出題」跨軟體互動教學工具**。老師上課時不論使用 **PowerPoint、Word、PDF、Canva 或瀏覽器**，只要在螢幕上準備好題目或教材畫面，按一下 **✂ 截圖出題**（`Alt+A`）框選畫面 → 選擇互動題型 → **Gemini AI 自動辨識畫面原題與選項（或看圖出題）**，幾秒鐘就能送給全班手機掃碼互動！
@@ -66,3 +69,10 @@
    npm.cmd run pack:portable
    ```
 4. **上課全域快捷鍵**：`Alt+A` 框選截圖出題｜`Alt+S` 停止作答｜`Alt+D` 螢幕畫筆｜`Alt+T` 計時｜`Alt+R` 抽籤｜`Alt+Q` QR Code。
+
+## 作者與授權條款
+
+- **作者**：李俊儀
+- **教學與非商業使用**：歡迎各級學校教師、學生、學術研究與非營利教育單位**免費使用、修改與分享**，請保留原作者署名「李俊儀」與本授權聲明。
+- **商業使用**：凡涉及商業用途（包含收費軟體／服務販售、商業產品整合、營利性商業訓練系統等），**請事先聯繫作者李俊儀洽談授權**（可透過本儲存庫 [GitHub Issues](https://github.com/chunyifish/SOIL-Class/issues) 聯繫）。
+- 完整授權內容請見 [LICENSE](LICENSE)。
