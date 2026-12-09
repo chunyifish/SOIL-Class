@@ -1,7 +1,7 @@
 # PROGRESS
 
-- **更新日期**：2026-12-08
-- **目前狀態**：**SOIL Class v0.4.3 已完成打包並推送至 GitHub（提交 `bcd39f8`，含 Release `v0.4.3`）**
+- **更新日期**：2026-12-09
+- **目前狀態**：**SOIL Class v0.4.3 已完成打包並推送至 GitHub；本機已新增七大題型純向量 SVG 標章與 Windows PowerPoint 增益集（`ppt-addin/SOIL-Class-Badges.ppam`）並完成實機驗證**
 
 ## 已完成
 
@@ -72,6 +72,10 @@
   - **雙權威 DNS 並行探測＋35 秒逾時自動重抽＋主畫面秒數回饋**：更新 [electron/tunnel.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/tunnel.ts) 同時並行查詢 `kevin` 與 `dana` 兩台 Cloudflare 權威 DNS（每 `500ms`），單次隨機子網域若遇 Cloudflare 慢佇列超過 `35 秒` 即自動重抽新網址避免乾等；[DashboardPage.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/pages/DashboardPage.tsx) 顯示預熱即時經過秒數，滿 10 秒提供「換新網址」手動重試按鈕。
   - 完成打包 `outputs/SOIL-Class-Portable-0.4.3.exe`（100,808,442 bytes），已推送至 `main`（`bcd39f8`）並發布 GitHub Release：`https://github.com/chunyifish/SOIL-Class/releases/tag/v0.4.3`。
   - 新增七大題型簡報專用極簡去背標章（`assets/badges/01-是非.png` ～ `07-簡答.png` 與 `preview-all-badges.png`，統一 SOIL 森林綠主色與程式介面用語）並更新至 `README.md`。
+- **Windows PowerPoint 純向量 SVG 標章增益集（2026-12-09）**：
+  - 以 `fontTools` 搭配 Windows 內建微軟正黑體粗體（`msjhbd.ttc`）產出 7 張純向量「柔和淺灰」SVG 標章（`assets/badges/svg/01-是非.svg` ～ `07-簡答.svg`，淡暖灰底 `#EBEBE6`＋深炭灰字／圖示 `#3A3F3C`＋細邊框 `#C6C6BE`，不搶簡報主角且兼顧深淺底簡報對比），所有文字均轉為向量 `<path>` 外框且為純 ASCII（每張約 1.3–2.2 KB），跨電腦播放零字型跑版，在 PowerPoint 中可無損縮放或右鍵「轉換為圖案」自由調整顏色。
+  - 建立 `ppt-addin/` 完整工具鏈與編譯產物：自製 7 顆 `64×64` 柔和淺灰功能區按鈕圖示（`ppt-addin/icons/`）、`customUI14.xml`（於功能區最右側新增 **SOIL Class** 分頁）、`SoilBadges.bas`（內嵌 7 張純向量 SVG，點擊即於目前投影片中央依精準比例插入並選取）、自動打包流程（`generate_svgs.py`、`build_assets.py`、`build_ppam.ps1`、`inject_ribbon.py`）與一鍵安裝／移除腳本（`安裝 PowerPoint 增益集.bat`、`移除 PowerPoint 增益集.bat`）。
+  - 已完成 `ppt-addin/SOIL-Class-Badges.ppam` 編譯、安裝至 `%APPDATA%\Microsoft\AddIns\` 並啟用自動載入。
 
 ## 檢查與驗證紀錄
 
@@ -80,6 +84,7 @@
   - **下課保留熱通道二次秒開測試通過**：驗證第 1 節課結束時送出 `session:ended` 並中斷學生連線、保留已就緒通道與底層 HTTP 伺服器、下課期間拒絕加入請求、第 2 節課於 **0 ms** 沿用熱通道並換發新課堂代碼、關閉整個程式時完整停止通道。
   - **120 人本機併發模擬壓測通過**（`v0.4.2` 驗證：單筆 `session:state` 430 bytes、120 人交卷 0 次多餘全班廣播）。
   - `electron-builder --win portable` 成功產出 `outputs/SOIL-Class-Portable-0.4.3.exe`（100,808,442 bytes）。
+  - **Windows PowerPoint 增益集實機端對端驗證通過**：透過實際安裝後的 `SOIL-Class-Badges.ppam` 在 Microsoft PowerPoint（Office 16）依序執行 7 大題型插入測試，確認 7 張純向量 SVG 皆精準置中（`CenterErr=(0,0)`）、比例正確（2 字題型 `104.9×45.9 pt`、文字雲 `127.9×45.9 pt` 且鎖定長寬比），並已匯出投影片截圖目視確認外框清晰無變形。
 - **仍需人工實機確認**：
   - `v0.4.3` 收合工具列截圖後維持單列不展開、下課重開秒出 QR Code，以及主畫面預熱秒數與「換新網址」功能。
 

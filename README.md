@@ -18,7 +18,9 @@
 ### 4. 七大題型簡報專用去背標章（可直接貼入簡報）
 ![SOIL Class 七大題型簡報去背標章總覽](assets/badges/preview-all-badges.png)
 
-> 透明去背 PNG 位於 `assets/badges/`（`01-是非.png` ～ `07-簡答.png`），貼在投影片上不只方便學生辨識題型，截圖時也能幫助 Gemini AI 秒判互動題型。
+> 透明去背 PNG 位於 `assets/badges/`（`01-是非.png` ～ `07-簡答.png`），純向量去背 SVG（文字已轉外框，跨電腦不跑版）位於 `assets/badges/svg/`，貼在投影片上不只方便學生辨識題型，截圖時也能幫助 Gemini AI 秒判互動題型。
+>
+> **Windows PowerPoint 一鍵插入增益集**：執行 `ppt-addin/安裝 PowerPoint 增益集.bat` 後重開 PowerPoint，功能區最右側即會出現 **SOIL Class** 分頁，點選任一題型即可在投影片中央插入純向量 SVG 標章（可任意縮放，或右鍵「轉換為圖案」自由改色）。
 
 ### 核心設計與功能（v0.4.3）
 
@@ -43,7 +45,8 @@
 | `TODO.md` | 依優先順序排列的已完成與待辦事項清單 |
 | `PROGRESS.md` | 目前進度、重要決策、阻礙與下一步建議 |
 | `materials/` | 來源資料與競品調研（ClassPoint 初探等） |
-| `assets/` | SOIL 品牌 Logo、Windows 應用程式圖示、三張教學／架構圖卡（`assets/cards/`）與七大題型簡報去背標章（`assets/badges/`） |
+| `assets/` | SOIL 品牌 Logo、Windows 應用程式圖示、三張教學／架構圖卡（`assets/cards/`）與七大題型簡報去背標章（PNG 於 `assets/badges/`、純向量 SVG 於 `assets/badges/svg/`） |
+| `ppt-addin/` | Windows PowerPoint 增益集（`SOIL-Class-Badges.ppam`）、功能區圖示／Ribbon XML／VBA 原始碼、建置腳本與一鍵安裝／移除 `.bat` |
 | `outputs/` | 本機打包輸出物（Windows 免安裝便攜版 `.exe`，已於 `.gitignore` 排除並改由 GitHub Releases 提供下載） |
 | `electron/` | Electron 主進程、透明懸浮視窗、螢幕截圖、Express/Socket.IO 伺服器、本機設定、雙公網通道與 Gemini AI 辨識出題服務 |
 | `src/` | React + TypeScript + Tailwind CSS 前端（極簡啟動面板、框選截圖層、選題型與 AI 審題卡、可拖曳懸浮工具列與結果面板、學生手機頁） |

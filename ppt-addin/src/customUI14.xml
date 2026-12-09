@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui">
+  <ribbon>
+    <tabs>
+      <tab id="tabSoilClass" label="SOIL Class">
+        <group id="grpSoilBadges" label="插入互動題型標章（SVG）">
+          <button id="btn_true_false" label="是非" size="large" image="icon_true_false" tag="true_false" onAction="OnInsertBadge" screentip="插入「是非」SVG 標章" supertip="在目前投影片中央插入「是非」純向量 SVG 標章，可任意拖曳縮放或右鍵「轉換為圖案」編輯顏色。"/>
+          <button id="btn_mcq_single" label="單選" size="large" image="icon_mcq_single" tag="mcq_single" onAction="OnInsertBadge" screentip="插入「單選」SVG 標章" supertip="在目前投影片中央插入「單選」純向量 SVG 標章，可任意拖曳縮放或右鍵「轉換為圖案」編輯顏色。"/>
+          <button id="btn_mcq_multi" label="多選" size="large" image="icon_mcq_multi" tag="mcq_multi" onAction="OnInsertBadge" screentip="插入「多選」SVG 標章" supertip="在目前投影片中央插入「多選」純向量 SVG 標章，可任意拖曳縮放或右鍵「轉換為圖案」編輯顏色。"/>
+          <button id="btn_pin" label="點圖" size="large" image="icon_pin" tag="pin" onAction="OnInsertBadge" screentip="插入「點圖」SVG 標章" supertip="在目前投影片中央插入「點圖」純向量 SVG 標章，可任意拖曳縮放或右鍵「轉換為圖案」編輯顏色。"/>
+          <button id="btn_drawing" label="手繪" size="large" image="icon_drawing" tag="drawing" onAction="OnInsertBadge" screentip="插入「手繪」SVG 標章" supertip="在目前投影片中央插入「手繪」純向量 SVG 標章，可任意拖曳縮放或右鍵「轉換為圖案」編輯顏色。"/>
+          <button id="btn_wordcloud" label="文字雲" size="large" image="icon_wordcloud" tag="wordcloud" onAction="OnInsertBadge" screentip="插入「文字雲」SVG 標章" supertip="在目前投影片中央插入「文字雲」純向量 SVG 標章，可任意拖曳縮放或右鍵「轉換為圖案」編輯顏色。"/>
+          <button id="btn_short_answer" label="簡答" size="large" image="icon_short_answer" tag="short_answer" onAction="OnInsertBadge" screentip="插入「簡答」SVG 標章" supertip="在目前投影片中央插入「簡答」純向量 SVG 標章，可任意拖曳縮放或右鍵「轉換為圖案」編輯顏色。"/>
+        </group>
+        <group id="grpSoilHelp" label="使用說明">
+          <button id="btn_soil_help" label="使用提示" size="large" imageMso="Info" onAction="OnShowHelp" screentip="SOIL Class 簡報標章說明" supertip="查看 SVG 標章調整方式與 SOIL Class 上課截圖出題提示。"/>
+        </group>
+      </tab>
+    </tabs>
+  </ribbon>
+</customUI>
