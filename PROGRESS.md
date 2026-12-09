@@ -76,6 +76,10 @@
   - 以 `fontTools` 搭配 Windows 內建微軟正黑體粗體（`msjhbd.ttc`）產出 7 張純向量「柔和淺灰」SVG 標章（`assets/badges/svg/01-是非.svg` ～ `07-簡答.svg`，淡暖灰底 `#EBEBE6`＋深炭灰字／圖示 `#3A3F3C`＋細邊框 `#C6C6BE`，不搶簡報主角且兼顧深淺底簡報對比），所有文字均轉為向量 `<path>` 外框且為純 ASCII（每張約 1.3–2.2 KB），跨電腦播放零字型跑版，在 PowerPoint 中可無損縮放或右鍵「轉換為圖案」自由調整顏色。
   - 建立 `ppt-addin/` 完整工具鏈與編譯產物：自製 7 顆 `64×64` 柔和淺灰功能區按鈕圖示（`ppt-addin/icons/`）、`customUI14.xml`（於功能區最右側新增 **SOIL Class** 分頁）、`SoilBadges.bas`（內嵌 7 張純向量 SVG，點擊即於目前投影片中央依精準比例插入並選取）、自動打包流程（`generate_svgs.py`、`build_assets.py`、`build_ppam.ps1`、`inject_ribbon.py`）與一鍵安裝／移除腳本（`安裝 PowerPoint 增益集.bat`、`移除 PowerPoint 增益集.bat`）。
   - 已完成 `ppt-addin/SOIL-Class-Badges.ppam` 編譯、安裝至 `%APPDATA%\Microsoft\AddIns\` 並啟用自動載入。
+- **完整真實截圖使用說明書（2026-12-09）**：
+  - 實機擷取 Microsoft PowerPoint「SOIL Class」最右側功能區與 SVG 標章插入畫面（`01`）、SOIL Class 老師端完整操作流程（`02`–`11`：主視窗、AI 設定、QR 卡片與懸浮工具列、框選截圖、右下角 AI 審題小卡、底部手動選題膠囊列、單列收合工具列、單選長條圖與正解講評、簡答牆＋Gemini AI 歸納、計時器與抽籤）與學生手機端作答畫面（`12`–`15`：掃碼進場、單選作答、圖上點選、下課結束提示），共 15 張高解析度真實截圖存於 `docs/screenshots/`。
+  - 同步產出 GitHub Markdown 版 `docs/USER-GUIDE.md` 與 1 MB 單檔離線 HTML 手冊 `docs/SOIL-Class-使用說明書.html`（內嵌全部截圖、側邊目錄與 `Ctrl+P` PDF 列印樣式，支援 `docs/build_html_guide.py` 重新建置）。
+  - 另產出 6 張高解析度（2400×1350）產品特色推廣圖卡 `docs/promo-cards/promo-01-hero.png` ～ `promo-06-ppt-addin.png`（結合真實軟體截圖與 SOIL 品牌視覺，附瀏覽總覽頁 `docs/promo-cards/index.html` 與建置腳本 `build_promo_cards.py`），可直接用於社群推廣、簡報提案與教師工作坊介紹。
 
 ## 檢查與驗證紀錄
 

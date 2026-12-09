@@ -42,6 +42,7 @@
 - [x] **v0.4.2 本機高併發瘦身優化（支援 100–150 人）＋收合工具列單列極簡化**：將截圖與手繪作品改存本機記憶體二進位媒體端點 `/api/media/:filename`（附 `Cache-Control: public, max-age=3600, immutable` 與靜態資源長快取，配合 Cloudflare Edge 快取大幅節省老師筆電上傳頻寬），移除每次交卷對全班重播截圖的 $O(N^2)$ 廣播，改為點對點確認＋老師端 150ms 節流＋線上人數 800ms 輕量計數廣播，並將直接截整頁統一壓至最大寬度 `1280px`（JPEG 82）與放寬高併發連線逾時容錯（已通過 120 人模擬併發壓測）；同步將收合後的懸浮工具列由上下兩列整併為單一水平膠囊列
 - [x] **v0.4.3 收合工具列截圖後保持收合＋公網通道預熱優化**：將 `FloatingDock` 收合狀態提升至 `OverlayPage` 管理，並於截圖期間改採視覺隱藏而不卸載元件（同步完整保留工具列、QR 卡片與計時器的拖曳位置）；結束上課改採 `disconnectSockets(true)` 踢出舊學生並輪換課堂代碼，保留已預熱通道達成二次開課 0 秒秒開；新增雙權威 DNS 並行偵測（500ms）＋35 秒慢佇列自動重抽新網址＋主畫面即時等待秒數與「換新網址」手動重試按鈕
 - [x] **Windows PowerPoint 七大題型純向量 SVG 標章增益集（`ppt-addin/SOIL-Class-Badges.ppam`）**：將 7 款極簡簡報標章改為低調不搶戲的「柔和淺灰」（`#EBEBE6` 底＋`#3A3F3C` 深炭灰＋`#C6C6BE` 細框）純向量 SVG（`assets/badges/svg/`，微軟正黑體粗體文字已轉 `<path>` 外框、跨電腦零跑版），並打包為離線單檔 PowerPoint `.ppam` 增益集（含「SOIL Class」專屬功能區分頁、7 顆自製 `64×64` 圖示按鈕、一鍵置中插入與自動安裝／移除 `.bat` 腳本，已通過 PowerPoint 實機端對端插入驗證）
+- [x] **完整真實截圖使用說明書（`docs/USER-GUIDE.md` ＋ `docs/SOIL-Class-使用說明書.html`）**：實機擷取 Microsoft PowerPoint 增益集功能區＋SOIL Class 老師端全部介面＋學生手機端 4 階段真實作答畫面共 15 張高解析度截圖，產出 GitHub Markdown 圖文手冊與單檔離線 HTML 手冊（含列印 PDF 排版）
 
 ## 必要後續（高優先）
 

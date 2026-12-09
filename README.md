@@ -41,6 +41,7 @@
 | 路徑 | 用途說明 |
 | --- | --- |
 | `README.md` | 專案概覽、目錄用途與啟動方式 |
+| `docs/` | 完整真實截圖使用說明書（`docs/USER-GUIDE.md`、`docs/screenshots/`、單檔離線 `docs/SOIL-Class-使用說明書.html`）與 6 張產品推廣圖卡（`docs/promo-cards/`） |
 | `AGENTS.md` | 本專案已知的工作規範、文件維護方式與交付要求 |
 | `TODO.md` | 依優先順序排列的已完成與待辦事項清單 |
 | `PROGRESS.md` | 目前進度、重要決策、阻礙與下一步建議 |
