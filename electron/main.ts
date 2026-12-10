@@ -177,6 +177,7 @@ function createOverlayWindow(displayId: number): void {
     },
   });
 
+  overlayWin.setBounds(target.bounds);
   overlayWin.setAlwaysOnTop(true, 'screen-saver');
   overlayWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   overlayWin.setIgnoreMouseEvents(true, { forward: true });

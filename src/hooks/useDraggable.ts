@@ -90,7 +90,7 @@ export function useDraggable(
         (e.currentTarget.closest('[data-draggable-root="true"]') as HTMLElement | null) ||
         e.currentTarget;
       const rect = container.getBoundingClientRect();
-      const margin = 8;
+      const margin = 0;
       const baseLeft = rect.left - offset.x;
       const baseTop = rect.top - offset.y;
 

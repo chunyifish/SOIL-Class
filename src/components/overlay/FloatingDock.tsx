@@ -67,7 +67,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
       ? session.activeQuestion.pinResponses.length
       : session.activeQuestion.question.type === 'drawing'
       ? session.activeQuestion.drawingResponses.length
-      : session.activeQuestion.textResponses.length
+      : new Set(session.activeQuestion.textResponses.map((r) => r.studentId)).size
     : 0;
 
   if (collapsed) {
@@ -76,7 +76,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
         data-overlay-interactive="true"
         data-draggable-root="true"
         style={transformStyle}
-        className="pointer-events-auto fixed bottom-4 right-5 z-40"
+        className="pointer-events-auto fixed bottom-0.5 right-2 z-40"
         onMouseEnter={() => onHoverChange(true)}
         onMouseLeave={() => onHoverChange(false)}
       >
@@ -168,7 +168,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   }
 
   return (
-    <div className="fixed bottom-5 inset-x-0 z-40 flex justify-center px-4 pointer-events-none">
+    <div className="fixed bottom-0 inset-x-0 z-40 flex justify-center px-2 pointer-events-none">
       <div
         data-overlay-interactive="true"
         data-draggable-root="true"
@@ -180,7 +180,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
         {/* Ultra-Minimalist Snip-First Frosted Pill Dock */}
         <div
           {...dragHandleProps}
-          className={`flex items-center gap-1 whitespace-nowrap rounded-full bg-surface-lowest/95 text-on-surface border border-outline-variant/60 pl-2.5 pr-3.5 py-1.5 shadow-xl backdrop-blur-xl select-none ${
+          className={`flex items-center gap-1 whitespace-nowrap rounded-full bg-surface-lowest/95 text-on-surface border border-outline-variant/60 pl-2.5 pr-3 py-1 shadow-xl backdrop-blur-xl select-none ${
             isDragging ? 'ring-2 ring-primary/40 shadow-2xl cursor-grabbing' : ''
           }`}
         >

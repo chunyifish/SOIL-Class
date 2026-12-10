@@ -5,6 +5,7 @@ import {
   AiSummaryResult,
   DetectedQuestionMode,
   GeminiModelId,
+  ORAL_QUESTION_DEFAULT_TITLE,
   Question,
   QuestionType,
   TextResponse,
@@ -300,8 +301,8 @@ export async function analyzeSlideForAutoQuestion(params: {
 
   const promptText = [
     '你是 SOIL Class 課堂原題判讀器，請用「臺灣繁體中文」精簡回傳 JSON。',
-    '目標：判斷截圖是否已有「單一完整互動題目」。',
-    '1. 同時符合「單一明確提問／陳述句」且「題型明確」才回 status="ready"：',
+    '目標：判斷截圖是否已有「單一完整互動題目」，或已貼上「SOIL Class 題型標章／講者標籤」。',
+    '1. 情境 A（畫面已有單一明確書面提問／陳述句＋明確題型）→ status="ready", badgeOnlyOralQuestion=false：',
     '- true_false：是非／對錯／O/X／[是非] → options 固定 ["是（正確）","否（錯誤）"]，correctIndices=[0]或[1]。',
     '- mcq_single：單選＋2–6 個畫面原選項（去 A./B. 編號，嚴格保留原選項數，不可編造）。',
     '- mcq_multi：明示多選／複選／[多選]＋2–6 個畫面原選項。',
@@ -309,10 +310,14 @@ export async function analyzeSlideForAutoQuestion(params: {
     '- drawing：明示在圖上圈選／畫出／標記／[手繪]。',
     '- wordcloud：明示輸入關鍵字／一個詞／文字雲／[文字雲]。',
     '- short_answer：明示開放簡答（寫理由、想法、案例或 [簡答]）。',
-    '若有 [是非]/[多選]/[點圖]/[手繪]/[文字雲]/[簡答] 標籤，100% 依標籤判定並從 title 移除標籤。',
-    '2. 純圖表／純課文無題目、同時 2 題以上、選項殘缺或無法確定題型 → 必回 status="needs_teacher"（不硬猜）：',
+    '若有 SOIL Class 題型標章或 [是非]/[單選]/[多選]/[點圖]/[手繪]/[文字雲]/[簡答] 標籤，100% 依標章判定題型並從 title 移除標籤。',
+    `2. 情境 B（畫面為教材／筆記／圖表、沒有書面提問句，但明確貼有獨立的「SOIL Class 圓角膠囊題型標章」— 例如附圖示的 是非／單選／多選／點圖／手繪／文字雲／簡答 獨立膠囊 — 或明確的 [是非]/[點圖]/[手繪]/[文字雲]/[簡答] 標籤）→ status="ready", badgeOnlyOralQuestion=true：`,
+    `- 適用題型：true_false、pin、drawing、wordcloud、short_answer（若為 mcq_single/mcq_multi 則須畫面同時有 2–6 個選項，否則走情境 C）。`,
+    `- 絕不自行編造題目！title 直接填 "${ORAL_QUESTION_DEFAULT_TITLE}"，explanation 留空，correctIndices 留空陣列。`,
+    '- 嚴格防誤判：不可因教材內文剛好出現「文字雲」「手繪」「單選」等一般文字就設 badgeOnlyOralQuestion=true，必須是明確獨立的題型標章膠囊或 [標籤]。',
+    '3. 情境 C（無明確標章的純圖表／純課文無題目、同時 2 題以上、選擇題選項殘缺或無法確定題型）→ 必回 status="needs_teacher", badgeOnlyOralQuestion=false（不硬猜）：',
     'reason 用 8–16 字說明；若讀到提問句則填 extractedPrompt；suggestedModes 推薦 1–2 類；title/options/correctIndices/explanation 留空。',
-    '3. status="ready" 時：reason 留空，explanation 限 20 字內一句重點即可（求極速）。',
+    '4. status="ready" 時：reason 留空，explanation 限 20 字內一句重點即可（情境 B 留空，求極速）。',
     params.customHint?.trim() ? `補充：${params.customHint.trim()}` : '',
   ]
     .filter(Boolean)
@@ -324,6 +329,10 @@ export async function analyzeSlideForAutoQuestion(params: {
       status: {
         type: 'string',
         enum: ['ready', 'needs_teacher'],
+      },
+      badgeOnlyOralQuestion: {
+        type: 'boolean',
+        description: 'true 表示畫面有明確題型標章/標籤但無書面問句，由講者口頭提問直接作答',
       },
       reason: { type: 'string' },
       detectedMode: {
@@ -361,6 +370,7 @@ export async function analyzeSlideForAutoQuestion(params: {
     },
     required: [
       'status',
+      'badgeOnlyOralQuestion',
       'reason',
       'detectedMode',
       'title',
@@ -401,6 +411,7 @@ export async function analyzeSlideForAutoQuestion(params: {
 
   const parsed = JSON.parse(cleanJsonText(response.output_text)) as {
     status?: string;
+    badgeOnlyOralQuestion?: boolean;
     reason?: string;
     detectedMode?: string;
     title?: string;
@@ -426,6 +437,7 @@ export async function analyzeSlideForAutoQuestion(params: {
   const mode = VALID_DETECTED_MODES.includes(parsed.detectedMode as DetectedQuestionMode)
     ? (parsed.detectedMode as DetectedQuestionMode)
     : undefined;
+  const isBadgeOnlyOral = Boolean(parsed.badgeOnlyOralQuestion);
 
   if (parsed.status !== 'ready' || !mode) {
     return {
@@ -437,7 +449,8 @@ export async function analyzeSlideForAutoQuestion(params: {
     };
   }
 
-  const cleanTitle = stripSpeakerTags((parsed.title || '').trim());
+  const rawCleanTitle = stripSpeakerTags((parsed.title || '').trim());
+  const cleanTitle = isBadgeOnlyOral ? ORAL_QUESTION_DEFAULT_TITLE : rawCleanTitle;
   if (!cleanTitle) {
     return {
       status: 'needs_teacher',
@@ -447,7 +460,7 @@ export async function analyzeSlideForAutoQuestion(params: {
     };
   }
 
-  const explanation = (parsed.explanation || '').trim();
+  const explanation = isBadgeOnlyOral ? '' : (parsed.explanation || '').trim();
   const id = `q-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 
   let question: Question;
@@ -461,7 +474,7 @@ export async function analyzeSlideForAutoQuestion(params: {
       options: ['是（正確）', '否（錯誤）'],
       isTrueFalse: true,
       allowMultiple: false,
-      correctIndices: [firstCorrect],
+      correctIndices: isBadgeOnlyOral ? [] : [firstCorrect],
       captureScreen: true,
       durationSeconds: 30,
       explanation,
@@ -475,8 +488,10 @@ export async function analyzeSlideForAutoQuestion(params: {
     if (opts.length < 2) {
       return {
         status: 'needs_teacher',
-        reason: '畫面有提問但未偵測到完整選項，請選擇題型',
-        extractedPrompt: cleanTitle,
+        reason: isBadgeOnlyOral
+          ? '已偵測選擇題標章但畫面未附選項，請由您確認題型'
+          : '畫面有提問但未偵測到完整選項，請選擇題型',
+        extractedPrompt: isBadgeOnlyOral ? undefined : cleanTitle,
         suggestedModes: [mode, 'short_answer'],
       };
     }
@@ -494,8 +509,8 @@ export async function analyzeSlideForAutoQuestion(params: {
       type: 'mcq',
       title: cleanTitle,
       options: opts,
-      allowMultiple: mode === 'mcq_multi' || validCorrect.length > 1,
-      correctIndices: validCorrect.length > 0 ? validCorrect : [0],
+      allowMultiple: mode === 'mcq_multi' || (!isBadgeOnlyOral && validCorrect.length > 1),
+      correctIndices: isBadgeOnlyOral ? [] : validCorrect.length > 0 ? validCorrect : [0],
       captureScreen: true,
       durationSeconds: 45,
       explanation,
@@ -513,13 +528,16 @@ export async function analyzeSlideForAutoQuestion(params: {
 
   return {
     status: 'ready',
-    reason: reason || '已依投影片原題辨識題目與題型',
+    reason:
+      reason ||
+      (isBadgeOnlyOral ? '已偵測題型標章，依講者口頭提問直接送出' : '已依投影片原題辨識題目與題型'),
     detectedMode: mode,
+    autoSendImmediately: isBadgeOnlyOral,
     draft: {
       question,
       screenshotDataUrl: params.screenshotDataUrl,
       explanation,
-      detectedFromSlide: true,
+      detectedFromSlide: !isBadgeOnlyOral,
     },
   };
 }

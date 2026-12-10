@@ -112,6 +112,9 @@ export interface SessionSnapshot {
   connection: ConnectionInfo;
 }
 
+export const WORDCLOUD_MAX_SUBMISSIONS = 3;
+export const ORAL_QUESTION_DEFAULT_TITLE = '請依講者提問作答';
+
 export interface StudentViewState {
   connected: boolean;
   courseName: string;
@@ -125,6 +128,8 @@ export interface StudentViewState {
     showCorrectAnswer: boolean;
   } | null;
   mySubmitted?: boolean;
+  /** 本輪此學生已送出的文字內容（供文字雲重整後同步 3 次上限與防重複） */
+  mySubmittedTexts?: string[];
 }
 
 export type GeminiModelId = 'gemini-4-hydrogen' | 'gemini-3.5-flash-lite';
@@ -170,6 +175,8 @@ export interface AiAutoDetectResult {
   draft?: AiGeneratedQuestionDraft;
   /** 當 status === 'ready' 時，AI 判定的互動題型 */
   detectedMode?: DetectedQuestionMode;
+  /** true 表示畫面貼有明確題型標章但無書面問句，依講者口頭提問直接送出 */
+  autoSendImmediately?: boolean;
   /** 當 status === 'needs_teacher' 時，若畫面已有提問句但題型或選項不足，保留原句供老師快速沿用 */
   extractedPrompt?: string;
   /** 當 status === 'needs_teacher' 時，AI 推薦的 1–2 個互動題型 */

@@ -225,8 +225,9 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
             savedMcqOptionsRef.current = [...res.draft.question.options];
           }
 
-          // 安全護欄：唯有確認是講者完整原題（status === 'ready'）時才允許自動送出
-          if (currentSettings.autoSendAfterAi) {
+          // 1) 偵測到「僅有題型標章、無書面問句」時一律依講者口頭提問直接送出；
+          // 2) 有完整書面原題時依 autoSendAfterAi 開關決定是否直接送出。
+          if (currentSettings.autoSendAfterAi || res.autoSendImmediately) {
             await launchNow(res.draft.question, targetScreenshot);
             return;
           }

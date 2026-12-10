@@ -45,11 +45,11 @@
 - [x] **完整真實截圖使用說明書（`docs/USER-GUIDE.md` ＋ `docs/SOIL-Class-使用說明書.html`）**：實機擷取 Microsoft PowerPoint 增益集功能區＋SOIL Class 老師端全部介面＋學生手機端 4 階段真實作答畫面共 15 張高解析度截圖，產出 GitHub Markdown 圖文手冊與單檔離線 HTML 手冊（含列印 PDF 排版）
 
 - [x] **公開 GitHub 儲存庫並補齊作者與授權條款**：新增 [LICENSE](LICENSE)（作者李俊儀，教學與非商業使用免費開放、商業使用須洽談授權），更新 `README.md` 與 `package.json`，並將 `chunyifish/SOIL-Class` 由 Private 切換為 Public
+- [x] **v0.4.4 貼標章口頭提問一鍵直發＋文字雲每人上限 3 次防重複＋Pinggy 443 備援防 429**：升級 `analyzeSlideForAutoQuestion`（`electron/gemini.ts`）與 `AiQuestionModal.tsx`，當投影片已貼 SOIL Class 題型標章／`[標籤]` 但無書面問句時，絕不硬編題目，自動以「請依講者提問作答」直接送出；文字雲改為每人每題最多送出 3 個不同關鍵字並擋下重複同詞（不扣次數）且重整保留額度，修正老師端不重複作答人數統計；底部功能列改為貼齊螢幕最下邊界；修復 Cloudflare 429 連續重試雪球（90 秒冷卻＋秒切 Pinggy 443 備援通道）；主視窗與說明文件移除「零備課版」改為「截圖即出題」（已通過實機測試並發布 GitHub Release `v0.4.4`）
 
 ## 必要後續（高優先）
 
-- [ ] 實機確認 `outputs/SOIL-Class-Portable-0.4.3.exe` 收合狀態截圖後維持單列不展開、下課重開課堂秒出 QR Code，以及主畫面預熱秒數與換新網址功能
-- [ ] 視實戰使用情況決定是否於 `v0.5.0` 升級固定網址雲端版（Cloudflare Workers / Named Tunnel，達成永遠 0 秒秒出 QR Code）
+- [ ] 視實戰使用情況決定是否於 `v0.5.0` 升級固定網址雲端版（Cloudflare Workers / Named Tunnel，達成永遠 0 秒秒出 QR Code 且無 429 限流／時限）
 
 ## 選做擴充（低優先・待確認）
 

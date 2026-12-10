@@ -144,6 +144,8 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
       ? pinResponses.length
       : question.type === 'drawing'
       ? drawingResponses.length
+      : question.type === 'wordcloud'
+      ? new Set(textResponses.map((r) => r.studentId)).size
       : textResponses.length;
 
   const maxWordCount = wordCloudItems[0]?.count || 1;
@@ -188,8 +190,18 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
                 {status === 'collecting' ? '作答中' : '已停止'}
               </span>
               <span className="text-on-surface-variant">
-                已收到 <strong className="text-on-surface font-semibold">{responseCount}</strong>
-                {participantCount > 0 ? ` / ${participantCount} 份` : ' 份'}
+                {question.type === 'wordcloud' ? (
+                  <>
+                    已回答 <strong className="text-on-surface font-semibold">{responseCount}</strong>
+                    {participantCount > 0 ? ` / ${participantCount} 人` : ' 人'}・共{' '}
+                    <strong className="text-on-surface font-semibold">{textResponses.length}</strong> 詞
+                  </>
+                ) : (
+                  <>
+                    已收到 <strong className="text-on-surface font-semibold">{responseCount}</strong>
+                    {participantCount > 0 ? ` / ${participantCount} 份` : ' 份'}
+                  </>
+                )}
               </span>
             </div>
 

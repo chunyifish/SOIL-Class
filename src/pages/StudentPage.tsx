@@ -8,7 +8,7 @@ import {
   X,
   ZoomIn,
 } from 'lucide-react';
-import { StudentViewState } from '../shared/types';
+import { StudentViewState, WORDCLOUD_MAX_SUBMISSIONS } from '../shared/types';
 import { StudentDrawingPad } from '../components/student/StudentDrawingPad';
 import { BrandLogo } from '../components/BrandLogo';
 
@@ -87,6 +87,11 @@ export const StudentPage: React.FC = () => {
           (res: { ok: boolean; studentId?: string; state?: StudentViewState }) => {
             if (res?.ok && res.state) {
               if (res.studentId) localStorage.setItem('soil_student_id', res.studentId);
+              const qKey = res.state.activeQuestion
+                ? `${res.state.activeQuestion.question.id}#${res.state.activeQuestion.roundNumber}`
+                : null;
+              activeQKeyRef.current = qKey;
+              setSentTexts(res.state.mySubmittedTexts || []);
               setJoined(true);
               setState(res.state);
             } else {
@@ -131,9 +136,11 @@ export const StudentPage: React.FC = () => {
         activeQKeyRef.current = nextQKey;
         setSelectedIndices([]);
         setTextInput('');
-        setSentTexts([]);
+        setSentTexts(nextState.mySubmittedTexts || []);
         setPinPos(null);
         setZoomScreenshot(false);
+      } else if (nextState.mySubmittedTexts) {
+        setSentTexts(nextState.mySubmittedTexts);
       }
       setState((prev) => ({
         ...nextState,
@@ -185,6 +192,10 @@ export const StudentPage: React.FC = () => {
         if (res.studentId) localStorage.setItem('soil_student_id', res.studentId);
         localStorage.setItem('soil_student_name', name.trim());
         sessionStorage.setItem('soil_room_code', roomCode.trim());
+        activeQKeyRef.current = res.state.activeQuestion
+          ? `${res.state.activeQuestion.question.id}#${res.state.activeQuestion.roundNumber}`
+          : null;
+        setSentTexts(res.state.mySubmittedTexts || []);
         setJoined(true);
         setState(res.state);
       }
@@ -221,13 +232,29 @@ export const StudentPage: React.FC = () => {
     e.preventDefault();
     const cleaned = textInput.trim();
     if (!socketRef.current || !cleaned) return;
+    const isWordCloud = state?.activeQuestion?.question.type === 'wordcloud';
+    if (isWordCloud) {
+      if (sentTexts.some((t) => t.trim().toLowerCase() === cleaned.toLowerCase())) {
+        showToast('你已送過這個關鍵字，請輸入其他詞彙');
+        return;
+      }
+      if (sentTexts.length >= WORDCLOUD_MAX_SUBMISSIONS) {
+        showToast(`本題文字雲最多可送出 ${WORDCLOUD_MAX_SUBMISSIONS} 個關鍵字`);
+        return;
+      }
+    }
     socketRef.current.emit(
       'student:submit_text',
       { text: cleaned },
-      (res: { ok: boolean; error?: string }) => {
+      (res: { ok: boolean; error?: string; submittedTexts?: string[] }) => {
+        if (res?.submittedTexts) {
+          setSentTexts(res.submittedTexts);
+        }
         if (res?.ok) {
           setState((prev) => (prev ? { ...prev, mySubmitted: true } : prev));
-          setSentTexts((prev) => [cleaned, ...prev]);
+          if (!res.submittedTexts) {
+            setSentTexts((prev) => [cleaned, ...prev]);
+          }
           setTextInput('');
           showToast('已送出回答');
         } else {
@@ -552,60 +579,97 @@ export const StudentPage: React.FC = () => {
             )}
 
             {/* Word Cloud / Short Answer */}
-            {(aq.question.type === 'wordcloud' || aq.question.type === 'short_answer') && (
-              <form onSubmit={submitText} className="flex flex-col gap-3 flex-1">
-                {aq.question.type === 'wordcloud' ? (
-                  <input
-                    type="text"
-                    maxLength={40}
-                    disabled={isClosed}
-                    value={textInput}
-                    onChange={(e) => setTextInput(e.target.value)}
-                    placeholder="輸入 1–2 個關鍵字（可重複送出）"
-                    className="w-full rounded-xl bg-surface-lowest border border-outline-variant/70 focus:border-primary focus:outline-none px-4 py-3.5 text-base text-on-surface"
-                  />
-                ) : (
-                  <textarea
-                    rows={4}
-                    maxLength={300}
-                    disabled={isClosed}
-                    value={textInput}
-                    onChange={(e) => setTextInput(e.target.value)}
-                    placeholder="寫下你的想法、疑問或實務案例..."
-                    className="w-full rounded-xl bg-surface-lowest border border-outline-variant/70 focus:border-primary focus:outline-none p-4 text-base text-on-surface resize-none"
-                  />
-                )}
+            {(aq.question.type === 'wordcloud' || aq.question.type === 'short_answer') && (() => {
+              const isWordCloud = aq.question.type === 'wordcloud';
+              const reachedWordCloudLimit =
+                isWordCloud && sentTexts.length >= WORDCLOUD_MAX_SUBMISSIONS;
+              const remainingWordCloud = Math.max(0, WORDCLOUD_MAX_SUBMISSIONS - sentTexts.length);
 
-                {sentTexts.length > 0 && (
-                  <div className="rounded-xl bg-surface-low border border-outline-variant/50 p-3.5">
-                    <div className="text-xs text-on-surface-variant mb-2">你剛才送出的內容：</div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {sentTexts.map((t, i) => (
-                        <span
-                          key={`${t}-${i}`}
-                          className="rounded-full bg-primary/10 text-primary px-3 py-1 text-xs font-medium"
-                        >
-                          {t}
+              return (
+                <form onSubmit={submitText} className="flex flex-col gap-3 flex-1">
+                  {isWordCloud ? (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-on-surface-variant">
+                          {reachedWordCloudLimit
+                            ? `已達本題上限（${WORDCLOUD_MAX_SUBMISSIONS}/${WORDCLOUD_MAX_SUBMISSIONS}）`
+                            : `還可送出 ${remainingWordCloud} 個不同關鍵字`}
                         </span>
-                      ))}
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 font-semibold ${
+                            reachedWordCloudLimit
+                              ? 'bg-surface-container text-outline'
+                              : 'bg-primary/10 text-primary'
+                          }`}
+                        >
+                          {sentTexts.length} / {WORDCLOUD_MAX_SUBMISSIONS}
+                        </span>
+                      </div>
+                      <input
+                        type="text"
+                        maxLength={40}
+                        disabled={isClosed || reachedWordCloudLimit}
+                        value={textInput}
+                        onChange={(e) => setTextInput(e.target.value)}
+                        placeholder={
+                          reachedWordCloudLimit
+                            ? `已達本題上限（${WORDCLOUD_MAX_SUBMISSIONS}/${WORDCLOUD_MAX_SUBMISSIONS}）`
+                            : '輸入 1–2 個關鍵字（每人最多 3 次）'
+                        }
+                        className="w-full rounded-xl bg-surface-lowest border border-outline-variant/70 focus:border-primary focus:outline-none disabled:bg-surface-low disabled:text-outline px-4 py-3.5 text-base text-on-surface"
+                      />
                     </div>
-                  </div>
-                )}
+                  ) : (
+                    <textarea
+                      rows={4}
+                      maxLength={300}
+                      disabled={isClosed}
+                      value={textInput}
+                      onChange={(e) => setTextInput(e.target.value)}
+                      placeholder="寫下你的想法、疑問或實務案例..."
+                      className="w-full rounded-xl bg-surface-lowest border border-outline-variant/70 focus:border-primary focus:outline-none p-4 text-base text-on-surface resize-none"
+                    />
+                  )}
 
-                <div className="mt-auto pt-2 flex flex-col items-center gap-2">
-                  <button
-                    type="submit"
-                    disabled={isClosed || !textInput.trim()}
-                    className="w-full py-3.5 px-6 rounded-full bg-primary hover:bg-primary-container disabled:opacity-40 text-white font-medium text-base tracking-wide active:scale-[0.98] transition-all"
-                  >
-                    送出回答
-                  </button>
-                  <p className="text-xs text-on-surface-variant text-center">
-                    送出後將即時顯示於課堂投影畫面
-                  </p>
-                </div>
-              </form>
-            )}
+                  {sentTexts.length > 0 && (
+                    <div className="rounded-xl bg-surface-low border border-outline-variant/50 p-3.5">
+                      <div className="text-xs text-on-surface-variant mb-2">
+                        {isWordCloud
+                          ? `你已送出的關鍵字（${sentTexts.length}/${WORDCLOUD_MAX_SUBMISSIONS}）：`
+                          : '你剛才送出的內容：'}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {sentTexts.map((t, i) => (
+                          <span
+                            key={`${t}-${i}`}
+                            className="rounded-full bg-primary/10 text-primary px-3 py-1 text-xs font-medium"
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="mt-auto pt-2 flex flex-col items-center gap-2">
+                    <button
+                      type="submit"
+                      disabled={isClosed || reachedWordCloudLimit || !textInput.trim()}
+                      className="w-full py-3.5 px-6 rounded-full bg-primary hover:bg-primary-container disabled:opacity-40 text-white font-medium text-base tracking-wide active:scale-[0.98] transition-all"
+                    >
+                      {reachedWordCloudLimit
+                        ? `已達送出上限（${WORDCLOUD_MAX_SUBMISSIONS}/${WORDCLOUD_MAX_SUBMISSIONS}）`
+                        : '送出回答'}
+                    </button>
+                    <p className="text-xs text-on-surface-variant text-center">
+                      {isWordCloud
+                        ? `每人最多可送出 ${WORDCLOUD_MAX_SUBMISSIONS} 個不同關鍵字，送出後將即時顯示於課堂投影畫面`
+                        : '送出後將即時顯示於課堂投影畫面'}
+                    </p>
+                  </div>
+                </form>
+              );
+            })()}
 
             {/* Pin on Image */}
             {aq.question.type === 'pin' && (

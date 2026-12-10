@@ -172,6 +172,8 @@ export class TunnelManager {
   private runId = 0;
   private currentUrl: string | null = null;
   private status: TunnelStatus = 'idle';
+  /** Cloudflare 遭遇 429 限流後的冷卻截止時間（期間直接走 Pinggy 443，避免狂打 API 延長限流） */
+  private cfCooldownUntil = 0;
 
   getStatus(): TunnelStatus {
     return this.status;
@@ -187,6 +189,14 @@ export class TunnelManager {
     this.status = 'starting';
     this.currentUrl = null;
     callbacks.onStatus('starting', null);
+
+    // 若 Cloudflare 剛遭遇 429 限流仍在冷卻期內，直接秒切 Pinggy 443 備援通道（避免再次洗爆 429）
+    if (Date.now() < this.cfCooldownUntil) {
+      const remainSec = Math.max(1, Math.ceil((this.cfCooldownUntil - Date.now()) / 1000));
+      console.warn(`[Tunnel] Cloudflare 仍在限流冷卻中（約 ${remainSec} 秒），直接啟動 Pinggy 443 備援通道...`);
+      this.startPinggy(port, myRunId, callbacks, 'Cloudflare 暫時限流 (429)');
+      return;
+    }
 
     // 主通道：Cloudflare Quick Tunnel（搭配權威 DNS 無污染探測＋斷線自動重連）
     this.startCloudflare(port, myRunId, callbacks, 0);
@@ -309,21 +319,26 @@ export class TunnelManager {
         this.proc = null;
       }
 
-      if (retryMode !== 'none' && attempt < 2) {
-        const delayMs = retryMode === 'dns_slow' ? 500 : (attempt + 1) * 2000;
-        console.warn(
-          `[Tunnel] ${reason}，${delayMs / 1000} 秒後自動重抽新網址（第 ${attempt + 2} 次）...`
-        );
+      if (retryMode === 'rate_limit') {
+        // 遇 429 立即設定 90 秒冷卻並直切 Pinggy 443，絕不再反覆打 api.trycloudflare.com 延長限流
+        this.cfCooldownUntil = Date.now() + 90_000;
+        console.warn(`[Tunnel] ${reason}，已設定 90 秒冷卻並立即切換備援公網通道 Pinggy (443)...`);
+        this.startPinggy(port, myRunId, callbacks, reason);
+        return;
+      }
+
+      if (retryMode === 'dns_slow' && attempt < 1) {
+        console.warn(`[Tunnel] ${reason}，0.5 秒後自動重抽新網址（第 ${attempt + 2} 次）...`);
         this.timeoutHandle = setTimeout(() => {
           if (this.runId === myRunId) {
             this.startCloudflare(port, myRunId, callbacks, attempt + 1);
           }
-        }, delayMs);
+        }, 500);
         return;
       }
 
-      console.warn(`[Tunnel] Cloudflare 通道失敗（${reason}），嘗試備援公網通道 localhost.run...`);
-      this.startLocalhostRun(port, myRunId, callbacks, reason);
+      console.warn(`[Tunnel] Cloudflare 通道失敗（${reason}），立即切換備援公網通道 Pinggy (443)...`);
+      this.startPinggy(port, myRunId, callbacks, reason);
     };
 
     const maybeStartProbe = (proc: ChildProcess) => {
@@ -421,7 +436,10 @@ export class TunnelManager {
     }
   }
 
-  private startLocalhostRun(
+  /**
+   * 備援公網通道：Pinggy（走標準 HTTPS 443 埠，免註冊免帳號，穿透學校防火牆且不受 Cloudflare 429 影響）
+   */
+  private startPinggy(
     port: number,
     myRunId: number,
     callbacks: TunnelCallbacks,
@@ -429,11 +447,19 @@ export class TunnelManager {
   ): void {
     const conn = new SshClient();
     this.sshClient = conn;
-    const urlRegex = /https:\/\/[a-z0-9-]+\.lhr\.life/i;
+    const urlRegex = /https:\/\/[a-z0-9.-]+\.(?:pinggy\.link|pinggy\.online|pinggy-free\.link)/i;
+    let verifying = false;
+    let outputBuf = '';
 
     const failAll = (fallbackReason: string) => {
       if (this.runId !== myRunId || this.currentUrl) return;
       this.clearTimer();
+      try {
+        conn.end();
+      } catch {
+        // ignore
+      }
+      if (this.sshClient === conn) this.sshClient = null;
       this.status = 'error';
       callbacks.onStatus(
         'error',
@@ -443,13 +469,8 @@ export class TunnelManager {
     };
 
     this.timeoutHandle = setTimeout(() => {
-      try {
-        conn.end();
-      } catch {
-        // ignore
-      }
-      failAll('備援通道逾時');
-    }, 10000);
+      failAll('Pinggy 備援通道逾時');
+    }, 15000);
 
     conn.on('keyboard-interactive', (_n, _i, _l, prompts, finish) => {
       finish(prompts.map(() => ''));
@@ -461,12 +482,13 @@ export class TunnelManager {
         return;
       }
 
-      conn.forwardIn('localhost', 80, (err) => {
+      conn.forwardIn('0.0.0.0', 0, (err) => {
         if (err) {
           failAll(`轉發失敗: ${err.message}`);
           return;
         }
 
+        // 不開 PTY 即可收到純文字 HTTPS 網址，避開 TUI 控制字元
         conn.shell(false, (shellErr, stream) => {
           if (shellErr || !stream) {
             failAll(`無法取得備援網址: ${shellErr?.message || 'stream error'}`);
@@ -474,14 +496,33 @@ export class TunnelManager {
           }
 
           const onData = (chunk: Buffer) => {
-            if (this.runId !== myRunId) return;
-            const text = chunk.toString('utf-8');
-            const match = text.match(urlRegex);
-            if (match && !this.currentUrl) {
-              this.clearTimer();
-              this.currentUrl = match[0];
-              this.status = 'ready';
-              callbacks.onStatus('ready', this.currentUrl);
+            if (this.runId !== myRunId || this.currentUrl || verifying) return;
+            outputBuf = (outputBuf + chunk.toString('utf-8')).slice(-2000);
+            const match = outputBuf.match(urlRegex);
+            if (match) {
+              verifying = true;
+              const candidate = match[0];
+              void (async () => {
+                // 實測驗證備援 HTTPS 端點回傳 200，確保學生掃碼立即連通
+                let ok = false;
+                for (let i = 0; i < 3; i++) {
+                  if (this.runId !== myRunId) return;
+                  if (await probeHealthEndpoint(candidate, undefined, 3500)) {
+                    ok = true;
+                    break;
+                  }
+                  await sleep(600);
+                }
+                if (this.runId !== myRunId) return;
+                if (ok && this.sshClient === conn) {
+                  this.clearTimer();
+                  this.currentUrl = candidate;
+                  this.status = 'ready';
+                  callbacks.onStatus('ready', candidate);
+                } else {
+                  failAll('Pinggy 端點健康檢查未通過');
+                }
+              })();
             }
           };
 
@@ -519,25 +560,45 @@ export class TunnelManager {
     });
 
     conn.on('error', (err) => {
-      failAll(err.message);
+      if (this.status === 'ready') return;
+      failAll(`Pinggy 連線錯誤: ${err.message}`);
     });
 
     conn.on('close', () => {
       if (this.sshClient === conn) this.sshClient = null;
-      if (!this.currentUrl && this.runId === myRunId) {
-        failAll('備援通道連線中斷');
+      if (this.runId !== myRunId) return;
+
+      if (this.status === 'ready') {
+        // Pinggy 免費版單次連線約 60 分鐘，到期斷線時自動重連（若 Cloudflare 已過冷卻則優先切回主通道）
+        console.warn('[Tunnel] Pinggy 備援通道斷線，正在自動重連...');
+        this.currentUrl = null;
+        this.status = 'starting';
+        callbacks.onStatus('starting', null);
+        this.timeoutHandle = setTimeout(() => {
+          if (this.runId !== myRunId) return;
+          if (Date.now() >= this.cfCooldownUntil) {
+            this.startCloudflare(port, myRunId, callbacks, 0);
+          } else {
+            this.startPinggy(port, myRunId, callbacks, 'Pinggy 自動重連');
+          }
+        }, 1500);
+        return;
+      }
+
+      if (!this.currentUrl) {
+        failAll('Pinggy 備援通道中斷');
       }
     });
 
     try {
       conn.connect({
-        host: 'localhost.run',
-        port: 22,
-        username: 'nokey',
+        host: 'a.pinggy.io',
+        port: 443,
+        username: 'free',
+        password: '',
         readyTimeout: 8000,
         keepaliveInterval: 15000,
         keepaliveCountMax: 4,
-        authHandler: ['none', 'keyboard-interactive'],
         tryKeyboard: true,
         hostVerifier: () => true,
       });

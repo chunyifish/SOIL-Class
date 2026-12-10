@@ -11,6 +11,7 @@ import {
   SessionSnapshot,
   StudentParticipant,
   StudentViewState,
+  WORDCLOUD_MAX_SUBMISSIONS,
 } from '../src/shared/types';
 import { getLocalLanIp, TunnelManager } from './tunnel';
 
@@ -217,10 +218,15 @@ export class ClassroomServer {
 
   private buildStudentState(studentId?: string, overrideSubmitted?: boolean): StudentViewState {
     let mySubmitted: boolean | undefined = overrideSubmitted;
-    if (mySubmitted === undefined && studentId) {
-      mySubmitted = false;
-      if (this.activeQuestion) {
-        const aq = this.activeQuestion;
+    let mySubmittedTexts: string[] | undefined;
+    if (studentId && this.activeQuestion) {
+      const aq = this.activeQuestion;
+      if (aq.question.type === 'wordcloud' || aq.question.type === 'short_answer') {
+        mySubmittedTexts = aq.textResponses
+          .filter((r) => r.studentId === studentId)
+          .map((r) => r.text);
+      }
+      if (mySubmitted === undefined) {
         if (aq.question.type === 'mcq') {
           mySubmitted = aq.mcqResponses.some((r) => r.studentId === studentId);
         } else if (aq.question.type === 'drawing') {
@@ -228,9 +234,11 @@ export class ClassroomServer {
         } else if (aq.question.type === 'pin') {
           mySubmitted = aq.pinResponses.some((r) => r.studentId === studentId);
         } else {
-          mySubmitted = aq.textResponses.some((r) => r.studentId === studentId);
+          mySubmitted = (mySubmittedTexts?.length || 0) > 0;
         }
       }
+    } else if (mySubmitted === undefined && studentId) {
+      mySubmitted = false;
     }
 
     const studentScreenshotUrl = this.activeScreenshotMediaFile
@@ -252,6 +260,7 @@ export class ClassroomServer {
           }
         : null,
       mySubmitted,
+      mySubmittedTexts,
     };
   }
 
@@ -498,7 +507,7 @@ export class ClassroomServer {
           ? cur.pinResponses.length
           : cur.question.type === 'drawing'
           ? cur.drawingResponses.length
-          : cur.textResponses.length,
+          : new Set(cur.textResponses.map((r) => r.studentId)).size,
     };
 
     if (cur.question.type === 'mcq') {
@@ -663,7 +672,7 @@ export class ClassroomServer {
       'student:submit_text',
       (
         payload: { text?: string },
-        ack?: (res: { ok: boolean; error?: string }) => void
+        ack?: (res: { ok: boolean; error?: string; submittedTexts?: string[] }) => void
       ) => {
         const studentId = this.socketToStudent.get(socket.id);
         const student = studentId ? this.participants.get(studentId) : undefined;
@@ -681,11 +690,36 @@ export class ClassroomServer {
           return;
         }
 
-        const maxLen = this.activeQuestion.question.type === 'wordcloud' ? 40 : 300;
+        const isWordCloud = this.activeQuestion.question.type === 'wordcloud';
+        const maxLen = isWordCloud ? 40 : 300;
         const text = (payload?.text || '').trim().slice(0, maxLen);
         if (!text) {
           ack?.({ ok: false, error: '請輸入內容後再送出' });
           return;
+        }
+
+        const myExistingTexts = this.activeQuestion.textResponses
+          .filter((r) => r.studentId === student.id)
+          .map((r) => r.text);
+
+        if (isWordCloud) {
+          const normalized = text.toLowerCase();
+          if (myExistingTexts.some((prev) => prev.trim().toLowerCase() === normalized)) {
+            ack?.({
+              ok: false,
+              error: '你已送過這個關鍵字，請輸入其他詞彙',
+              submittedTexts: myExistingTexts,
+            });
+            return;
+          }
+          if (myExistingTexts.length >= WORDCLOUD_MAX_SUBMISSIONS) {
+            ack?.({
+              ok: false,
+              error: `本題文字雲最多可送出 ${WORDCLOUD_MAX_SUBMISSIONS} 個關鍵字`,
+              submittedTexts: myExistingTexts,
+            });
+            return;
+          }
         }
 
         this.activeQuestion.textResponses.unshift({
@@ -696,7 +730,7 @@ export class ClassroomServer {
           submittedAt: new Date().toISOString(),
         });
 
-        ack?.({ ok: true });
+        ack?.({ ok: true, submittedTexts: [text, ...myExistingTexts] });
         this.notifyTeacher(false);
       }
     );

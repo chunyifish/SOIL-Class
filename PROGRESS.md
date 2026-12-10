@@ -1,7 +1,7 @@
 # PROGRESS
 
-- **更新日期**：2026-12-09
-- **目前狀態**：**SOIL Class v0.4.3、PowerPoint 向量標章增益集、完整使用說明書與 6 張推廣圖卡皆已推送至 GitHub，儲存庫 `chunyifish/SOIL-Class` 已切換為 Public 並補齊作者（李俊儀）與教學／非商業授權條款**
+- **更新日期**：2026-12-10
+- **目前狀態**：**SOIL Class v0.4.4 已通過實機測試並推送至 GitHub（含 Release `v0.4.4` 免安裝便攜檔）：支援貼標章口頭提問一鍵直發、文字雲每人 3 詞上限防重複、底部功能列貼底、Cloudflare 429 冷卻秒切 Pinggy 443 備援通道**
 
 ## 已完成
 
@@ -83,40 +83,52 @@
 - **公開 GitHub 儲存庫與授權條款定案（2026-12-09）**：
   - 新增 `LICENSE` 並同步更新 `README.md` 與 `package.json`：載明作者為 **李俊儀**，開放**教學與非商業用途免費使用與分享**，**商業用途須事先洽談授權**。
   - 完成敏感資訊與截圖檢查後，將 `https://github.com/chunyifish/SOIL-Class` 由 Private 切換為 Public，方便教師下載 Releases 免安裝版與 PowerPoint 增益集。
+- **v0.4.4 貼標章口頭提問自動直發＋文字雲限 3 次防重複（2026-12-10）**：
+  - **已安裝 PowerPoint 增益集**：完成本機 PowerPoint 增益集（`SOIL-Class-Badges.ppam`）安裝與 `AutoLoad=1` 啟用。
+  - **貼標章但無書面問句自動直發**：更新 [src/shared/types.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/src/shared/types.ts)、[electron/gemini.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/gemini.ts) 與 [src/components/overlay/AiQuestionModal.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/components/overlay/AiQuestionModal.tsx)，辨識畫面已貼獨立 SOIL Class 題型標章（或 `[標籤]`）但無書面提問句時，強制設定題幹為「**請依講者提問作答**」（不讓 AI 亂編假題，口頭是非／選擇亦不亂猜正解），並一律直接送出給學生作答（支援文字雲、簡答、點圖、手繪、是非，以及已印出選項之單選／多選；防誤判教材內文一般字詞）。
+  - **文字雲每人每題上限 3 次＋防重複同詞**：更新 [electron/server.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/server.ts) 與 [src/pages/StudentPage.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/pages/StudentPage.tsx)，伺服器端依 `studentId` 強制限制文字雲每輪最多送出 3 個不同關鍵字，重複送出同詞（忽略大小寫與空白）會擋下提示且不扣次數；透過 `mySubmittedTexts` 讓重整網頁後額度與已送清單精準同步，手機端清楚顯示剩餘次數與上限鎖定狀態，按「再做一次」自動重置 3 次額度。
+  - **老師端不重複人數統計修正**：更新 [src/components/overlay/FloatingDock.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/components/overlay/FloatingDock.tsx)、[src/components/overlay/ResultsPanel.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/components/overlay/ResultsPanel.tsx) 與 [electron/server.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/server.ts)，底部工具列與上輪對照皆改算不重複作答人數，結果視窗文字雲同步顯示「`已回答 N / M 人・共 K 詞`」。
+  - **底部功能列貼齊螢幕下邊界**：調整 [src/components/overlay/FloatingDock.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/components/overlay/FloatingDock.tsx) 展開列改為 `bottom-0`＋精簡高度（`py-1`）、收合列改為 `bottom-0.5 right-2`，並將 [src/hooks/useDraggable.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/src/hooks/useDraggable.ts) 拖曳邊界留白降為 `0px`、於 [electron/main.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/main.ts) 建窗後強制 `setBounds(target.bounds)`，避免遮擋投影片底部參考文獻。
+  - **公開通道防 429 雪球＋Pinggy 443 備援升級**：重構 [electron/tunnel.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/tunnel.ts) 遇 Cloudflare 429 立即進入 90 秒冷卻期停止狂打 API，並將已失效的 `localhost.run` 替換為走標準 443 埠、免註冊且實測 3–4 秒開通的 **Pinggy (`a.pinggy.io:443`)** 備援通道（附 `/api/health` 200 驗證與斷線自動切回主通道／重連）；同步更新 [src/pages/DashboardPage.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/pages/DashboardPage.tsx) 顯示實際連線狀態並將右上角標籤精簡為「**截圖即出題**」（移除「零備課版」字樣並同步校對 `README.md` 與 `docs/USER-GUIDE.md`）。
 
 ## 檢查與驗證紀錄
 
-- **已自動驗證**：
-  - `npm.cmd run typecheck` 與 `npm.cmd run build`（`v0.4.3` 通過，無型別或編譯錯誤）。
+- **已自動與實機驗證**：
+  - `npm.cmd run typecheck` 與 `npm.cmd run build`（`v0.4.4` 通過，無型別或編譯錯誤）。
+  - **文字雲限次與防重複端對端測試通過（`v0.4.4`）**：驗證單生最多送出 3 詞、重複同詞（含大小寫／空白）擋下不扣次數、重整網頁重連仍維持 `mySubmittedTexts` 與 3 次上限、老師端不重複人數統計與「再做一次」額度重置。
+  - **公開通道 429 冷卻切換 Pinggy 443 實網端對端測試通過（`v0.4.4`）**：驗證 429 冷卻期間自動跳過 Cloudflare、於 **3.0 秒**取得 Pinggy HTTPS 網址且 `/api/health` 回傳 `200 OK`。
   - **下課保留熱通道二次秒開測試通過**：驗證第 1 節課結束時送出 `session:ended` 並中斷學生連線、保留已就緒通道與底層 HTTP 伺服器、下課期間拒絕加入請求、第 2 節課於 **0 ms** 沿用熱通道並換發新課堂代碼、關閉整個程式時完整停止通道。
   - **120 人本機併發模擬壓測通過**（`v0.4.2` 驗證：單筆 `session:state` 430 bytes、120 人交卷 0 次多餘全班廣播）。
-  - `electron-builder --win portable` 成功產出 `outputs/SOIL-Class-Portable-0.4.3.exe`（100,808,442 bytes）。
+  - `electron-builder --win portable` 成功產出 `outputs/SOIL-Class-Portable-0.4.4.exe`（100,807,961 bytes）。
+  - **使用者實機測試通過（2026-12-10）**：實際執行 `SOIL-Class-Portable-0.4.4.exe` 回饋測試非常 OK（含 PowerPoint 增益集安裝、貼標章直發、文字雲限次、底部功能列貼底與 Pinggy 備援公開通道）。
   - **Windows PowerPoint 增益集實機端對端驗證通過**：透過實際安裝後的 `SOIL-Class-Badges.ppam` 在 Microsoft PowerPoint（Office 16）依序執行 7 大題型插入測試，確認 7 張純向量 SVG 皆精準置中（`CenterErr=(0,0)`）、比例正確（2 字題型 `104.9×45.9 pt`、文字雲 `127.9×45.9 pt` 且鎖定長寬比），並已匯出投影片截圖目視確認外框清晰無變形。
-- **仍需人工實機確認**：
-  - `v0.4.3` 收合工具列截圖後維持單列不展開、下課重開秒出 QR Code，以及主畫面預熱秒數與「換新網址」功能。
+- **仍需持續觀察**：
+  - 實際課堂長時間授課下，Pinggy 備援通道單次 60 分鐘連線到期後的自動重連／切回 Cloudflare 主通道銜接體驗。
 
 ## 重要決策
 
-- **品牌與產品命名**：正式定名為 **SOIL Class**（母品牌為 `SOIL`）。
+- **品牌與產品命名**：正式定名為 **SOIL Class**（母品牌為 `SOIL`）；主畫面與文件統一稱為「**截圖即出題**」，移除「零備課版」字樣以貼合教師於備課時設計題目／標章至簡報的實際流程。
 - **目標平台**：講師端以 **Windows 免安裝便攜版 `.exe` 為主**；學員端採純 Web（跨手機／平板瀏覽器）。
-- **核心使用流程（「投影片即題庫」智慧分流）**：截圖後優先由 Gemini 自動辨識講者預先安排的單一完整原題與題型；資訊不足、純圖表／教材、多題或題型不明時**強制退回底部選題膠囊列交由老師人工判讀**（絕不硬猜、絕不自動送出），並保留已擷取提問原句與推薦題型高亮。
+- **核心使用流程（「投影片即題庫」智慧分流）**：截圖後優先由 Gemini 自動辨識講者預先安排的單一完整原題與題型；若畫面貼有 SOIL Class 題型標章但無書面問句，則直接以「**請依講者提問作答**」自動送出（不硬編假題）；無標章且資訊不足、純圖表／教材、多題或題型不明時**強制退回底部選題膠囊列交由老師人工判讀**（絕不硬猜、絕不自動送出），並保留已擷取提問原句與推薦題型高亮。
+- **文字雲互動規則**：每人每題最多送出 **3 個不同關鍵字**，重複送出同詞自動擋下並提示（不扣次數），重整網頁同步保留已送紀錄與剩餘額度。
+- **公開通道防限流與雙通道備援**：Cloudflare Quick Tunnel 為主通道（無時間上限）；遭遇 `429` 限流立即進入 90 秒冷卻不再狂打 API，並秒切走標準 443 埠的 **Pinggy** 備援通道（取代已失效的 `localhost.run`）。
 - **速度與準度雙軌分工**：原題自動判讀預設採 `gemini-3.5-flash-lite`（`thinking_level: minimal`）＋送 AI 專用 `960px` 縮圖與 `resolution: medium` 求極速；看圖新出題與簡答歸納維持主模型（`thinking_level: low`）；學生端仍保留清晰原截圖。
-- **介面與臺灣用語標準**：全面統一為臺灣繁體中文常用詞，7 大題型文字精簡統一為 **`是非／單選／多選／點圖／手繪／文字雲／簡答`**；QR 卡片預設右上角、計時器左下角、審題小卡右下角。
-- **連線演進兩步走決策**：本輪先完成 `v0.4.1` 權威 DNS 無污染＋背景預熱並發布免設定穩定版；下一階段 `v0.5.0` 再視實際授課頻率決定是否升級固定網址版（Cloudflare Workers 免費版或 Named Tunnel，達成永遠 0 秒秒出 QR Code）。
-- **技術棧**：Electron 35 + React 19 + Vite 6 + TypeScript 5.7 + Tailwind CSS v4 + Express + Socket.IO + `@google/genai` v3.7 Interactions API（`v1beta` / `store: false`）+ 本機 JSON 設定 + Cloudflare Quick Tunnel（內建 `cloudflared`＋權威 DNS 探測＋`ssh2` `localhost.run` 備援＋區域網路備援）。
+- **介面與臺灣用語標準**：全面統一為臺灣繁體中文常用詞，7 大題型文字精簡統一為 **`是非／單選／多選／點圖／手繪／文字雲／簡答`**；QR 卡片預設右上角、計時器左下角、審題小卡右下角、功能列貼齊螢幕下邊界。
+- **連線演進兩步走決策**：`v0.4.4` 已穩定支援免設定雙通道；下一階段 `v0.5.0` 再視實際授課頻率決定是否升級固定網址版（Cloudflare Workers 免費版或 Named Tunnel，達成永遠 0 秒秒出 QR Code 且無 429 限流）。
+- **技術棧**：Electron 35 + React 19 + Vite 6 + TypeScript 5.7 + Tailwind CSS v4 + Express + Socket.IO + `@google/genai` v3.7 Interactions API（`v1beta` / `store: false`）+ 本機 JSON 設定 + Cloudflare Quick Tunnel（內建 `cloudflared`＋權威 DNS 探測＋90 秒 429 冷卻＋`ssh2` Pinggy 443 備援＋區域網路備援）。
 - **GitHub 交付策略**：原始碼、使用說明書、PowerPoint 增益集與教學圖卡公開託管於 `chunyifish/SOIL-Class`（Public，教學／非商業免費使用，商業用途須洽作者李俊儀授權），大型 `.exe` 便攜檔排除於 Git 歷史外並改由 GitHub Releases 提供下載。
 
 ## 未完成工作、已知問題與待確認事項
 
-- **未完成**：`v0.4.3` 實機複測；評估下一階段 `v0.5.0` 是否升級固定網址雲端版。
-- **已知問題**：無未解決的阻斷性錯誤；`outputs/` 目錄內仍留有舊版 `0.1.0`～`0.4.2` 的本機 `.exe` 檔，可依個人硬碟空間決定是否手動清理。
+- **未完成**：評估並規劃下一階段 `v0.5.0` 功能方向。
+- **已知問題**：無未解決的阻斷性錯誤；`outputs/` 目錄內仍留有舊版 `0.1.0`～`0.4.3` 的本機 `.exe` 檔（已排除於 Git 外），可依硬碟空間決定是否手動清理。
 - **待確認**：
-  1. 下一階段 `v0.5.0` 是否升級固定網址雲端後端（Cloudflare Workers 免費版或 Named Tunnel）與課後作答紀錄匯出（CSV/Excel）？
+  1. 下一階段 `v0.5.0` 是否升級固定網址雲端後端（Cloudflare Workers 免費版或 Named Tunnel）？
+  2. 是否需要新增課後作答紀錄匯出（CSV/Excel）、積分排行榜或手機講師遙控頁？
 
 ## 下次開工建議
 
-- **第一步具體動作**：使用最新版 `outputs/SOIL-Class-Portable-0.4.3.exe` 實際測試 v0.4.3 兩項修正。
+- **第一步具體動作**：依近期實際授課回饋，拍板 `v0.5.0` 的第一優先目標（固定網址 Cloudflare Named Tunnel／Workers，或課後作答紀錄匯出功能）並定出最小實作範圍。
 - **驗收方式**：
-  1. 收合工具列後按 `✂ 截圖出題`（或 `Alt+A`）完成出題或取消，工具列全程維持單列縮合不自動展開，拖曳位置亦不重置；
-  2. 主畫面預熱期間顯示即時等待秒數（滿 10 秒可點「換新網址」，超過 35 秒自動重抽），且結束課堂再重開課堂時 QR Code 0 秒即就緒；
-  3. 確認實戰需求後，評估是否啟動 `v0.5.0` 固定網址雲端架構升級。
+  1. 明確確認 `v0.5.0` 要解決的課堂痛點與範圍，寫入 `TODO.md` 高優先項目；
+  2. 若選固定網址方案，完成網域／Tunnel 設定流程設計並確保仍保留免設定模式作為備援。

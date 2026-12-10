@@ -110,7 +110,7 @@ export const DashboardPage: React.FC = () => {
         <header className="flex items-center justify-between gap-4">
           <BrandLogo size="lg" />
           <span className="rounded-full bg-surface-container text-on-surface-variant px-3 py-1 text-xs font-medium">
-            截圖即出題・零備課版
+            截圖即出題
           </span>
         </header>
 
@@ -330,12 +330,17 @@ export const DashboardPage: React.FC = () => {
                 ) : (
                   <RefreshCw className="w-3.5 h-3.5 shrink-0" />
                 )}
-                <span className="truncate">
+                <span
+                  className="truncate"
+                  title={session.connection.tunnelError || session.connection.publicUrl || undefined}
+                >
                   {session.connection.tunnelStatus === 'ready'
-                    ? '4G/5G 公開通道已就緒（開始上課即可秒掃）'
+                    ? session.connection.publicUrl?.includes('pinggy')
+                      ? '4G/5G 備援公開通道已就緒（開始上課即可秒掃）'
+                      : '4G/5G 公開通道已就緒（開始上課即可秒掃）'
                     : session.connection.tunnelStatus === 'starting'
-                    ? `4G/5G 公開通道背景預熱中（已等待 ${prewarmSeconds} 秒，超過 35 秒自動重抽；可直接點開始上課）`
-                    : '公開通道暫未就緒，開始上課後將先使用區域網路'}
+                    ? `4G/5G 公開通道背景預熱中（已等待 ${prewarmSeconds} 秒；可直接點開始上課）`
+                    : session.connection.tunnelError || '公開通道暫未就緒，開始上課後將先使用區域網路'}
                 </span>
               </div>
               {(session.connection.tunnelStatus === 'error' ||
