@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render 6 high-resolution SOIL Class promotional info cards (PNG) with real screenshots."""
+"""Render 6 high-resolution SOIL Class v0.4.4 promotional info cards (PNG) with real screenshots."""
 
 import base64
 import io
@@ -21,7 +21,7 @@ def file_to_data_uri(path: Path, mime: str) -> str:
     return f"data:{mime};base64,{b64}"
 
 
-def png_to_webp_uri(path: Path, max_w: int = 1600) -> str:
+def png_to_uri(path: Path, max_w: int = 1600) -> str:
     im = Image.open(path)
     if im.width > max_w:
         im = im.resize((max_w, int(round(im.height * max_w / im.width))), Image.Resampling.LANCZOS)
@@ -59,7 +59,7 @@ COMMON_CSS = """
     justify-content: space-between;
     padding-bottom: 18px;
     border-bottom: 1.5px solid #E6E3D8;
-    margin-bottom: 26px;
+    margin-bottom: 24px;
     flex-shrink: 0;
   }
   .brand-left {
@@ -75,7 +75,7 @@ COMMON_CSS = """
     font-size: 18px;
     font-weight: 700;
     color: #5E534A;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.08em;
     border-left: 2px solid #D9D5C8;
     padding-left: 16px;
   }
@@ -97,7 +97,7 @@ COMMON_CSS = """
     border: 1.5px solid #CDE3B2;
   }
   h1.title {
-    font-size: 44px;
+    font-size: 42px;
     font-weight: 800;
     color: #0A4A28;
     line-height: 1.22;
@@ -105,10 +105,10 @@ COMMON_CSS = """
     margin-bottom: 10px;
   }
   p.subtitle {
-    font-size: 21px;
+    font-size: 20px;
     color: #5E534A;
     line-height: 1.48;
-    margin-bottom: 24px;
+    margin-bottom: 22px;
   }
   .shot-frame {
     background: #FFFFFF;
@@ -146,7 +146,7 @@ COMMON_CSS = """
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 17px;
+    font-size: 16.5px;
     font-weight: 600;
     flex-shrink: 0;
   }
@@ -187,7 +187,7 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
     cards: list[tuple[str, str]] = []
 
     # ------------------------------------------------------------------
-    # CARD 01: Hero Value Proposition
+    # CARD 01: Hero Value Proposition (v0.4.4)
     # ------------------------------------------------------------------
     c1_css = """
       .hero-grid {
@@ -216,11 +216,9 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
         line-height: 1.24;
         margin-bottom: 16px;
       }
-      .hero-h1 span {
-        color: #2E1F14;
-      }
+      .hero-h1 span { color: #2E1F14; }
       .hero-desc {
-        font-size: 20px;
+        font-size: 19.5px;
         color: #5E534A;
         line-height: 1.55;
         margin-bottom: 24px;
@@ -235,7 +233,7 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
         background: #FFFFFF;
         border: 1.5px solid #E6E3D8;
         border-radius: 16px;
-        padding: 16px 14px;
+        padding: 15px 12px;
         text-align: center;
       }
       .stat-box .num {
@@ -299,53 +297,53 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
       <div class="top-bar">
         <div class="brand-left">
           <img src="{logo}" alt="SOIL" />
-          <span class="brand-meta">SOIL CLASS・產品亮點 01 / 06</span>
+          <span class="brand-meta">SOIL CLASS・產品推薦 01 / 06</span>
         </div>
-        <span class="top-pill">零備課・截圖即出題 v0.4.3</span>
+        <span class="top-pill">截圖即出題 v0.4.4・教學免費開放</span>
       </div>
 
       <div class="hero-grid">
         <div>
-          <span class="kicker">告別課前熬夜重打互動題庫</span>
+          <span class="kicker">不換簡報軟體、不重打互動題庫</span>
           <h1 class="hero-h1">打開原有簡報，<br/><span>3 秒變全班即時互動！</span></h1>
           <p class="hero-desc">
-            不必把教材搬進特定平台、不必租雲端主機或建資料庫。<br/>
-            上課用 PowerPoint、Word、PDF 或網頁，按 <span class="kbd">Alt+A</span> 框選畫面，Gemini AI 立即辨識原題送給全班手機作答。
+            免安裝、免租雲端主機、免架資料庫。<br/>
+            上課用 PowerPoint、Word、PDF 或網頁，按 <span class="kbd">Alt+A</span> 框選畫面，Gemini AI 辨識原題或依標章一鍵直發全班手機作答！
           </p>
           <div class="stat-row">
             <div class="stat-box"><span class="num">3 秒</span><span class="lbl">截圖立即出題</span></div>
             <div class="stat-box"><span class="num">0 元</span><span class="lbl">免伺服器免資料庫</span></div>
-            <div class="stat-box"><span class="num">100 人</span><span class="lbl">大班實測順暢</span></div>
+            <div class="stat-box"><span class="num">100 人</span><span class="lbl">雙通道大班順暢</span></div>
           </div>
           <div class="check-list">
-            <div>單一 EXE 免安裝即用</div>
-            <div>學生免裝 App 掃碼秒答</div>
-            <div>7 大互動題型一次滿足</div>
+            <div>單一 EXE 點兩下即開講</div>
+            <div>學生免裝 App 4G/5G 秒答</div>
+            <div>7 大題型 × AI 觀點歸納</div>
             <div>附 PowerPoint SVG 標章外掛</div>
           </div>
         </div>
 
         <div class="visual-stage">
           <div class="shot-frame desktop-main">
-            <img src="{shots['s04']}" alt="SOIL Class 實機介面" />
+            <img src="{shots['s04']}" alt="SOIL Class v0.4.4 實機介面" />
           </div>
           <div class="phone-frame phone-float">
             <img src="{shots['s13']}" alt="學生手機端實機作答" />
           </div>
-          <div class="float-tag">實機畫面：透明懸浮工具列 × 手機 4G/5G 即時同步</div>
+          <div class="float-tag">v0.4.4 實機畫面：貼底透明工具列 × 4G/5G 即時同步</div>
         </div>
       </div>
 
       <div class="footer-strip">
-        <div><span class="hl">✦ 老師零負擔：</span>單一便攜檔帶進任何教室點兩下就開課</div>
-        <div><span class="hl">✦ 隱私最安心：</span>作答資料只留本機記憶體，下課自動清空</div>
+        <div><span class="hl">✦ 教學與個人講師免費開放：</span>歡迎課堂教學、受邀演講與研習使用（作者：李俊儀）</div>
+        <div><span class="hl">✦ 隱私最安心：</span>資料只留本機記憶體，下課清空</div>
       </div>
     </div>
     """
     cards.append(("promo-01-hero.png", wrap_card(c1, c1_css)))
 
     # ------------------------------------------------------------------
-    # CARD 02: Zero-Prep Snip-to-Question + AI Smart Routing
+    # CARD 02: Snip-to-Question + Badge-Only Oral Direct Launch
     # ------------------------------------------------------------------
     c2_css = """
       .flow-grid {
@@ -361,7 +359,7 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
         background: #FFFFFF;
         border: 1.5px solid #E6E3D8;
         border-radius: 22px;
-        padding: 18px 20px 20px;
+        padding: 18px 20px 18px;
         display: flex;
         flex-direction: column;
         height: 100%;
@@ -371,7 +369,7 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
       }
       .step-num {
         background: #0E6135;
@@ -382,15 +380,15 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
         border-radius: 999px;
       }
       .step-title {
-        font-size: 21px;
+        font-size: 20px;
         font-weight: 800;
         color: #2E1F14;
         margin-bottom: 6px;
       }
       .step-sub {
-        font-size: 15px;
+        font-size: 14.8px;
         color: #5E534A;
-        margin-bottom: 14px;
+        margin-bottom: 12px;
         line-height: 1.45;
       }
       .step-img {
@@ -400,7 +398,7 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
         overflow: hidden;
         border-radius: 12px;
         border: 1.5px solid #E6E3D8;
-        background: #F3F1EA;
+        background: #FAF9F5;
       }
       .step-img img {
         width: 100%;
@@ -427,22 +425,22 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
       <div class="top-bar">
         <div class="brand-left">
           <img src="{logo}" alt="SOIL" />
-          <span class="brand-meta">核心賣點 02 / 06・投影片即題庫</span>
+          <span class="brand-meta">亮點 02 / 06・投影片即題庫 × 口頭直發</span>
         </div>
         <span class="top-pill soft">Gemini AI 雙軌極速判讀</span>
       </div>
 
-      <h1 class="title">按 <span class="kbd">Alt+A</span> 框選畫面，AI 讀懂原題秒送全班</h1>
-      <p class="subtitle">不挑 PowerPoint、Word、PDF、Canva 或網頁——有現成題目 AI 自動抓取；純圖表絕不硬猜，退回給老師自由選題或免 AI 秒發。</p>
+      <h1 class="title">按 <span class="kbd">Alt+A</span> 框選畫面：AI 辨識原題，貼標章口頭也能直發！</h1>
+      <p class="subtitle">不挑 PowerPoint、Word、PDF 或網頁——有題目自動抓選項；只貼標章沒打題目，v0.4.4 自動以「請依講者提問作答」秒發不亂編！</p>
 
       <div class="flow-grid">
         <div class="step-card">
           <div class="step-head">
-            <span class="step-num">STEP 1｜框選或一鍵截整頁</span>
+            <span class="step-num">STEP 1｜像 Win+Shift+S 框選截圖</span>
             <span style="font-size:14px;font-weight:700;color:#0E6135;">自動隱藏工具列・零殘影</span>
           </div>
-          <div class="step-title">像 Win+Shift+S 一樣直覺拖拉框選</div>
-          <div class="step-sub">支援框選局部題目或一鍵「直接截整頁」，上課講到哪一頁，隨時把教材變成互動題。</div>
+          <div class="step-title">拖拉框選局部題目，或一鍵「直接截整頁」</div>
+          <div class="step-sub">支援辨識投影片原題與 SOIL 標章；就算沒設定 Gemini API Key，也可免 AI 直接發圖互動。</div>
           <div class="step-img"><img src="{shots['s05']}" alt="框選截圖" /></div>
         </div>
 
@@ -453,22 +451,22 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
             <span class="step-num">STEP 2｜右下角無遮罩審題小卡</span>
             <span style="font-size:14px;font-weight:700;color:#0E6135;">極速模型 2.5–4 倍提速</span>
           </div>
-          <div class="step-title">AI 忠實辨識原題、選項與正解參考</div>
-          <div class="step-sub">中央投影片全程不被遮住！可一鍵切換 7 題型或微調文字，按「馬上送出互動」即同步全班手機。</div>
+          <div class="step-title">中央投影片 100% 不遮擋，確認即送全班</div>
+          <div class="step-sub">忠實保留原選項與正解參考；遇純圖表或多題絕不硬猜，自動退回底部選題膠囊列並高亮推薦題型。</div>
           <div class="step-img"><img src="{shots['s06']}" alt="AI 審題小卡" /></div>
         </div>
       </div>
 
       <div class="footer-strip">
-        <div><span class="hl">✦ 資訊不足不硬猜：</span>遇純圖表或多題時，自動退回底部選題膠囊列並高亮推薦題型</div>
-        <div><span class="hl">✦ 免 AI 也能用：</span>未設 API Key 同樣可一鍵發圖互動</div>
+        <div><span class="hl">✦ v0.4.4 新亮點：</span>投影片只貼「文字雲／點圖／手繪／是非／簡答」標章時，口頭提問截圖即秒發</div>
+        <div><span class="hl">✦ 精準防誤判：</span>不讓 AI 亂編假題</div>
       </div>
     </div>
     """
     cards.append(("promo-02-zero-prep-ai.png", wrap_card(c2, c2_css)))
 
     # ------------------------------------------------------------------
-    # CARD 03: 7 Question Types + Live Bar Chart & AI Short-Answer Summary
+    # CARD 03: 7 Question Types + v0.4.4 Word Cloud & AI Short-Answer Summary
     # ------------------------------------------------------------------
     c3_css = """
       .badge-strip {
@@ -478,29 +476,32 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
         gap: 14px;
         background: #FFFFFF;
         border: 1.5px solid #E6E3D8;
-        border-radius: 18px;
-        padding: 14px 22px;
-        margin-bottom: 22px;
+        border-radius: 16px;
+        padding: 10px 22px;
+        margin-bottom: 16px;
+        flex-shrink: 0;
       }
       .badge-strip img {
-        height: 52px;
+        height: 44px;
         width: auto;
       }
       .dual-shots {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 26px;
+        gap: 24px;
         flex: 1;
         min-height: 0;
-        margin-bottom: 18px;
+        margin-bottom: 16px;
       }
       .feature-panel {
         background: #FFFFFF;
         border: 1.5px solid #E6E3D8;
         border-radius: 22px;
-        padding: 18px 20px;
+        padding: 14px 18px 16px;
         display: flex;
         flex-direction: column;
+        min-height: 0;
+        overflow: hidden;
         box-shadow: 0 10px 28px rgba(46, 31, 20, 0.05);
       }
       .fp-tag {
@@ -508,23 +509,27 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
         align-self: flex-start;
         background: #EEF6E3;
         color: #0E6135;
-        font-size: 13.5px;
+        font-size: 13px;
         font-weight: 800;
-        padding: 4px 12px;
+        padding: 3px 12px;
         border-radius: 999px;
-        margin-bottom: 8px;
+        margin-bottom: 6px;
+        flex-shrink: 0;
       }
       .fp-title {
-        font-size: 20px;
+        font-size: 18.5px;
         font-weight: 800;
         color: #2E1F14;
-        margin-bottom: 12px;
+        margin-bottom: 8px;
+        flex-shrink: 0;
       }
       .fp-img {
         flex: 1;
+        min-height: 0;
         border-radius: 12px;
         overflow: hidden;
         border: 1.5px solid #E6E3D8;
+        background: #FFFFFF;
       }
       .fp-img img {
         width: 100%;
@@ -539,13 +544,13 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
       <div class="top-bar">
         <div class="brand-left">
           <img src="{logo}" alt="SOIL" />
-          <span class="brand-meta">核心賣點 03 / 06・七大題型 × AI 歸納</span>
+          <span class="brand-meta">亮點 03 / 06・七大題型 × 文字雲防洗版 × AI 歸納</span>
         </div>
-        <span class="top-pill soft">大班講評神器</span>
+        <span class="top-pill soft">大班討論講評神器</span>
       </div>
 
-      <h1 class="title">七大互動題型全收錄，百人簡答 AI 3 秒抓重點！</h1>
-      <p class="subtitle">從是非、單多選、圖上點選、截圖手繪到文字雲與簡答——收答後即時大圖統計，大班開放題一鍵歸納全班觀點與迷思。</p>
+      <h1 class="title">七大題型全收錄：文字雲限 3 詞防洗版、百人簡答 AI 3 秒歸納</h1>
+      <p class="subtitle">是非、單選、多選、點圖、手繪、文字雲、簡答一次到齊——文字雲精準顯示不重複作答人數，簡答牆一鍵整理觀點與迷思。</p>
 
       <div class="badge-strip">
         {svg_imgs_html}
@@ -553,33 +558,33 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
 
       <div class="dual-shots">
         <div class="feature-panel">
-          <span class="fp-tag">選擇題 / 是非題｜即時長條圖＋同題再做一次</span>
-          <div class="fp-title">滿版高對比長條圖・支援前後輪對照討論</div>
-          <div class="fp-img"><img src="{shots['s09']}" alt="單選題結果長條圖" /></div>
+          <span class="fp-tag">v0.4.4 升級｜文字雲每人限 3 詞＋擋重複＋貼標章口頭直發</span>
+          <div class="fp-title">標題直顯「已回答 24/28 人・共 63 詞」，關鍵字動態放大</div>
+          <div class="fp-img"><img src="{shots['s16']}" alt="文字雲大畫面結果" /></div>
         </div>
         <div class="feature-panel">
-          <span class="fp-tag">簡答題卡片牆｜Gemini AI 一鍵歸納全班觀點</span>
-          <div class="fp-title">自動分群比例＋提醒常見迷思＋講評切入建議</div>
+          <span class="fp-tag">大班救星｜簡答卡片牆＋Gemini AI 一鍵歸納全班觀點</span>
+          <div class="fp-title">自動分群比例＋提醒常見迷思＋現場延伸講評建議</div>
           <div class="fp-img"><img src="{shots['s10']}" alt="簡答題 AI 歸納" /></div>
         </div>
       </div>
 
       <div class="footer-strip">
-        <div><span class="hl">✦ 同儕教學（Peer Instruction）最佳拍檔：</span>點「再做一次」直接比對討論前後答對率變化</div>
-        <div><span class="hl">✦ 大班不卡關：</span>幾十則簡答免逐條唸，AI 秒整核心脈絡</div>
+        <div><span class="hl">✦ 公平不灌票：</span>文字雲重複同詞自動擋下不扣次數，重整網頁也保留剩餘額度</div>
+        <div><span class="hl">✦ 同題再做一次：</span>下一輪自動重置額度並並列前後輪對照</div>
       </div>
     </div>
     """
     cards.append(("promo-03-seven-types-ai.png", wrap_card(c3, c3_css)))
 
     # ------------------------------------------------------------------
-    # CARD 04: Zero-Obstruction Live Teaching + Classroom Tools
+    # CARD 04: Bottom-0 Flush Dock + MCQ Bar Chart + Resilient Dual Tunnel
     # ------------------------------------------------------------------
     c4_css = """
       .split-grid {
         display: grid;
-        grid-template-columns: 1.05fr 0.95fr;
-        gap: 26px;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
         flex: 1;
         min-height: 0;
         margin-bottom: 18px;
@@ -588,21 +593,21 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
         background: #FFFFFF;
         border: 1.5px solid #E6E3D8;
         border-radius: 22px;
-        padding: 18px 20px;
+        padding: 16px 20px 16px;
         display: flex;
         flex-direction: column;
         box-shadow: 0 10px 28px rgba(46, 31, 20, 0.05);
       }
       .pane-title {
-        font-size: 20px;
+        font-size: 19.5px;
         font-weight: 800;
         color: #0A4A28;
         margin-bottom: 6px;
       }
       .pane-desc {
-        font-size: 15px;
+        font-size: 14.5px;
         color: #5E534A;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
         line-height: 1.45;
       }
       .pane-img {
@@ -610,6 +615,7 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
         border-radius: 12px;
         overflow: hidden;
         border: 1.5px solid #E6E3D8;
+        background: #FAF9F5;
       }
       .pane-img img {
         width: 100%;
@@ -622,14 +628,14 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
         flex-wrap: nowrap;
         justify-content: space-between;
         gap: 6px;
-        margin-top: 12px;
+        margin-top: 10px;
       }
       .sc-pill {
         background: #F3F1EA;
         border: 1px solid #E2DED0;
         border-radius: 10px;
-        padding: 5px 9px;
-        font-size: 13px;
+        padding: 5px 8px;
+        font-size: 12.8px;
         font-weight: 700;
         color: #2E1F14;
         white-space: nowrap;
@@ -640,45 +646,45 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
       <div class="top-bar">
         <div class="brand-left">
           <img src="{logo}" alt="SOIL" />
-          <span class="brand-meta">核心賣點 04 / 06・專為教室講台打造</span>
+          <span class="brand-meta">亮點 04 / 06・貼底零遮擋 × 大畫面統計</span>
         </div>
-        <span class="top-pill soft">全程零遮擋 × 課堂工具箱</span>
+        <span class="top-pill soft">專為教室講台打磨</span>
       </div>
 
-      <h1 class="title">把大螢幕完整留給教材，該出現時一鍵展開</h1>
-      <p class="subtitle">派題後預設不彈出結果窗擋住題目，右下角單行收合膠囊安靜顯示作答人數；內建計時、抽籤、畫筆全部可拖曳。</p>
+      <h1 class="title">工具列貼齊最底不擋註腳，該揭曉時一鍵展開大畫面！</h1>
+      <p class="subtitle">v0.4.4 懸浮列下移貼底並精簡高度，收合截圖後全程維持縮合；內建螢幕畫筆、倒數計時與不重複隨機抽籤。</p>
 
       <div class="split-grid">
         <div class="pane">
-          <div class="pane-title">① 單列極簡收合工具列（截圖後持續保持縮合）</div>
-          <div class="pane-desc">右下角小小一條膠囊整合「截圖出題｜已答 24/28・顯示結果｜QR 人數」，完全不打斷學生閱讀投影片。</div>
-          <div class="pane-img"><img src="{shots['s08']}" alt="單列收合工具列" /></div>
+          <div class="pane-title">① 貼底單列收合膠囊（絕不蓋住簡報參考文獻）</div>
+          <div class="pane-desc">派題後預設不彈結果窗，右下角即時顯示「已答 24/28・顯示結果」，不打斷學生看題目。</div>
+          <div class="pane-img"><img src="{shots['s08']}" alt="v0.4.4 貼底單列收合工具列" /></div>
         </div>
 
         <div class="pane">
-          <div class="pane-title">② 課堂三寶：倒數計時 × 不重複抽籤 × 螢幕畫筆</div>
-          <div class="pane-desc">任何簡報或網頁中直接按快捷鍵喚出，計時附提示音、抽籤支援已連線學生與預設名單。</div>
-          <div class="pane-img"><img src="{shots['s11']}" alt="倒數計時與隨機抽籤" /></div>
+          <div class="pane-title">② 高對比即時長條圖＋正解講評＋課堂快捷工具</div>
+          <div class="pane-desc">一鍵展開滿版長條圖與正解解析，支援「同題再做一次」前後輪對照討論。</div>
+          <div class="pane-img"><img src="{shots['s09']}" alt="單選題即時長條圖" /></div>
           <div class="shortcut-pills">
-            <span class="sc-pill"><span class="kbd">Alt+A</span> 截圖出題</span>
+            <span class="sc-pill"><span class="kbd">Alt+A</span> 截圖</span>
             <span class="sc-pill"><span class="kbd">Alt+D</span> 畫筆</span>
             <span class="sc-pill"><span class="kbd">Alt+T</span> 計時</span>
             <span class="sc-pill"><span class="kbd">Alt+R</span> 抽籤</span>
-            <span class="sc-pill"><span class="kbd">Alt+Q</span> QR 掃碼</span>
+            <span class="sc-pill"><span class="kbd">Alt+Q</span> QR碼</span>
           </div>
         </div>
       </div>
 
       <div class="footer-strip">
-        <div><span class="hl">✦ 二次開課 0 秒秒開：</span>下課保留已預熱公網通道並自動換發新代碼，下一節課免等待</div>
-        <div><span class="hl">✦ 全卡片自由拖曳：</span>配合各款簡報版面不擋重點</div>
+        <div><span class="hl">✦ 雙通道不斷線（v0.4.4）：</span>遇 Cloudflare 429 限流立即冷卻並秒切 Pinggy 443 備援</div>
+        <div><span class="hl">✦ 下課留熱通道：</span>下節課 0 秒秒開 QR Code</div>
       </div>
     </div>
     """
     cards.append(("promo-04-zero-obstruction.png", wrap_card(c4, c4_css)))
 
     # ------------------------------------------------------------------
-    # CARD 05: Student Mobile Zero-Friction Experience
+    # CARD 05: Student Mobile Zero-Friction Experience (with v0.4.4 Word Cloud!)
     # ------------------------------------------------------------------
     c5_css = """
       .phones-row {
@@ -695,7 +701,7 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
         align-items: center;
       }
       .phone-wrap {
-        width: 222px;
+        width: 220px;
         background: #231C16;
         border-radius: 30px;
         padding: 9px;
@@ -730,52 +736,52 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
       <div class="top-bar">
         <div class="brand-left">
           <img src="{logo}" alt="SOIL" />
-          <span class="brand-meta">核心賣點 05 / 06・學生端極簡體驗</span>
+          <span class="brand-meta">亮點 05 / 06・學生手機端實機體驗</span>
         </div>
-        <span class="top-pill soft">4G / 5G 直連・免裝 App</span>
+        <span class="top-pill soft">4G / 5G 直連・免裝 App 免註冊</span>
       </div>
 
-      <h1 class="title">學生手機掃碼秒答，不用下載 App、不用註冊帳號</h1>
-      <p class="subtitle">內建免費 4G/5G 公開通道＋區域網路雙備援，所有題目自動附帶老師簡報截圖且可放大檢視，下課自動顯示結束畫面。</p>
+      <h1 class="title">學生手機掃碼即答，全題型滑順直覺、免載 App！</h1>
+      <p class="subtitle">內建免費 4G/5G 雙公網通道＋區網備援，題目自動附老師截圖可點擊放大，下課自動切換「下課囉！本堂課已結束」。</p>
 
       <div class="phones-row">
         <div class="phone-col">
           <div class="phone-wrap"><img src="{shots['s12']}" alt="掃碼進場" /></div>
           <span class="p-badge">① 掃碼自動帶代碼</span>
-          <p class="p-cap">填完姓名點「進入課堂」<br/>3 秒完成全班進場</p>
+          <p class="p-cap">輸入姓名點「進入課堂」<br/>3 秒完成全班進場</p>
         </div>
         <div class="phone-col">
           <div class="phone-wrap"><img src="{shots['s13']}" alt="單選作答" /></div>
-          <span class="p-badge">② 看截圖直接選答</span>
-          <p class="p-cap">手機附簡報縮圖可點放大<br/>停止作答前可隨時改答案</p>
+          <span class="p-badge">② 單多選附截圖放大</span>
+          <p class="p-cap">點縮圖放大看清細節<br/>截止前皆可隨時修改</p>
+        </div>
+        <div class="phone-col">
+          <div class="phone-wrap"><img src="{shots['s17']}" alt="文字雲 3 詞上限" /></div>
+          <span class="p-badge">③ 文字雲限 3 詞防重</span>
+          <p class="p-cap">即時顯示已送清單與額度<br/>重整頁面也不會歸零</p>
         </div>
         <div class="phone-col">
           <div class="phone-wrap"><img src="{shots['s14']}" alt="圖上點選" /></div>
-          <span class="p-badge">③ 觸控點圖與手繪</span>
-          <p class="p-cap">直接在截圖標點或塗鴉<br/>全班即時疊回大螢幕</p>
-        </div>
-        <div class="phone-col">
-          <div class="phone-wrap"><img src="{shots['s15']}" alt="下課結束" /></div>
-          <span class="p-badge">④ 下課自動優雅結束</span>
-          <p class="p-cap">老師結束課堂或關程式<br/>全班手機同步顯示下課囉</p>
+          <span class="p-badge">④ 觸控點圖與手繪</span>
+          <p class="p-cap">手機直接標點或塗鴉<br/>全班即時疊回大螢幕</p>
         </div>
       </div>
 
       <div class="footer-strip">
-        <div><span class="hl">✦ 跨電信無痛連線：</span>不必連同一組教室 Wi-Fi，權威 DNS 無污染預熱掃碼不卡關</div>
-        <div><span class="hl">✦ 零個資留存：</span>免登入、免雲端資料庫</div>
+        <div><span class="hl">✦ 跨電信無痛掃碼：</span>免連教室 Wi-Fi，Cloudflare 權威 DNS 無污染預熱＋Pinggy 443 秒切備援</div>
+        <div><span class="hl">✦ 優雅下課通知：</span>關程式自動通知本堂結束</div>
       </div>
     </div>
     """
     cards.append(("promo-05-student-mobile.png", wrap_card(c5, c5_css)))
 
     # ------------------------------------------------------------------
-    # CARD 06: PowerPoint SVG Badge Add-in + Final CTA
+    # CARD 06: PowerPoint SVG Badge Add-in + Free Educational License CTA
     # ------------------------------------------------------------------
     c6_css = """
       .ppt-grid {
         display: grid;
-        grid-template-columns: 1.25fr 0.75fr;
+        grid-template-columns: 1.24fr 0.76fr;
         gap: 32px;
         flex: 1;
         min-height: 0;
@@ -798,41 +804,41 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
       .right-col {
         display: flex;
         flex-direction: column;
-        gap: 16px;
+        gap: 14px;
       }
       .perk {
         background: #FFFFFF;
         border: 1.5px solid #E6E3D8;
         border-radius: 18px;
-        padding: 18px 22px;
+        padding: 16px 20px;
       }
       .perk strong {
         display: block;
-        font-size: 19px;
+        font-size: 18.5px;
         color: #0E6135;
-        margin-bottom: 6px;
+        margin-bottom: 5px;
       }
       .perk p {
-        font-size: 15.5px;
+        font-size: 15px;
         color: #5E534A;
-        line-height: 1.5;
+        line-height: 1.48;
       }
       .cta-box {
         background: linear-gradient(135deg, #0E6135 0%, #0A4A28 100%);
         color: #FFFFFF;
         border-radius: 18px;
-        padding: 20px 24px;
+        padding: 18px 22px;
       }
       .cta-box strong {
         display: block;
-        font-size: 20px;
+        font-size: 19px;
         margin-bottom: 6px;
         color: #B7EE7A;
       }
       .cta-box p {
-        font-size: 15px;
+        font-size: 14.8px;
         line-height: 1.55;
-        color: rgba(255, 255, 255, 0.94);
+        color: rgba(255, 255, 255, 0.95);
       }
     """
     c6 = f"""
@@ -840,13 +846,13 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
       <div class="top-bar">
         <div class="brand-left">
           <img src="{logo}" alt="SOIL" />
-          <span class="brand-meta">獨家加值 06 / 06・PowerPoint 標章增益集</span>
+          <span class="brand-meta">亮點 06 / 06・PowerPoint 標章外掛 × 免費授權</span>
         </div>
         <span class="top-pill">備課 × 上課一條龍</span>
       </div>
 
-      <h1 class="title">附贈 PowerPoint 標章外掛：點一下插入柔和淺灰 SVG</h1>
-      <p class="subtitle">專為 Windows PowerPoint 打造的離線單檔增益集，備課時一鍵貼上純向量題型標章，不搶簡報主角、上課 AI 秒判題型！</p>
+      <h1 class="title">附贈 PowerPoint 標章增益集：點一下插柔和淺灰 SVG，口頭也能秒發！</h1>
+      <p class="subtitle">Windows PowerPoint 離線單檔外掛，一鍵貼入純向量標章不搶主角；搭配 v0.4.4，簡報不印問句也能口頭提問直發！</p>
 
       <div class="ppt-grid">
         <div class="ppt-shot">
@@ -855,23 +861,23 @@ def build_cards_html(logo: str, shots: dict, svgs: list[str]) -> list[tuple[str,
 
         <div class="right-col">
           <div class="perk">
-            <strong>① 柔和淺灰設計・完全不搶簡報焦點</strong>
-            <p>低彩度暖灰底配深炭灰字與細框，白底簡報極簡耐看、深底簡報同樣清晰，一套通吃所有簡報模板。</p>
+            <strong>① 柔和淺灰純向量 SVG・跨電腦零跑版</strong>
+            <p>低調暖灰底配深炭灰字，淺深簡報皆百搭；文字已轉外框、右鍵「轉換為圖案」可自由改色。</p>
           </div>
           <div class="perk">
-            <strong>② 純向量 SVG・跨電腦零跑版可改色</strong>
-            <p>文字已轉為微軟正黑體向量外框，放大投影不失真；右鍵「轉換為圖案」還能隨心改色與調整尺寸。</p>
+            <strong>② 貼標章即觸發口頭提問一鍵直發</strong>
+            <p>投影片只要貼上題型標章，上課口頭出題按 Alt+A 截圖，系統立刻送給全班作答，絕不亂編題。</p>
           </div>
           <div class="cta-box">
-            <strong>馬上把 SOIL Class 帶進下一堂課！</strong>
-            <p>✔ 主程式：點兩下免安裝版 <b>.exe</b> 立即開講<br/>✔ 簡報外掛：執行一鍵 <b>.bat</b> 即現 SOIL Class 分頁</p>
+            <strong>教學、演講與開箱分享完全免費開放！</strong>
+            <p>✔ 主程式：單檔免安裝 <b>SOIL-Class-Portable-0.4.4.exe</b><br/>✔ 簡報外掛：一鍵 <b>.bat</b> 即現 PowerPoint 最右側分頁<br/>✔ 作者：李俊儀｜附完整真實截圖離線使用說明書</p>
           </div>
         </div>
       </div>
 
       <div class="footer-strip">
-        <div><span class="hl">SOIL Class v0.4.3</span>｜零備課・截圖即出題跨軟體課堂即時互動工具</div>
-        <div><span class="hl">✦ 完整真實截圖說明書：</span>附單檔離線 HTML 手冊，老師點開即上手</div>
+        <div><span class="hl">SOIL Class v0.4.4</span>｜各級學校教學、個人講師演講研習與開箱推廣免費使用</div>
+        <div><span class="hl">✦ 商業導入或合作授權：</span>請透過 GitHub 聯繫作者李俊儀</div>
       </div>
     </div>
     """
@@ -889,7 +895,7 @@ def build_gallery_html(card_files: list[str]) -> str:
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8" />
-<title>SOIL Class 產品推廣圖卡總覽（6 張）</title>
+<title>SOIL Class v0.4.4 產品推薦圖卡總覽（6 張）</title>
 <style>
   body {{ margin: 0; padding: 36px 24px 64px; background: #FAF9F5; color: #2E1F14; font-family: "Microsoft JhengHei", sans-serif; }}
   .wrap {{ max-width: 1120px; margin: 0 auto; }}
@@ -902,8 +908,8 @@ def build_gallery_html(card_files: list[str]) -> str:
 </head>
 <body>
 <div class="wrap">
-  <h1>SOIL Class 特色推廣圖卡（共 6 張高解析度 PNG）</h1>
-  <p class="lead">可直接貼入簡報、Facebook / LINE 教師社群、工作坊海報或推銷介紹頁。</p>
+  <h1>SOIL Class v0.4.4 特色推薦圖卡（共 6 張高解析度 PNG）</h1>
+  <p class="lead">全數採用 v0.4.4 真實軟體截圖，可直接貼入簡報、Facebook / LINE 教師社群、部落格或工作坊海報。</p>
   {items}
 </div>
 </body>
@@ -913,10 +919,12 @@ def build_gallery_html(card_files: list[str]) -> str:
 
 def main() -> None:
     logo_uri = file_to_data_uri(LOGO_PATH, "image/jpeg")
-    shots = {
-        f"s{i:02d}": png_to_webp_uri(next(SHOTS_DIR.glob(f"{i:02d}-*.png")), max_w=1600)
-        for i in range(1, 16)
-    }
+    shots = {}
+    for i in range(1, 18):
+        matches = list(SHOTS_DIR.glob(f"{i:02d}-*.png"))
+        if matches:
+            shots[f"s{i:02d}"] = png_to_uri(matches[0], max_w=1600)
+
     svgs = [
         file_to_data_uri(p, "image/svg+xml")
         for p in sorted(SVG_DIR.glob("0*.svg"))
