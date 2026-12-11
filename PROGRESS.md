@@ -1,7 +1,7 @@
 # PROGRESS
 
-- **更新日期**：2026-12-10
-- **目前狀態**：**SOIL Class v0.4.4 已通過實機測試並推送至 GitHub（含 Release `v0.4.4` 免安裝便攜檔）：支援貼標章口頭提問一鍵直發、文字雲每人 3 詞上限防重複、底部功能列貼底、Cloudflare 429 冷卻秒切 Pinggy 443 備援通道**
+- **更新日期**：2026-12-11
+- **目前狀態**：**SOIL Class v0.4.4 已完成發布與實機驗證，同步完成 `LICENSE` 授權灰區釐清與 6 張 v0.4.4 真實軟體截圖推薦圖卡並推送至 GitHub（最新提交 `85b714a`）**
 
 ## 已完成
 
@@ -90,6 +90,10 @@
   - **老師端不重複人數統計修正**：更新 [src/components/overlay/FloatingDock.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/components/overlay/FloatingDock.tsx)、[src/components/overlay/ResultsPanel.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/components/overlay/ResultsPanel.tsx) 與 [electron/server.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/server.ts)，底部工具列與上輪對照皆改算不重複作答人數，結果視窗文字雲同步顯示「`已回答 N / M 人・共 K 詞`」。
   - **底部功能列貼齊螢幕下邊界**：調整 [src/components/overlay/FloatingDock.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/components/overlay/FloatingDock.tsx) 展開列改為 `bottom-0`＋精簡高度（`py-1`）、收合列改為 `bottom-0.5 right-2`，並將 [src/hooks/useDraggable.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/src/hooks/useDraggable.ts) 拖曳邊界留白降為 `0px`、於 [electron/main.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/main.ts) 建窗後強制 `setBounds(target.bounds)`，避免遮擋投影片底部參考文獻。
   - **公開通道防 429 雪球＋Pinggy 443 備援升級**：重構 [electron/tunnel.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/tunnel.ts) 遇 Cloudflare 429 立即進入 90 秒冷卻期停止狂打 API，並將已失效的 `localhost.run` 替換為走標準 443 埠、免註冊且實測 3–4 秒開通的 **Pinggy (`a.pinggy.io:443`)** 備援通道（附 `/api/health` 200 驗證與斷線自動切回主通道／重連）；同步更新 [src/pages/DashboardPage.tsx](file:///c:/Codex_Projects/20261206%20SOILPoint/src/pages/DashboardPage.tsx) 顯示實際連線狀態並將右上角標籤精簡為「**截圖即出題**」（移除「零備課版」字樣並同步校對 `README.md` 與 `docs/USER-GUIDE.md`）。
+- **授權條款細化與 v0.4.4 真實截圖推薦圖卡升級（2026-12-11）**：
+  - 下載最新版便攜檔 `SOIL-Class-Portable-0.4.4.exe` 至本機工作目錄。
+  - 更新 `LICENSE`（中英文同步）與 `README.md` 釐清授權灰色地帶：明確允許各級學校課堂、個別教師／獨立講師受邀演講研習（含領取一般鐘點費）與開箱教學影片（含平台一般廣告分潤）；明文限制商業販售、去署名換殼貼牌、商業軟硬體整合、補習班／培訓機構／企業常態商業導入與外包收費交付（提交 `e9370e1`）。
+  - 重新編譯 v0.4.4 前端並擷取最新真實軟體截圖（更新貼底工具列、新增 `16-overlay-results-wordcloud.png` 與 `17-student-wordcloud.png`），將 6 張 2400×1350 高解析度推廣圖卡（`docs/promo-cards/promo-01-hero.png` ～ `promo-06-ppt-addin.png`）與單檔離線手冊 `docs/SOIL-Class-使用說明書.html` 全面升級至 v0.4.4 並推送至 GitHub（提交 `85b714a`）。
 
 ## 檢查與驗證紀錄
 
