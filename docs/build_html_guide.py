@@ -498,11 +498,11 @@ def build() -> None:
         <div class="hero-logo">
           <img src="{logo_uri}" alt="SOIL Brand Logo" />
         </div>
-        <span class="badge-pill">SOIL Class v0.4.3・真實軟體截圖教學</span>
+        <span class="badge-pill">SOIL Class v0.4.4・真實軟體截圖教學</span>
       </div>
       <h1>SOIL Class 完整使用說明書</h1>
       <p class="lead">
-        「零備課・截圖即出題」跨軟體課堂即時互動工具＋Windows PowerPoint 純向量 SVG 標章增益集，從備課、上課出題到學生手機作答一篇掌握。
+        「截圖即出題」跨軟體課堂即時互動工具＋Windows PowerPoint 純向量 SVG 標章增益集，從備課、上課出題到學生手機作答一篇掌握。
       </p>
       <div class="pillar-grid">
         <div class="pillar">

@@ -1,7 +1,7 @@
 # PROGRESS
 
 - **更新日期**：2026-12-11
-- **目前狀態**：**SOIL Class v0.4.4 已完成發布與實機驗證，同步完成 `LICENSE` 授權灰區釐清與 6 張 v0.4.4 真實軟體截圖推薦圖卡並推送至 GitHub（最新提交 `85b714a`）**
+- **目前狀態**：**SOIL Class 官方品牌 Logo（方案 F3 雙色太極嫩芽純向量套件）定案並同步更新專案程式圖示（`assets/icon.png`／`assets/icon.ico`），同步清理 GitHub 儲存庫簡介、首頁圖卡與離線說明書中殘留的「零備課」字樣並推送至 GitHub**
 
 ## 已完成
 
@@ -94,6 +94,11 @@
   - 下載最新版便攜檔 `SOIL-Class-Portable-0.4.4.exe` 至本機工作目錄。
   - 更新 `LICENSE`（中英文同步）與 `README.md` 釐清授權灰色地帶：明確允許各級學校課堂、個別教師／獨立講師受邀演講研習（含領取一般鐘點費）與開箱教學影片（含平台一般廣告分潤）；明文限制商業販售、去署名換殼貼牌、商業軟硬體整合、補習班／培訓機構／企業常態商業導入與外包收費交付（提交 `e9370e1`）。
   - 重新編譯 v0.4.4 前端並擷取最新真實軟體截圖（更新貼底工具列、新增 `16-overlay-results-wordcloud.png` 與 `17-student-wordcloud.png`），將 6 張 2400×1350 高解析度推廣圖卡（`docs/promo-cards/promo-01-hero.png` ～ `promo-06-ppt-addin.png`）與單檔離線手冊 `docs/SOIL-Class-使用說明書.html` 全面升級至 v0.4.4 並推送至 GitHub（提交 `85b714a`）。
+
+- **SOIL Class 官方品牌 Logo 定案與 GitHub 說明清理（2026-12-11）**：
+  - 定案 **方案 F3**（深森林綠 `#0E6135` × 嫩芽綠 `#7CB33B` 雙色太極互抱、中央留白自然劃出 `S` 並長出嫩芽），以純向量貝茲曲線打造完整品牌套件置於 `assets/logo/`（純圖示版、暖象牙白圓角方塊 App 圖示版、直式／橫式 `SOIL Class` 字標版之純向量 `.svg`、透明去背高解析 `.png`、7 尺寸 Windows `.ico` 與總覽預覽圖 `preview-brand-kit.png`；文字均已轉為向量外框、雙眼與葉脈採真鏤空透明去背）。
+  - 同步更新專案程式圖示 `assets/icon.png`（`256×256`）與 `assets/icon.ico`（`16/24/32/48/64/128/256 px`），並於 `README.md` 展示新 Logo 與品牌套件。
+  - 更新 GitHub 儲存庫 About 簡介（移除「零備課」），並同步更新 `assets/cards/card-1-quickstart.png`、`docs/build_html_guide.py` 與重建 `docs/SOIL-Class-使用說明書.html`，全站對外說明統一為「**截圖即出題**」。
 
 ## 檢查與驗證紀錄
 

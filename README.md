@@ -1,5 +1,9 @@
 # SOIL Class
 
+<p align="center">
+  <img src="assets/logo/soil-class-logo-horizontal.png" alt="SOIL Class Logo" width="420" />
+</p>
+
 > **作者**：李俊儀 ｜ **授權**：教學與非商業使用免費開放，商業使用請聯繫作者洽談（詳見 [LICENSE](LICENSE)）  
 > **下載與說明**：[GitHub Releases 下載免安裝版](https://github.com/chunyifish/SOIL-Class/releases) ｜ [完整真實截圖使用說明書](docs/USER-GUIDE.md)
 
@@ -25,6 +29,11 @@
 >
 > **Windows PowerPoint 一鍵插入增益集**：執行 `ppt-addin/安裝 PowerPoint 增益集.bat` 後重開 PowerPoint，功能區最右側即會出現 **SOIL Class** 分頁，點選任一題型即可在投影片中央插入純向量 SVG 標章（可任意縮放，或右鍵「轉換為圖案」自由改色）。
 
+### 5. SOIL Class 官方品牌 Logo（純向量 SVG・去背 PNG・Windows `.ico`）
+![SOIL Class 品牌識別套件總覽](assets/logo/preview-brand-kit.png)
+
+> 完整品牌檔案位於 `assets/logo/`（含純圖示版、直式／橫式字標版、暖象牙白圓角方塊 App 圖示版之純向量 `.svg`、透明去背高解析 `.png` 與 7 尺寸 `.ico`），文字均已轉為向量外框、雙眼與葉脈皆採真鏤空透明去背，可直接貼入簡報或用於教學推廣。
+
 ### 核心設計與功能（v0.4.4）
 
 - **極簡啟動（免事前建題組）**：開啟後只需確認課堂名稱、投影螢幕與 Gemini API Key，點「開始上課」即啟動透明懸浮工具列。
@@ -49,7 +58,7 @@
 | `TODO.md` | 依優先順序排列的已完成與待辦事項清單 |
 | `PROGRESS.md` | 目前進度、重要決策、阻礙與下一步建議 |
 | `materials/` | 來源資料與競品調研（ClassPoint 初探等） |
-| `assets/` | SOIL 品牌 Logo、Windows 應用程式圖示、三張教學／架構圖卡（`assets/cards/`）與七大題型簡報去背標章（PNG 於 `assets/badges/`、純向量 SVG 於 `assets/badges/svg/`） |
+| `assets/` | SOIL Class 官方品牌識別套件（`assets/logo/`，含純向量 SVG／透明 PNG／多尺寸 `.ico`）、Windows 應用程式圖示（`icon.png`／`icon.ico`）、三張教學／架構圖卡（`assets/cards/`）與七大題型簡報去背標章（PNG 於 `assets/badges/`、純向量 SVG 於 `assets/badges/svg/`） |
 | `ppt-addin/` | Windows PowerPoint 增益集（`SOIL-Class-Badges.ppam`）、功能區圖示／Ribbon XML／VBA 原始碼、建置腳本與一鍵安裝／移除 `.bat` |
 | `outputs/` | 本機打包輸出物（Windows 免安裝便攜版 `.exe`，已於 `.gitignore` 排除並改由 GitHub Releases 提供下載） |
 | `electron/` | Electron 主進程、透明懸浮視窗、螢幕截圖、Express/Socket.IO 伺服器、本機設定、雙公網通道與 Gemini AI 辨識出題服務 |
