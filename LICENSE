@@ -10,18 +10,21 @@ All rights reserved.
 
 本專案「SOIL Class」（包含原始碼、執行檔、文件、圖卡、簡報標章與 PowerPoint 增益集）由作者「李俊儀」開發並保有著作權。
 
-1. 允許之用途（教學與非商業使用 — 免費開放）
+1. 允許之用途（教學、個人講師與非商業使用 — 免費開放）
    在遵守下列條件的前提下，授權您免費下載、使用、複製、修改與分享本專案：
-   - 僅限用於「教學、學術研究、非營利教育推廣、教師研習或個人學習」等非商業用途。
-   - 散布或分享本專案（含修改版本）時，必須保留原作者署名「李俊儀」及本授權條款全文。
+   - 學校課堂教學（含各級公私立學校）、學術研究、非營利教育推廣、教師研習或個人學習；
+   - 個別教師或獨立講師於受邀演講、研習、工作坊或培訓課程中親自操作使用（即使領取一般講師鐘點費或演講費亦予允許）；
+   - 製作教學評測、開箱介紹、操作示範影片或部落格文章（即使發布平台附帶一般廣告分潤亦予允許）；
+   - 散布、引用或分享本專案（含修改版本與介紹內容）時，必須保留原作者署名「李俊儀」、專案來源及本授權條款全文。
 
-2. 商業使用限制（需事先洽談授權）
-   未經作者李俊儀事先書面同意，不得將本專案之全部或部分用於任何商業用途，包括但不限於：
-   - 作為收費軟體、商業產品或 SaaS 服務進行販售、出租或再授權；
-   - 整合、內嵌於商業軟體、硬體產品或營利性平台中；
-   - 用於以營利為目的之商業培訓機構、商業課程系統或企業商業服務交付。
+2. 商業使用限制（需事先洽談書面授權）
+   未經作者李俊儀事先書面同意，不得將本專案之全部或部分用於下列商業用途，包括但不限於：
+   - 作為收費軟體、商業產品或 SaaS 服務進行販售、出租或再授權，或移除原作者署名進行換殼、貼牌轉售；
+   - 整合、內嵌於商業軟體、硬體產品（如互動電子白板、商業教材套件）或營利性平台中；
+   - 由營利性機構（如補習班、商業培訓機構、營利企業）作為機構常態導入工具、收費商業課程系統或對外商業服務交付使用；
+   - 作為外包或商業客製開發專案之交付物向客戶收費。
 
-   如有任何商業合作、企業導入或商業授權需求，請聯繫作者「李俊儀」洽談：
+   如有任何商業合作、機構導入或商業授權需求，請聯繫作者「李俊儀」洽談：
    https://github.com/chunyifish/SOIL-Class
 
 3. 免責聲明
@@ -33,20 +36,34 @@ All rights reserved.
 
 Copyright (c) 2026 李俊儀 (SOIL Class). All rights reserved.
 
-1. Permitted Use (Educational & Non-Commercial):
+1. Permitted Use (Educational, Individual Speakers & Non-Commercial):
    Permission is hereby granted, free of charge, to use, copy, modify,
-   and distribute this project solely for teaching, educational,
-   academic, personal, or non-commercial purposes, provided that the
-   original copyright notice, author attribution ("李俊儀"), and this
-   license notice are retained in all copies or substantial portions.
+   and distribute this project under the following terms:
+   - Classroom teaching (K-12 through higher education), academic research,
+     non-profit educational outreach, teacher workshops, or personal study;
+   - Personal hands-on use by individual teachers or independent speakers
+     during invited talks, workshops, or training sessions (including when
+     receiving standard speaking honoraria or teaching fees);
+   - Educational reviews, tutorials, blog posts, or demonstration videos
+     (including on platforms with standard ad monetization);
+   - Original copyright notice, author attribution ("李俊儀"), project
+     source, and this license notice must be retained in all copies or
+     substantial portions.
 
 2. Commercial Use (Requires Prior Written Permission):
-   Any commercial use — including but not limited to selling,
-   sublicensing, offering as a paid service, or integrating into
-   commercial products or for-profit services — is strictly prohibited
-   without prior written authorization from the author, 李俊儀.
-   For commercial licensing inquiries, please contact the author via:
-   https://github.com/chunyifish/SOIL-Class
+   Without prior written authorization from the author, 李俊儀, you may
+   not use all or any part of this project for commercial purposes,
+   including but not limited to:
+   - Selling, renting, sublicensing, offering as a paid SaaS service, or
+     rebranding/white-labeling by removing author attribution;
+   - Integrating or embedding into commercial software, hardware products,
+     commercial courseware bundles, or for-profit platforms;
+   - Institutional adoption by for-profit organizations (e.g., cram
+     schools, commercial training companies, or enterprises) as a standard
+     commercial course system or paid service delivery tool;
+   - Delivering modified versions as paid client/agency contract work.
+   For commercial licensing or institutional inquiries, please contact the
+   author via: https://github.com/chunyifish/SOIL-Class
 
 3. Disclaimer:
    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
