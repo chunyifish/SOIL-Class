@@ -1,7 +1,7 @@
 # PROGRESS
 
 - **更新日期**：2026-12-12
-- **目前狀態**：**完成翻新 `assets/cards/card-3-architecture.png`（新版 F3 品牌 Logo＋`Pinggy 443` 備援架構）並重新打包套用新版 `assets/icon.ico` 的 `outputs/SOIL-Class-Portable-0.4.4.exe`**
+- **目前狀態**：**發布 `v0.4.5`：修復 Windows 11 簡報放映時透明懸浮視窗上方淡藍灰色幽靈標題列（升級 `electron@36.9.5` 並強化無框透明設定）、翻新系統架構圖卡，完成打包 `outputs/SOIL-Class-Portable-0.4.5.exe` 並同步推送至 GitHub 與 Release `v0.4.5`**
 
 ## 已完成
 
@@ -103,7 +103,11 @@
   - **更新專案程式圖示與 GitHub 對外說明**：同步更新 `assets/icon.png`（`256×256`）與 `assets/icon.ico`（`16/24/32/48/64/128/256 px`），更新 `README.md` 展示新 Logo 與品牌套件，透過 `gh repo edit` 移除 GitHub 儲存庫 About 簡介中的「零備課」，並同步更新 `assets/cards/card-1-quickstart.png`、`docs/build_html_guide.py` 與重建 `docs/SOIL-Class-使用說明書.html`，已推送至 GitHub `main`（提交 `6c7aa49`）。
 - **翻新系統技術架構圖卡與重包新版圖示便攜 `.exe`（2026-12-12）**：
   - 重新繪製並輸出 `assets/cards/card-3-architecture.png`（`1800×1128`）：左上角換上新版 F3 橫式純向量品牌 Logo（`assets/logo/soil-class-logo-horizontal.svg`），將「免租伺服器・雙重公開連線層」的舊版 `localhost.run` 正式更新為 **`Pinggy 443`（內建 `ssh2` 備援・443 埠免註冊）**，並同步反映 `v0.4.4` 現行功能細節（啟動預熱、權威 DNS、429 冷卻切換、`/api/media` 媒體長快取、貼標章口頭直發、文字雲限 3 詞、貼底工具列）。
-  - 執行 `npm.cmd run typecheck`、`npm.cmd run build` 與 `electron-builder --win portable` 重新打包 `outputs/SOIL-Class-Portable-0.4.4.exe`（`100,880,369 bytes`），將新版 `assets/icon.ico` 與 `assets/icon.png` 封裝生效。
+  - 執行 `npm.cmd run typecheck`、`npm.cmd run build` 與 `electron-builder --win portable` 重新打包 `outputs/SOIL-Class-Portable-0.4.4.exe`（`100,880,369 bytes`），將新版 `assets/icon.ico` 與 `assets/icon.png` 封裝生效，並提交推送至 `origin/main`（`09462db`）及覆蓋更新 GitHub Release `v0.4.4` 附加檔。
+- **v0.4.5 修復 Windows 11 透明懸浮視窗頂部淡藍灰色幽靈標題列（2026-12-12）**：
+  - 查核實機截圖與 Win32 視窗樣式後確認根因：原安裝之 `electron@35.7.5` 包含上游回歸問題（[electron#46882](https://github.com/electron/electron/issues/46882)，由 PR `#46657` 引入、於 PR `#47386` 修正但未回移至 `35-x-y`），使透明無框視窗在失焦（點選 PowerPoint 換頁）時被 Windows 繪出原生 `InactiveCaption` 漸層橫條（`#BFCDDB` → `#D7E4F2`）；同時原 `overlayWin` 未關閉 `WS_MINIMIZEBOX`／`WS_MAXIMIZEBOX` 與 `thickFrame`。
+  - 於 [electron/main.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/main.ts) 的 `createOverlayWindow` 補齊 `thickFrame: false`、`roundedCorners: false`、`backgroundColor: '#00000000'`、`minimizable: false`、`maximizable: false`，將 Electron 升級至 `36.9.5`，版號升至 `v0.4.5` 並同步更新 `assets/cards/card-3-architecture.png`（`Electron 36 + Node.js`）與 `README.md`。
+  - 通過 Win32 樣式實測（`style: 0x14000000`，無 `WS_CAPTION`/`WS_THICKFRAME`/`WS_MINIMIZEBOX`/`WS_MAXIMIZEBOX`）、使用者實機 PowerPoint 全螢幕放映測試、`npm.cmd run typecheck`、`npm.cmd run build` 與 `electron-builder --win portable` 打包 `outputs/SOIL-Class-Portable-0.4.5.exe`，並推送至 GitHub 與發布 Release `v0.4.5`。
 
 ## 檢查與驗證紀錄
 
@@ -117,10 +121,9 @@
   - **使用者實機測試通過（2026-12-10）**：實際執行 `SOIL-Class-Portable-0.4.4.exe` 回饋測試非常 OK（含 PowerPoint 增益集安裝、貼標章直發、文字雲限次、底部功能列貼底與 Pinggy 備援公開通道）。
   - **Windows PowerPoint 增益集實機端對端驗證通過**：透過實際安裝後的 `SOIL-Class-Badges.ppam` 在 Microsoft PowerPoint（Office 16）依序執行 7 大題型插入測試，確認 7 張純向量 SVG 皆精準置中（`CenterErr=(0,0)`）、比例正確（2 字題型 `104.9×45.9 pt`、文字雲 `127.9×45.9 pt` 且鎖定長寬比），並已匯出投影片截圖目視確認外框清晰無變形。
   - **本輪簡報換標與品牌套件視覺驗證通過（2026-12-11）**：兩份另存簡報均經 PowerPoint COM 實際開啟驗證無損並匯出全部受影響投影片（含投影片縮放頁）目視確認無裁切重疊且無 ClassPoint `ACTIVITYMODEL` 殘留；`assets/logo/preview-brand-kit.png`、`assets/icon.png` 與 `assets/cards/card-1-quickstart.png` 皆已逐張目視檢查確認清晰無殘影；`gh repo view` 已確認 GitHub 簡介更新生效。
-  - **本輪架構圖卡與便攜 `.exe` 圖示驗證通過（2026-12-12）**：目視檢查新版 `assets/cards/card-3-architecture.png` 確認排版清晰、無孤字斷行且內容與 `v0.4.4` 現行架構（Pinggy 443）一致；通過 `npm.cmd run typecheck`、`npm.cmd run build` 與 `electron-builder --win portable` 打包；實際從 `outputs/SOIL-Class-Portable-0.4.4.exe` 提取內嵌圖示並目視確認已套用新版 F3 雙色太極嫩芽圖示。
+  - **本輪 v0.4.5 驗證通過（2026-12-12）**：目視檢查新版 `assets/cards/card-3-architecture.png` 確認排版清晰且與現行架構（Electron 36 + Pinggy 443）一致；通過 `npm.cmd run typecheck`、`npm.cmd run build` 與 `electron-builder --win portable` 打包 `outputs/SOIL-Class-Portable-0.4.5.exe`；實際驗證 `electron@36.9.5` 下懸浮視窗 Win32 樣式（`0x14000000`）已清除標題列與最小化／最大化框旗標，並經使用者實機確認頂部淡藍灰橫條修復完成。
 - **仍需持續觀察／人工確認**：
   - 實際課堂長時間授課下，Pinggy 備援通道單次 60 分鐘連線到期後的自動重連／切回 Cloudflare 主通道銜接體驗。
-  - GitHub Release `v0.4.4` 上的線上 `.exe` 附件若需同步新圖示，可選擇重新上傳覆蓋或待下版發佈。
   - 使用者將自行於《教學簡報新思維_20260310_SOILClass.pptx》第 137 頁替換 ClassPoint Logo。
 
 ## 重要決策
@@ -134,7 +137,7 @@
 - **速度與準度雙軌分工**：原題自動判讀預設採 `gemini-3.5-flash-lite`（`thinking_level: minimal`）＋送 AI 專用 `960px` 縮圖與 `resolution: medium` 求極速；看圖新出題與簡答歸納維持主模型（`thinking_level: low`）；學生端仍保留清晰原截圖。
 - **介面與臺灣用語標準**：全面統一為臺灣繁體中文常用詞，7 大題型文字精簡統一為 **`是非／單選／多選／點圖／手繪／文字雲／簡答`**；QR 卡片預設右上角、計時器左下角、審題小卡右下角、功能列貼齊螢幕下邊界。
 - **連線架構定案（維持免設定雙通道）**：確定不升級固定網址雲端版（Cloudflare Workers / Named Tunnel），維持免設定本機伺服器＋Cloudflare Quick Tunnel／Pinggy 443 雙通道備援＋區域網路架構。
-- **技術棧**：Electron 35 + React 19 + Vite 6 + TypeScript 5.7 + Tailwind CSS v4 + Express + Socket.IO + `@google/genai` v3.7 Interactions API（`v1beta` / `store: false`）+ 本機 JSON 設定 + Cloudflare Quick Tunnel（內建 `cloudflared`＋權威 DNS 探測＋90 秒 429 冷卻＋`ssh2` Pinggy 443 備援＋區域網路備援）。
+- **技術棧**：Electron 36 + React 19 + Vite 6 + TypeScript 5.7 + Tailwind CSS v4 + Express + Socket.IO + `@google/genai` v3.7 Interactions API（`v1beta` / `store: false`）+ 本機 JSON 設定 + Cloudflare Quick Tunnel（內建 `cloudflared`＋權威 DNS 探測＋90 秒 429 冷卻＋`ssh2` Pinggy 443 備援＋區域網路備援）。
 - **GitHub 交付策略**：原始碼、使用說明書、PowerPoint 增益集與教學圖卡公開託管於 `chunyifish/SOIL-Class`（Public，教學／非商業免費使用，商業用途須洽作者李俊儀授權），大型 `.exe` 便攜檔排除於 Git 歷史外並改由 GitHub Releases 提供下載。
 
 ## 未完成工作、已知問題與待確認事項
@@ -144,12 +147,12 @@
   2. 課後作答紀錄匯出（CSV / Excel）、積分／星星排行榜、手機講師遙控頁等選做功能。
 - **已知問題**：無未解決的阻斷性錯誤；`outputs/` 目錄內仍留有舊版 `0.1.0`～`0.4.3` 的本機 `.exe` 檔（已排除於 Git 外），可依硬碟空間決定是否手動清理。
 - **待確認**：
-  1. 本輪修改（`assets/cards/card-3-architecture.png`、`TODO.md`、`PROGRESS.md`）是否要提交推送至 GitHub，以及是否要同步覆蓋更新 GitHub Release `v0.4.4` 的便攜 `.exe`？
-  2. 是否要順手將軟體畫面內的 `BrandLogo.tsx` 也替換為新版 F3 Logo，或直接啟動 `v0.5.0` 第一項選做功能（課後匯出 CSV/Excel 或積分排行榜）？
+  1. 是否要順手將軟體畫面內的 `BrandLogo.tsx` 與 `public/` 圖示也替換為新版 F3 Logo？
+  2. 下一版本（`v0.5.0`）要優先實作哪項選做功能（課後匯出 CSV/Excel 或積分排行榜）？
 
 ## 下次開工建議
 
-- **第一步具體動作**：提交並推送本輪架構圖卡與文件更新（並決定是否更新 Release `v0.4.4` 附加檔），接著決定是否統一 `BrandLogo.tsx` 或啟動 `v0.5.0` 第一項選做功能並界定最小欄位／規則。
+- **第一步具體動作**：決定是否統一軟體介面內 `BrandLogo.tsx` 為新版 F3 Logo，或直接啟動 `v0.5.0` 第一項選做功能（課後匯出 CSV/Excel 或積分排行榜）並界定最小欄位／規則。
 - **驗收方式**：
   1. `git status` 乾淨且 GitHub `main` 與本機同步；
   2. 若啟動 `v0.5.0`，先確認功能規格並完成型別檢查與建置驗證。

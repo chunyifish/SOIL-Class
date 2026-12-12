@@ -1,6 +1,6 @@
 {
   "name": "soil-class",
-  "version": "0.4.4",
+  "version": "0.4.5",
   "description": "SOIL Class — 跨簡報軟體的即時互動教學懸浮工具",
   "author": "李俊儀",
   "license": "SEE LICENSE IN LICENSE",
@@ -73,7 +73,7 @@
     "@types/react-dom": "^19.0.4",
     "@types/ssh2": "^1.15.6",
     "@vitejs/plugin-react": "^4.3.4",
-    "electron": "^35.0.2",
+    "electron": "^36.9.5",
     "electron-builder": "^26.18.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
