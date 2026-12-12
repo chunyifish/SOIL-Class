@@ -46,6 +46,7 @@ export async function cloudDrawingRequest<T>(
     try {
       response = await fetch(`${projectUrl}/functions/v1/soil-drawing/${action}`, {
         method: 'POST',
+        redirect: 'error',
         headers,
         body: multipart ? payload : JSON.stringify(payload),
         signal: signal ?? AbortSignal.timeout(12000),

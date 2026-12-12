@@ -20,6 +20,7 @@ export type OverlayCommand =
   | 'toggle-qr';
 
 export interface SoilAPI {
+  drawingKey: (action: 'load' | 'save' | 'clear', value?: string) => Promise<string>;
   getDisplays: () => Promise<DisplayInfo[]>;
   getSession: () => Promise<SessionSnapshot>;
   startSession: (params: {
@@ -67,6 +68,7 @@ export interface SoilAPI {
 
 const api: SoilAPI = {
   getDisplays: () => ipcRenderer.invoke('displays:get'),
+  drawingKey: (action, value) => ipcRenderer.invoke('drawing:key', action, value),
   getSession: () => ipcRenderer.invoke('session:get'),
   startSession: (params) => ipcRenderer.invoke('session:start', params),
   stopSession: () => ipcRenderer.invoke('session:stop'),

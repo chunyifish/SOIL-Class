@@ -21,6 +21,7 @@ import {
 } from '../src/shared/types';
 import { ClassroomServer } from './server';
 import { SettingsStore } from './settings';
+import { registerDrawingKey } from './drawingKey';
 import {
   analyzeSlideForAutoQuestion,
   generateQuestionFromSlideImage,
@@ -471,6 +472,7 @@ app.setName('SOIL Class');
 app.whenReady().then(() => {
   const dataDir = path.join(app.getPath('userData'), 'data');
   settingsStore = new SettingsStore(dataDir);
+  registerDrawingKey(() => dashboardWin, getIndexHtmlPath(), dataDir);
   classroomServer = new ClassroomServer(getDistDir(), broadcastSnapshotToWindows);
 
   setupIpcHandlers();

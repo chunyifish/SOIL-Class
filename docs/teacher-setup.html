@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SOIL Class｜教師設定助手</title>
+<style>
+*{box-sizing:border-box}body{max-width:800px;margin:40px auto;padding:0 18px;background:#f5f7f4;color:#20332c;font:17px/1.7 system-ui}
+header{padding:8px 4px}h1,h2{line-height:1.4;margin:8px 0;color:#104932}h1{font-size:30px}h2{font-size:21px}
+section{border:1px solid #dae5dc;background:white;padding:20px 24px;margin:14px 0;border-radius:16px}
+b,a{color:#005b40}button{font:inherit;background:#005b40;color:white;padding:8px 17px;border:0;border-radius:10px;cursor:pointer;margin:5px 6px 5px 0}
+button:disabled{opacity:.45;cursor:default}input,textarea,code{font:15px/1.6 monospace;background:#eef4f0;padding:5px;overflow-wrap:anywhere}
+input,textarea{width:100%;border:1px solid #aac1b2;border-radius:6px}textarea{height:134px}p{margin:8px 0}
+summary{cursor:pointer;color:#005b40}small{color:#476355}output{display:block;color:#005b40;font-weight:bold}
+</style>
+<header><b>SOIL Class　/　大班手繪</b><h1>建立自己的雲端教室</h1>
+每位老師只需設定一次。這個檔案在電腦本機產生授權碼，不會自動連線。請用 Edge 或 Chrome 開啟，完成前不要重新整理。</header>
+<section><h2>1　建立專用專案</h2>
+前往 <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer">Supabase 控制台</a>，登入自己的帳號，選自己的組織，按 New project。選可用的免費方案，確認費用後再建立。資料庫密碼請另行保管。
+<p>請使用全新空白專案，保留 Data API。從 Connect 或專案設定複製 Project URL，格式如 <code>https://你的專案代碼.supabase.co</code>。</p></section>
+<section><h2>2　產生個人教師授權碼</h2>
+<p>請先存入自己的密碼管理器。這組碼只在目前分頁保留，關閉就無法從此助手取回。請勿傳給學生或放進公開檔案。</p>
+<button id="generate">產生授權碼</button>
+<div hidden id="result"><input readonly id="key" type="password" aria-label="教師授權碼" autocomplete="off">
+<button data-copy="key">複製授權碼</button><button id="reveal">顯示授權碼</button></div>
+<output></output></section>
+<section><h2>3　初始化資料庫</h2>
+<p>確認已備份授權碼，並選到步驟 1 的新專案。在 SQL Editor 開啟 New query，貼上以下完整 SQL，按 Run。只執行一次。SQL 只含授權碼的雜湊值。</p>
+<button data-copy="sql" disabled>複製初始化 SQL</button><output></output>
+<details><summary>查看 SQL</summary><textarea id="sql" readonly aria-label="SQL"></textarea></details>
+<p>成功後可在 Storage 看到私有的 <code>soil-drawing-pilot</code>。若有錯誤，先確認選的是空白專案，不要刪除既有資料。</p></section>
+<section><h2>4　部署收件服務</h2>
+<p>進入 Edge Functions → Deploy a new function → Via Editor。函式名稱必須是 <code>soil-drawing</code>。將 index.ts 原有範例全部換成下方程式，按 Deploy function。</p>
+<button data-copy="edge" disabled>複製收件程式</button><output></output>
+<details><summary>查看 index.ts</summary><textarea id="edge" readonly aria-label="index.ts"></textarea></details>
+<p>只在這個函式的設定關閉 <b>Verify JWT</b>（或 Verify JWT with legacy secret），並儲存。此函式自行驗證教師授權碼與學生課堂憑證。不要關閉資料表的 RLS 或公開儲存區。</p>
+<small>程式由伺服器讀取內建環境變數。請勿把 Supabase secret key、service_role 或資料庫密碼貼進 SOIL Class。</small></section>
+<section><h2>5　用手機試交一份作品</h2>
+<p>開啟大班版 beta.4，選「大班手繪測試」。先貼上自己的 Project URL，再貼上步驟 2 的授權碼。學生頁保留預設。填課堂名稱和手繪題目，框選截圖並派題。共用電腦請取消勾選記住。</p>
+<p>手機用行動網路掃描 QR Code，輸入測試暱稱，確認出現底圖，畫一筆並送出。看到「作品已送達」後，在電腦按「顯示作品」確認底圖與筆跡，再停止作答。到自己的 Supabase 確認收件表有一筆紀錄。</p>
+<p>換電腦沿用同一組網址及授權碼即可，無須重建專案。共用學生頁提供前端，課堂資料存於老師自己的專案。請自行管理費用、保存期限和存取權限。</p>
+<details><summary>遇到問題</summary>
+<p>出現 401 時檢查該函式的 JWT 設定與授權碼。404 時確認網址和函式名稱。503 時檢查 SQL 是否成功、Data API 是否啟用、Edge Functions 的 Logs 及專案狀態。不要用重跑初始化 SQL 的方式換碼。</p></details>
+</section>
+<script>
+const schema=/*SQL*/null, handler=/*EDGE*/null;
+const el=id=>document.getElementById(id);
+if(!schema||!handler)throw Error("請使用建置完成的設定助手");
+el('edge').value=handler;
+document.querySelector('[data-copy=edge]').disabled=false;
+const hex=bytes=>Array.from(bytes,c=>c.toString(16).padStart(2,'0')).join('');
+el('generate').onclick=async()=>{
+  const key=hex(crypto.getRandomValues(new Uint8Array(32)));
+  const digest=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))));
+  el('key').value=key;
+  el('sql').value="begin;\n"+schema+"\ninsert into public.soil_drawing_teacher_keys (key_hash) values ('"+digest+"');\ncommit;";
+  el('result').hidden=false;
+  el('generate').hidden=true;
+  document.querySelector('[data-copy=sql]').disabled=false;
+};
+el('reveal').onclick=()=>{
+  const hidden=el('key').type==='password';
+  el('key').type=hidden?'text':'password';
+  el('reveal').textContent=hidden?'隱藏授權碼':'顯示授權碼';
+};
+for(const b of document.querySelectorAll('[data-copy]'))b.onclick=async()=>{
+  const box=el(b.dataset.copy), status=b.closest('section').querySelector('output');
+  try{await navigator.clipboard.writeText(box.value);status.textContent='已複製，請貼到對應欄位。'}
+  catch{const panel=box.closest('details');if(panel)panel.open=true;
+    if(box.type==='password')el('reveal').click();
+    box.focus();box.select();status.textContent='已選取內容，請按 Ctrl+C 複製。'}
+};
+</script>
+</html>

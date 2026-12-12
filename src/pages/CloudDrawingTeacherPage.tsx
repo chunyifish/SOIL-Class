@@ -11,6 +11,8 @@ import { ActiveQuestionState, DisplayInfo } from '../shared/types';
 const input = 'w-full rounded-xl border border-outline-variant bg-surface px-3 py-2 text-on-surface';
 const primary = 'rounded-full bg-primary px-5 py-2 font-semibold text-white disabled:opacity-45';
 const secondary = 'rounded-full bg-surface-container px-5 py-2 font-semibold text-on-surface disabled:opacity-45';
+const defaultProject = 'https://hinfmupesrivsjecbtln.supabase.co';
+const defaultStudentPage = 'https://soil-class-drawing-pilot.chunyifish.chatgpt.site';
 
 async function prepareSlide(source: string) {
   const original = await (await fetch(source)).blob();
@@ -30,8 +32,16 @@ async function prepareSlide(source: string) {
 
 export function CloudDrawingTeacherPage() {
   const [project, setProject] = useState('');
-  const [studentPage, setStudentPage] = useState('');
-  const [teacher, setTeacher] = useState('');
+  const [savedProject, setSavedProject] = useState('');
+  const [studentPage, setStudentPage] = useState(defaultStudentPage);
+  const [savedKey, setSavedKey] = useState('');
+  const [enteredKey, setEnteredKey] = useState('');
+  const [remember, setRemember] = useState(true);
+  const [loadingKey, setLoadingKey] = useState(true);
+  const [keyNotice, setKeyNotice] = useState('');
+  const standardPage = studentPage === defaultStudentPage;
+  const useSaved = standardPage && project === savedProject && Boolean(savedKey);
+  const teacher = useSaved ? savedKey : enteredKey.trim();
   const [title, setTitle] = useState('');
   const [prompt, setPrompt] = useState('');
   const [displays, setDisplays] = useState<DisplayInfo[]>([]);
@@ -46,6 +56,37 @@ export function CloudDrawingTeacherPage() {
   const [qr, setQr] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    window.soilAPI?.drawingKey('load').then(profile => {
+      if (!active || !profile) return;
+      const [url, key] = profile.includes('\n') ? profile.split('\n') : [defaultProject, profile];
+      setProject(url);
+      setSavedProject(url);
+      setSavedKey(key);
+    }).catch(() => {
+      if (active) setKeyNotice('無法讀取本機授權碼，請重新輸入。');
+    }).finally(() => { if (active) setLoadingKey(false); });
+    return () => { active = false; };
+  }, []);
+
+  async function forgetKey() {
+    setPending(true);
+    try {
+      await window.soilAPI!.drawingKey('clear');
+      setSavedKey('');
+      setSavedProject('');
+      setProject('');
+      setEnteredKey('');
+      setKeyNotice('已清除這台電腦上的授權碼。');
+      setError('');
+    } catch {
+      setKeyNotice('清除失敗，請稍後再試。');
+    } finally {
+      setPending(false);
+    }
+  }
 
   useEffect(() => {
     window.soilAPI?.getDisplays().then((list) => {
@@ -110,6 +151,15 @@ export function CloudDrawingTeacherPage() {
       const response = await cloudDrawingRequest<CloudDrawingRoom & { joinToken: string }>(
         api, 'create', form, { teacher },
       );
+      setKeyNotice('');
+      if (standardPage && api.startsWith('https://') && !useSaved && remember) {
+        try {
+          await window.soilAPI!.drawingKey('save', api === defaultProject ? teacher : api + '\n' + teacher);
+          setKeyNotice('授權碼已加密儲存，下次可直接派題。');
+        } catch {
+          setKeyNotice('已派題，但本機無法保存授權碼，下次請重新輸入。');
+        }
+      }
       setClassroom({ id: response.roomId, api, joinUrl: makeCloudDrawingLink(studentPage, api, response.joinToken) });
       setStatus({ ...response, joined: 0, submitted: 0 });
     } catch (err) {
@@ -172,16 +222,31 @@ export function CloudDrawingTeacherPage() {
         </header>
         <h1 className="font-headline text-2xl font-bold text-primary">大班手繪測試</h1>
         {!classroom ? (
-          <form onSubmit={createRoom} className="space-y-3">
-            <label className="block">Supabase Project URL
-              <input required type="url" className={input} value={project} onChange={(e) => setProject(e.target.value)} />
-            </label>
-            <label className="block">學生頁公開網址
-              <input required type="url" className={input} value={studentPage} onChange={(e) => setStudentPage(e.target.value)} />
-            </label>
-            <label className="block">大班教師授權碼
-              <input required type="password" className={input} value={teacher} onChange={(e) => setTeacher(e.target.value)} />
-            </label>
+          <form onSubmit={createRoom}>
+            <fieldset disabled={pending || loadingKey} className="space-y-3">
+            {!useSaved && <label className="block">自己的 Supabase Project URL
+              <input required type="url" placeholder="https://你的專案代碼.supabase.co" className={input} value={project}
+                onChange={e => { setProject(e.target.value); setEnteredKey(''); }} />
+            </label>}
+            {loadingKey ? <p>讀取授權設定中…</p> : useSaved ? (
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-surface p-3">
+                <span>已記住教師授權碼<br /><small>{savedProject}</small></span>
+                <button type="button" onClick={forgetKey} className={secondary}>清除並重新輸入</button>
+              </div>
+            ) : (
+              <>
+                <label className="block">大班教師授權碼
+                  <input required type="password" autoComplete="off" className={input} value={enteredKey}
+                    onChange={(e) => setEnteredKey(e.target.value)} />
+                </label>
+                {standardPage && !project.startsWith('http:') ? (
+                  <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
+                    記住專案與授權碼（共用電腦請取消勾選）
+                  </label>
+                ) : <p className="text-sm">自訂連線請另輸入授權碼，僅供本次使用。</p>}
+              </>
+            )}
             <label className="block">課堂名稱
               <input required maxLength={60} className={input} value={title} onChange={(e) => setTitle(e.target.value)} />
             </label>
@@ -193,11 +258,24 @@ export function CloudDrawingTeacherPage() {
                 {displays.map((display) => <option key={display.id} value={display.id}>{display.label}</option>)}
               </select>
             </label>
+            <details className="text-sm">
+              <summary className="cursor-pointer text-primary">進階設定（{standardPage ? '使用共用學生頁' : '自訂學生頁'}）</summary>
+              <label className="block mt-2">學生頁公開網址
+                <input required type="url" className={input} value={studentPage}
+                  onChange={e => { setStudentPage(e.target.value); setEnteredKey(''); }} />
+              </label>
+              <button type="button" className={secondary} onClick={() => {
+                if (savedProject) setProject(savedProject);
+                setStudentPage(defaultStudentPage);
+                setEnteredKey('');
+              }}>還原預設網址</button>
+            </details>
             {background && <img src={background} alt="已框選的投影片底圖" className="max-h-44 rounded-xl object-contain" />}
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={capture} disabled={pending || displayId === undefined} className={secondary}>框選截圖</button>
               <button disabled={pending || !background} className={primary}>{pending ? '派題中…' : '建立課堂並派題'}</button>
             </div>
+            </fieldset>
           </form>
         ) : (
           <section className="space-y-4">
@@ -214,6 +292,7 @@ export function CloudDrawingTeacherPage() {
             </div>
           </section>
         )}
+        {keyNotice && <p role="status" className="text-sm">{keyNotice}</p>}
         {error && <p role="alert" className="text-[#93000a]">{error}</p>}
       </div>
       <ScreenSnipOverlay
