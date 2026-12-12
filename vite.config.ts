@@ -8,6 +8,9 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    rollupOptions: {
+      input: { app: 'index.html', cloudStudent: 'cloud-student.html' },
+    },
   },
   server: {
     port: 5173,

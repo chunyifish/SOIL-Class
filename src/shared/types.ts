@@ -51,11 +51,16 @@ export interface PinResponse {
   submittedAt: string;
 }
 
+export const DRAWING_CANVAS_WIDTH = 960;
+export const DRAWING_CANVAS_HEIGHT = 540;
+export const DRAWING_MAX_BYTES = 512 * 1024;
+
 export interface DrawingResponse {
   studentId: string;
   studentName: string;
-  /** PNG/JPEG data URL */
+  /** 本機圖片網址。新版作品是透明筆跡，舊版是完整合成圖。 */
   imageDataUrl: string;
+  inkOnly?: boolean;
   submittedAt: string;
 }
 

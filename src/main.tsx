@@ -4,19 +4,27 @@ import './index.css';
 import { DashboardPage } from './pages/DashboardPage';
 import { OverlayPage } from './pages/OverlayPage';
 import { StudentPage } from './pages/StudentPage';
+import { CloudDrawingTeacherPage } from './pages/CloudDrawingTeacherPage';
 
 function AppRouter() {
-  const hash = window.location.hash;
+  const [hash, setHash] = React.useState(window.location.hash);
+  React.useEffect(() => {
+    const updateHash = () => setHash(window.location.hash);
+    window.addEventListener('hashchange', updateHash);
+    return () => window.removeEventListener('hashchange', updateHash);
+  }, []);
 
-  if (hash.startsWith('#/overlay')) {
+  if (window.soilAPI && hash.startsWith('#/overlay')) {
     document.documentElement.classList.add('overlay-mode');
     document.body.classList.add('overlay-mode');
     return <OverlayPage />;
   }
 
-  if (hash.startsWith('#/dashboard')) {
+  if (window.soilAPI && hash.startsWith('#/dashboard')) {
     return <DashboardPage />;
   }
+
+  if (window.soilAPI && hash === '#/drawing-pilot') return <CloudDrawingTeacherPage />;
 
   // 預設路由（學生透過公網／區網網址連入）
   return <StudentPage />;

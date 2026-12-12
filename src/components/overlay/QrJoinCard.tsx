@@ -22,7 +22,7 @@ export const QrJoinCard: React.FC<QrJoinCardProps> = ({
   onHoverChange,
   onDragStateChange,
 }) => {
-  const [qrDataUrl, setQrDataUrl] = useState<string>('');
+  const [qr, setQr] = useState<{ joinUrl: string; dataUrl: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [expandedQr, setExpandedQr] = useState(false);
   const [waitingSec, setWaitingSec] = useState(0);
@@ -48,11 +48,16 @@ export const QrJoinCard: React.FC<QrJoinCardProps> = ({
       ? connection.publicUrl
       : connection.lanUrl;
   const joinUrl = activeBaseUrl ? `${activeBaseUrl}/?code=${connection.roomCode}` : '';
+  const qrDataUrl = qr?.joinUrl === joinUrl ? qr.dataUrl : '';
 
   useEffect(() => {
-    if (!visible || !joinUrl || !window.soilAPI) return;
-    window.soilAPI.generateQrDataUrl(joinUrl).then(setQrDataUrl).catch(() => {});
-  }, [visible, joinUrl]);
+    if (!visible || !joinUrl || isVerifyingPublic || !window.soilAPI) return;
+    let cancelled = false;
+    window.soilAPI.generateQrDataUrl(joinUrl).then((dataUrl) => {
+      if (!cancelled) setQr({ joinUrl, dataUrl });
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [visible, joinUrl, isVerifyingPublic]);
 
   if (!visible) return null;
 

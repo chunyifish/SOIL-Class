@@ -237,17 +237,19 @@ function unregisterHotkeys(): void {
   globalShortcut.unregisterAll();
 }
 
-async function captureTargetDisplay(): Promise<string | null> {
+async function captureTargetDisplay(displayId = activeDisplayId, hideDashboard = false): Promise<string | null> {
   const wasOverlayVisible = overlayWin && !overlayWin.isDestroyed() && overlayWin.isVisible();
+  const wasDashboardVisible = hideDashboard && dashboardWin && !dashboardWin.isDestroyed() && dashboardWin.isVisible();
   try {
     if (wasOverlayVisible) {
       // 改用 hide()/show() 取代 setOpacity(0)，避免 Windows 11 對透明無框視窗繪出左上角系統標題字樣
       overlayWin!.hide();
-      await new Promise((r) => setTimeout(r, 120));
     }
+    if (wasDashboardVisible) dashboardWin!.hide();
+    if (wasOverlayVisible || wasDashboardVisible) await new Promise((r) => setTimeout(r, 120));
 
     const displays = screen.getAllDisplays();
-    const target = displays.find((d) => d.id === activeDisplayId) || screen.getPrimaryDisplay();
+    const target = displays.find((d) => d.id === displayId) || screen.getPrimaryDisplay();
     const scale = Math.min(target.scaleFactor || 1, 1.5);
     const thumbW = Math.min(1920, Math.round(target.bounds.width * scale));
     const thumbH = Math.min(1080, Math.round(target.bounds.height * scale));
@@ -257,8 +259,7 @@ async function captureTargetDisplay(): Promise<string | null> {
       thumbnailSize: { width: thumbW, height: thumbH },
     });
 
-    const targetIdStr = activeDisplayId !== null ? String(activeDisplayId) : '';
-    const matched = sources.find((s) => s.display_id === targetIdStr) || sources[0];
+    const matched = sources.find((s) => s.display_id === String(target.id)) || sources[0];
 
     if (!matched) return null;
     const jpegBuffer = matched.thumbnail.toJPEG(84);
@@ -271,6 +272,7 @@ async function captureTargetDisplay(): Promise<string | null> {
       overlayWin.show();
       overlayWin.setAlwaysOnTop(true, 'screen-saver');
     }
+    if (wasDashboardVisible && dashboardWin && !dashboardWin.isDestroyed()) dashboardWin.show();
   }
 }
 
@@ -329,7 +331,9 @@ function setupIpcHandlers(): void {
     return snapshot;
   });
 
-  ipcMain.handle('screen:capture', async () => captureTargetDisplay());
+  ipcMain.handle('screen:capture', async (_event, displayId?: number) =>
+    captureTargetDisplay(displayId, displayId !== undefined)
+  );
 
   ipcMain.handle(
     'session:launchDirect',

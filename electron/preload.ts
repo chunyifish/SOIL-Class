@@ -28,7 +28,7 @@ export interface SoilAPI {
     displayId: number;
   }) => Promise<SessionSnapshot>;
   stopSession: () => Promise<SessionSnapshot>;
-  captureScreen: () => Promise<string | null>;
+  captureScreen: (displayId?: number) => Promise<string | null>;
   launchDirectQuestion: (
     question: Question,
     screenshotDataUrl?: string
@@ -70,7 +70,7 @@ const api: SoilAPI = {
   getSession: () => ipcRenderer.invoke('session:get'),
   startSession: (params) => ipcRenderer.invoke('session:start', params),
   stopSession: () => ipcRenderer.invoke('session:stop'),
-  captureScreen: () => ipcRenderer.invoke('screen:capture'),
+  captureScreen: (displayId) => ipcRenderer.invoke('screen:capture', displayId),
   launchDirectQuestion: (question, screenshotDataUrl) =>
     ipcRenderer.invoke('session:launchDirect', { question, screenshotDataUrl }),
   rerunActiveQuestion: () => ipcRenderer.invoke('session:rerunQuestion'),

@@ -51,9 +51,18 @@
 - [x] **翻新系統技術架構圖卡並重包帶新版圖示之 v0.4.4 便攜 `.exe`（2026-12-12）**：重新產出 `assets/cards/card-3-architecture.png`（換上新版 F3 橫式品牌 Logo、將備援通道更新為 `Pinggy 443` 並對齊 `v0.4.4` 現行架構），通過 `npm.cmd run typecheck` 與 `npm.cmd run build` 後重新打包 `outputs/SOIL-Class-Portable-0.4.4.exe` 並實測提取 `.exe` 內嵌圖示確認已套用新版 `assets/icon.ico`，已推送至 GitHub 並覆蓋更新 Release `v0.4.4`
 - [x] **v0.4.5 修復 Windows 11 透明懸浮視窗頂部淡藍灰色幽靈標題列（2026-12-12）**：升級 `electron@36.9.5`（收錄上游 PR `#47386` 解決 [electron#46882](https://github.com/electron/electron/issues/46882) 透明無框視窗失焦重繪標題列問題）並於 `electron/main.ts` 補齊 `thickFrame: false`、`roundedCorners: false`、`minimizable: false`、`maximizable: false`、`backgroundColor: '#00000000'`，同步更新 `card-3-architecture.png` 與 `README.md`，打包 `outputs/SOIL-Class-Portable-0.4.5.exe` 並發布 GitHub Release `v0.4.5`
 
+- [x] **v0.4.6 手繪與入班修正**：補上 HTTP 入班備援與重試，手繪只回傳筆跡並保留共用底圖，老師端分批載入作品。本機 20／50 人模擬通過。
+
 ## 必要後續（高優先）
 
-- 目前無阻斷性必要事項（已確定**不升級固定網址雲端版**，維持現有免設定雙通道架構）
+- [x] 大班手繪試行版完成獨立 Supabase 收件、教師派題與畫廊，產出 v0.5.0-beta.1 便攜版，保留 v0.4.6 小班版。
+- [x] 以虛擬暱稱及測試圖完成 Supabase 150 人公網入班與交卷。
+- [x] 部署可供學生掃碼使用的公開固定入口。
+- [x] v0.5.0-beta.2 合併入班和收件查詢，加入分散簽發上傳網址、同分頁草稿復原及逾時重試。測試 200 人集中交卷、250 與 300 人分波交卷。
+- [x] 獨立完成 200 人 30 分鐘長測，200 份作品核對正確，所有測試教室已關閉。
+- [ ] 200 人集中交卷的 95% 確認時間仍超過 3 秒。正式活動前需驗證現場電信網路與不同筆跡大小的影響。
+- [ ] 以實際手機測掃碼、底圖載入與交卷，再決定大班課堂可承諾的人數及作品保存期限。
+- [ ] 在實際教室網路以 20 人、再以 50 人測集中掃碼與手繪交卷，確認公網主／備援或區網的入班率、收件延遲及作品底圖。
 
 ## 選做擴充（低優先・後續考慮）
 

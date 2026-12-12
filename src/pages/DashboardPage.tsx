@@ -109,9 +109,16 @@ export const DashboardPage: React.FC = () => {
         {/* Brand Header */}
         <header className="flex items-center justify-between gap-4">
           <BrandLogo size="lg" />
-          <span className="rounded-full bg-surface-container text-on-surface-variant px-3 py-1 text-xs font-medium">
-            截圖即出題
-          </span>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <span className="rounded-full bg-surface-container text-on-surface-variant px-3 py-1 text-xs font-medium">
+              截圖即出題
+            </span>
+            {!session?.isRunning && (
+              <a href="#/drawing-pilot" className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+                大班手繪測試
+              </a>
+            )}
+          </div>
         </header>
 
         {/* Core Flow Intro Pill */}

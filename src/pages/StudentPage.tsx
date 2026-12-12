@@ -14,13 +14,21 @@ import { BrandLogo } from '../components/BrandLogo';
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 const TRUE_FALSE_LETTERS = ['O', 'X'];
+const QR_ROOM_CODE = new URLSearchParams(window.location.search).get('code');
+const JOIN_TIMEOUT_MS = 8000;
+const DRAWING_TIMEOUT_MS = 12000;
+
+interface JoinResult {
+  ok: boolean;
+  error?: string;
+  studentId?: string;
+  state?: StudentViewState;
+}
 
 export const StudentPage: React.FC = () => {
   const socketRef = useRef<Socket | null>(null);
-  const [roomCode, setRoomCode] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    return params.get('code') || '';
-  });
+  const [roomCode, setRoomCode] = useState(() => QR_ROOM_CODE || sessionStorage.getItem('soil_room_code') || '');
+  const [joinToken] = useState(() => Array.from(crypto.getRandomValues(new Uint32Array(4)), (value) => value.toString(16).padStart(8, '0')).join(''));
   const [name, setName] = useState(() => localStorage.getItem('soil_student_name') || '');
   const [joined, setJoined] = useState(false);
   const [joining, setJoining] = useState(false);
@@ -48,6 +56,7 @@ export const StudentPage: React.FC = () => {
   useEffect(() => {
     const socket = io(window.location.origin, {
       transports: ['websocket', 'polling'],
+      tryAllTransports: true,
       reconnection: true,
       reconnectionAttempts: 5,
       reconnectionDelay: 1000,
@@ -56,16 +65,7 @@ export const StudentPage: React.FC = () => {
     });
     socketRef.current = socket;
 
-    let disconnectTimer: number | null = null;
-    const clearDisconnectTimer = () => {
-      if (disconnectTimer !== null) {
-        window.clearTimeout(disconnectTimer);
-        disconnectTimer = null;
-      }
-    };
-
     const markClassEnded = () => {
-      clearDisconnectTimer();
       setReconnecting(false);
       setSessionEnded(true);
       setJoined(false);
@@ -73,19 +73,28 @@ export const StudentPage: React.FC = () => {
     };
 
     socket.on('connect', () => {
-      clearDisconnectTimer();
       setSocketConnected(true);
       setReconnecting(false);
       setSessionEnded(false);
+      setErrorMsg('');
       const savedId = localStorage.getItem('soil_student_id');
       const savedName = localStorage.getItem('soil_student_name');
       const savedCode = sessionStorage.getItem('soil_room_code');
       if (savedName && savedCode) {
-        socket.emit(
+        if (QR_ROOM_CODE && QR_ROOM_CODE !== savedCode && !joinedRef.current) {
+          sessionStorage.removeItem('soil_room_code');
+          return;
+        }
+        setJoining(true);
+        socket.timeout(JOIN_TIMEOUT_MS).emit(
           'student:join',
-          { name: savedName, roomCode: savedCode, studentId: savedId || undefined },
-          (res: { ok: boolean; studentId?: string; state?: StudentViewState }) => {
-            if (res?.ok && res.state) {
+          { name: savedName, roomCode: savedCode, studentId: savedId || undefined, joinToken },
+          (err: Error | null, res?: JoinResult) => {
+            setJoining(false);
+            if (err) {
+              setSocketConnected(socket.connected && !joinedRef.current);
+              setErrorMsg('重新加入逾時，請再試一次。');
+            } else if (res?.ok && res.state) {
               if (res.studentId) localStorage.setItem('soil_student_id', res.studentId);
               const qKey = res.state.activeQuestion
                 ? `${res.state.activeQuestion.question.id}#${res.state.activeQuestion.roundNumber}`
@@ -95,8 +104,9 @@ export const StudentPage: React.FC = () => {
               setJoined(true);
               setState(res.state);
             } else {
-              // 課堂代碼已失效（老師已結束或重開新課堂）
-              markClassEnded();
+              sessionStorage.removeItem('soil_room_code');
+              setJoined(false);
+              setErrorMsg(res?.error || '無法重新加入，請確認目前的課堂代碼。');
             }
           }
         );
@@ -111,20 +121,16 @@ export const StudentPage: React.FC = () => {
       }
       if (joinedRef.current) {
         setReconnecting(true);
-        // 若老師直接關閉程式（未及送出事件或網路已斷），等待短暫重連失敗後自動顯示「下課了」
-        clearDisconnectTimer();
-        disconnectTimer = window.setTimeout(() => {
-          if (!socket.connected) {
-            markClassEnded();
-          }
-        }, 8000);
       }
     });
 
+    socket.on('connect_error', () => {
+      setErrorMsg('暫時連不上老師電腦，請確認網路或重掃目前的 QR Code。');
+    });
+
     socket.io.on('reconnect_failed', () => {
-      if (joinedRef.current) {
-        markClassEnded();
-      }
+      setReconnecting(false);
+      setErrorMsg('無法連上老師電腦，請重新連線或重掃目前的 QR Code。');
     });
 
     socket.on('session:state', (nextState: StudentViewState) => {
@@ -165,26 +171,35 @@ export const StudentPage: React.FC = () => {
     });
 
     return () => {
-      clearDisconnectTimer();
       socket.disconnect();
     };
-  }, []);
+  }, [joinToken]);
+
+  const reconnect = () => {
+    setErrorMsg('');
+    setReconnecting(true);
+    socketRef.current?.disconnect().connect();
+  };
 
   const handleJoin = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
-    if (!socketRef.current || !socketConnected) {
+    if (!socketRef.current?.connected || !socketConnected) {
       setErrorMsg('尚未連上課堂伺服器，請稍候再試');
       return;
     }
 
     setJoining(true);
     const savedId = localStorage.getItem('soil_student_id') || undefined;
-    socketRef.current.emit(
+    socketRef.current.timeout(JOIN_TIMEOUT_MS).emit(
       'student:join',
-      { name: name.trim(), roomCode: roomCode.trim(), studentId: savedId },
-      (res: { ok: boolean; error?: string; studentId?: string; state?: StudentViewState }) => {
+      { name: name.trim(), roomCode: roomCode.trim(), studentId: savedId, joinToken },
+      (err: Error | null, res?: JoinResult) => {
         setJoining(false);
+        if (err) {
+          setErrorMsg('加入課堂逾時，請再試一次。');
+          return;
+        }
         if (!res?.ok || !res.state) {
           setErrorMsg(res?.error || '加入失敗，請確認課堂代碼');
           return;
@@ -280,20 +295,25 @@ export const StudentPage: React.FC = () => {
     );
   };
 
-  const submitDrawing = (imageDataUrl: string) => {
-    if (!socketRef.current) return;
-    socketRef.current.emit(
-      'student:submit_drawing',
-      { imageDataUrl },
-      (res: { ok: boolean; error?: string }) => {
-        if (res?.ok) {
-          setState((prev) => (prev ? { ...prev, mySubmitted: true } : prev));
-          showToast('作品已成功傳給老師');
-        } else {
-          showToast(res?.error || '傳送失敗');
-        }
+  const submitDrawing = async (ink: ArrayBuffer): Promise<string | undefined> => {
+    const socket = socketRef.current;
+    const active = state?.activeQuestion;
+    if (!active) return '本題已結束。';
+    if (!socket?.connected || !socketConnected || joining) return '尚未連回課堂，筆跡已保留。';
+    const { question, roundNumber } = active;
+    try {
+      const res: { ok: boolean; error?: string } = await socket.timeout(DRAWING_TIMEOUT_MS).emitWithAck(
+        'student:submit_drawing',
+        { ink, questionId: question.id, roundNumber }
+      );
+      if (!res?.ok) return res?.error || '傳送失敗，筆跡已保留。';
+      if (activeQKeyRef.current === `${question.id}#${roundNumber}`) {
+        setState((prev) => (prev ? { ...prev, mySubmitted: true } : prev));
+        showToast('作品已成功傳給老師');
       }
-    );
+    } catch {
+      return '收件確認逾時，筆跡已保留，可以再送一次。';
+    }
   };
 
   if (sessionEnded) {
@@ -340,7 +360,12 @@ export const StudentPage: React.FC = () => {
           {!socketConnected && (
             <div className="flex items-center justify-center gap-2 rounded-xl bg-tertiary-fixed/70 text-on-tertiary-fixed text-xs py-2 px-3">
               <WifiOff className="w-4 h-4" />
-              正在連線至老師電腦...
+              <span>{errorMsg ? '尚未連上課堂' : '正在連線至老師電腦…'}</span>
+              {errorMsg && (
+                <button type="button" onClick={reconnect} className="ml-auto font-semibold underline">
+                  重新連線
+                </button>
+              )}
             </div>
           )}
 
@@ -433,7 +458,12 @@ export const StudentPage: React.FC = () => {
         {!socketConnected && (
           <div className="flex items-center justify-center gap-2 rounded-xl bg-tertiary-fixed/80 text-on-tertiary-fixed text-xs font-medium py-2.5 px-3.5">
             <WifiOff className="w-4 h-4 shrink-0" />
-            <span>{reconnecting ? '與課堂連線中斷，正在確認是否已下課...' : '已與課堂斷線'}</span>
+            <span>{errorMsg || (reconnecting ? '與課堂連線中斷，正在重新連線…' : '已與課堂斷線')}</span>
+            {errorMsg && (
+              <button type="button" onClick={reconnect} className="ml-auto font-semibold underline">
+                重新連線
+              </button>
+            )}
           </div>
         )}
 
@@ -728,6 +758,7 @@ export const StudentPage: React.FC = () => {
             {/* Slide Drawing */}
             {aq.question.type === 'drawing' && (
               <StudentDrawingPad
+                key={`${aq.question.id}#${aq.roundNumber}#${aq.screenshotDataUrl || ''}`}
                 backgroundDataUrl={aq.screenshotDataUrl}
                 disabled={Boolean(isClosed)}
                 submitted={Boolean(state.mySubmitted)}

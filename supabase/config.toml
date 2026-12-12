@@ -1,0 +1,4 @@
+project_id = "soil-class"
+
+[functions.soil-drawing]
+verify_jwt = false

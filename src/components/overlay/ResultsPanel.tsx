@@ -28,6 +28,9 @@ interface ResultsPanelProps {
   onMinimize: () => void;
   onHoverChange: (hovering: boolean) => void;
   onDragStateChange?: (dragging: boolean) => void;
+  readOnly?: boolean;
+  drawingResponseCount?: number;
+  drawingNavigation?: React.ReactNode;
 }
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
@@ -68,6 +71,32 @@ const PIN_COLORS = [
   '#3f6a00',
 ];
 
+const DRAWINGS_PER_BATCH = 12;
+
+const DrawingArtwork: React.FC<{
+  drawing: DrawingResponse;
+  backgroundUrl?: string;
+  preview?: boolean;
+}> = ({ drawing, backgroundUrl, preview }) => (
+  <div className="relative aspect-video w-full overflow-hidden bg-white">
+    {drawing.inkOnly && backgroundUrl && (
+      <img
+        src={backgroundUrl}
+        alt=""
+        loading={preview ? 'lazy' : 'eager'}
+        className="absolute inset-0 h-full w-full object-contain"
+      />
+    )}
+    <img
+      src={drawing.imageDataUrl}
+      alt={`${drawing.studentName} 的作品`}
+      loading={preview ? 'lazy' : 'eager'}
+      decoding="async"
+      className="absolute inset-0 h-full w-full object-contain"
+    />
+  </div>
+);
+
 export const ResultsPanel: React.FC<ResultsPanelProps> = ({
   visible,
   activeQuestion,
@@ -75,9 +104,13 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
   onMinimize,
   onHoverChange,
   onDragStateChange,
+  readOnly = false,
+  drawingResponseCount,
+  drawingNavigation,
 }) => {
   const [spotlightText, setSpotlightText] = useState<TextResponse | null>(null);
-  const [spotlightDrawing, setSpotlightDrawing] = useState<DrawingResponse | null>(null);
+  const [spotlightDrawingId, setSpotlightDrawingId] = useState<string | null>(null);
+  const [drawingLimit, setDrawingLimit] = useState(DRAWINGS_PER_BATCH);
   const [showScreenshot, setShowScreenshot] = useState(false);
   const [aiSummary, setAiSummary] = useState<AiSummaryResult | null>(null);
   const [summarizing, setSummarizing] = useState(false);
@@ -90,11 +123,17 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
   );
 
   const activeQId = activeQuestion?.question.id;
+  const activeRound = activeQuestion?.roundNumber;
   useEffect(() => {
     setAiSummary(null);
     setSummaryError('');
     setShowScreenshot(false);
   }, [activeQId]);
+
+  useEffect(() => {
+    setSpotlightDrawingId(null);
+    setDrawingLimit(DRAWINGS_PER_BATCH);
+  }, [activeQId, activeRound]);
 
   const handleSummarize = async () => {
     setSummarizing(true);
@@ -136,6 +175,7 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
     pinResponses,
     drawingResponses,
   } = activeQuestion;
+  const spotlightDrawing = drawingResponses.find((drawing) => drawing.studentId === spotlightDrawingId);
 
   const responseCount =
     question.type === 'mcq'
@@ -143,7 +183,7 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
       : question.type === 'pin'
       ? pinResponses.length
       : question.type === 'drawing'
-      ? drawingResponses.length
+      ? drawingResponseCount ?? drawingResponses.length
       : question.type === 'wordcloud'
       ? new Set(textResponses.map((r) => r.studentId)).size
       : textResponses.length;
@@ -231,7 +271,7 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
                 </button>
               )}
 
-              <button
+              {!readOnly && <button
                 type="button"
                 onClick={() => window.soilAPI?.rerunActiveQuestion()}
                 className="inline-flex items-center gap-1 rounded-full bg-surface-lowest hover:bg-surface-container text-on-surface-variant border border-outline-variant/70 px-3 py-1 text-xs font-medium transition"
@@ -239,7 +279,7 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
               >
                 <RotateCcw className="w-3 h-3" />
                 再做一次
-              </button>
+              </button>}
 
               {question.type === 'mcq' && (question.correctIndices?.length || 0) > 0 && (
                 <button
@@ -272,7 +312,7 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
                   </button>
                 )}
 
-              {status === 'collecting' ? (
+              {!readOnly && (status === 'collecting' ? (
                 <button
                   type="button"
                   onClick={() => window.soilAPI?.closeQuestion()}
@@ -289,7 +329,7 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
                   <Play className="w-3 h-3 fill-current" />
                   繼續作答
                 </button>
-              )}
+              ))}
 
               <button
                 type="button"
@@ -316,14 +356,14 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
                 <Minus className="w-4 h-4" />
               </button>
 
-              <button
+              {!readOnly && <button
                 type="button"
                 onClick={() => window.soilAPI?.clearActiveQuestion()}
                 className="p-1.5 rounded-full hover:bg-surface-container text-on-surface-variant hover:text-[#93000a]"
                 title="結束本題"
               >
                 <X className="w-4 h-4" />
-              </button>
+              </button>}
             </div>
           </div>
 
@@ -599,35 +639,41 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
               等待學生送出圖片手繪標註...
             </div>
           ) : (
-            <div
-              className={`grid gap-5 ${
-                drawingResponses.length === 1
-                  ? 'grid-cols-1 max-w-4xl mx-auto'
-                  : drawingResponses.length <= 4
-                  ? 'grid-cols-1 md:grid-cols-2'
-                  : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
-              }`}
-            >
-              {drawingResponses.map((d) => (
+            <div className="space-y-5">
+              <div
+                className={`grid gap-5 ${
+                  drawingResponses.length === 1
+                    ? 'grid-cols-1 max-w-4xl mx-auto'
+                    : drawingResponses.length <= 4
+                    ? 'grid-cols-1 md:grid-cols-2'
+                    : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+                }`}
+              >
+                {drawingResponses.slice(0, drawingLimit).map((d) => (
+                  <button
+                    key={d.studentId}
+                    type="button"
+                    onClick={() => setSpotlightDrawingId(d.studentId)}
+                    className="rounded-2xl overflow-hidden bg-surface border border-outline-variant/60 hover:border-primary transition group text-left shadow-sm"
+                  >
+                    <DrawingArtwork drawing={d} backgroundUrl={activeQuestion.screenshotDataUrl} preview />
+                    <div className="px-4 py-3 flex items-center justify-between text-sm border-t border-outline-variant/40">
+                      <span className="font-semibold text-primary">{d.studentName}</span>
+                      <span className="text-outline group-hover:text-on-surface">點此全螢幕放大</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+              {drawingResponses.length > drawingLimit && (
                 <button
-                  key={d.studentId}
                   type="button"
-                  onClick={() => setSpotlightDrawing(d)}
-                  className="rounded-2xl overflow-hidden bg-surface border border-outline-variant/60 hover:border-primary transition group text-left shadow-sm"
+                  onClick={() => setDrawingLimit((limit) => limit + DRAWINGS_PER_BATCH)}
+                  className="mx-auto block rounded-full bg-surface-container px-5 py-2 text-sm font-semibold"
                 >
-                  <div className="aspect-video bg-surface-lowest overflow-hidden">
-                    <img
-                      src={d.imageDataUrl}
-                      alt={`${d.studentName} 的作品`}
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
-                  <div className="px-4 py-3 flex items-center justify-between text-sm border-t border-outline-variant/40">
-                    <span className="font-semibold text-primary">{d.studentName}</span>
-                    <span className="text-outline group-hover:text-on-surface">點此全螢幕放大</span>
-                  </div>
+                  顯示更多作品（{drawingLimit}／{drawingResponses.length}）
                 </button>
-              ))}
+              )}
+              {drawingNavigation}
             </div>
           )}
         </div>
@@ -670,12 +716,12 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
         <div
           data-overlay-interactive="true"
           className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-on-surface/45 backdrop-blur-xs p-8"
-          onClick={() => setSpotlightDrawing(null)}
+          onClick={() => setSpotlightDrawingId(null)}
           onMouseEnter={() => onHoverChange(true)}
           onMouseLeave={() => onHoverChange(false)}
         >
           <div
-            className="max-w-[94vw] w-full rounded-3xl bg-surface-lowest border border-outline-variant/70 p-6 shadow-2xl"
+            className="max-w-[min(94vw,145vh)] w-full rounded-3xl bg-surface-lowest border border-outline-variant/70 p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-3">
@@ -684,17 +730,15 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
               </span>
               <button
                 type="button"
-                onClick={() => setSpotlightDrawing(null)}
+                onClick={() => setSpotlightDrawingId(null)}
                 className="p-2 rounded-full hover:bg-surface-container text-on-surface-variant"
               >
                 <X className="w-6 h-6" />
               </button>
             </div>
-            <img
-              src={spotlightDrawing.imageDataUrl}
-              alt={`${spotlightDrawing.studentName} 的放大作品`}
-              className="w-full max-h-[82vh] object-contain rounded-xl border border-outline-variant/50 bg-surface"
-            />
+            <div className="rounded-xl overflow-hidden border border-outline-variant/50">
+              <DrawingArtwork drawing={spotlightDrawing} backgroundUrl={activeQuestion.screenshotDataUrl} />
+            </div>
           </div>
         </div>
       )}

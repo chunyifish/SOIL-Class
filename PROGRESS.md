@@ -1,10 +1,18 @@
 # PROGRESS
 
 - **更新日期**：2026-12-12
-- **目前狀態**：**發布 `v0.4.5`：修復 Windows 11 簡報放映時透明懸浮視窗上方淡藍灰色幽靈標題列（升級 `electron@36.9.5` 並強化無框透明設定）、翻新系統架構圖卡，完成打包 `outputs/SOIL-Class-Portable-0.4.5.exe` 並同步推送至 GitHub 與 Release `v0.4.5`**
+- **目前狀態**：大班版更新為 `v0.5.0-beta.2`，保留小班版與 beta.1。200 人集中與 30 分鐘長測均收齊作品，交卷速度未穩定達標，待教室實測。
 
 ## 已完成
 
+- **v0.5.0-beta.2（2026-12-12）**：部署 Supabase 收件服務第 3 版與 Sites 公開學生頁第 2 版。分散入班與簽發上傳網址、減少狀態查詢、合併收件驗證、保留同分頁草稿、壓縮大圖。首次重疊壓測出現整班交卷逾時。修正後獨立完成 200 人集中、250 與 300 人分波、200 人 30 分鐘長測，詳見 [測試紀錄](docs/drawing-beta2.md)。型別、建置、Chrome 模擬流程、公開站資源比對、NSIS 封裝完整性驗證通過。Windows 便攜檔 SHA-256 為 `BD6800E3EED8D743E33D26F19F07F26D6583DD31D2703D34DED59EC0974DE0D9`，未簽章。舊版檔案雜湊不變，兩個大班版共用已更新的線上服務。
+
+- **v0.5.0-beta.1 Supabase 大班手繪試行（2026-12-12）**：建立「SOIL Class Drawing Pilot」獨立免費測試專案，部署私有 Storage、Postgres 資料表和 `soil-drawing` Edge Function。桌面端新增獨立入口，延用螢幕框選與手繪畫廊。手機掃碼後輸入暱稱，以簽名上傳網址直接上傳透明筆跡，雲端確認入帳後回覆。教師主要接收計數，畫廊按頁取得 12 份作品。
+  - **驗證**：型別檢查、建置、Windows 便攜封裝檢查通過。在 Chrome 以本機學生頁連真實 Supabase，驗證匿名入班、底圖、畫布 PNG、收件確認、作品下載與停答。公網測試從同一來源以 30 人為一波，150 人在約 3.4 秒內開始交卷，150 份均入帳，147 份在 3 秒內確認，收件 p95 約 2.28 秒。入班加底圖的 p95 約 6.97 秒。教室手機與電信網路待驗證。
+  - **交付**：`outputs/SOIL-Class-Portable-0.5.0-beta.1.exe`。測試專用教師授權碼另存在本機 `outputs/`，只將其雜湊寫入 Supabase，公開學生頁與便攜檔皆不含該授權碼。保留既有 `v0.4.6` 的可執行檔，SHA-256 與改動前一致。
+  - **學生入口**：[大班手繪學生頁](https://soil-class-drawing-pilot.chunyifish.chatgpt.site) 由 Sites 託管靜態檔案，無需登入網站即可載入。已在公開網址實際以暱稱入班、繪製筆跡並取得「作品已送達」，再由教師 API 確認一份 960×540 作品入帳並停止測試題。教師端設定 [Supabase Project URL](https://hinfmupesrivsjecbtln.supabase.co) 後產出本堂課 QR Code。
+- **v0.4.6 手繪交卷與入班修正（2026-12-12）**：WebSocket 失敗後改用 HTTP polling，加入逾時可重試，換 QR Code 時不沿用不同的舊課堂代碼。手繪將共用底圖與透明筆跡分開，底圖就緒後才可送出，只上傳筆跡 PNG。逾時保留畫布，重送更新同一份作品，舊輪次的交卷會被拒收。老師端每批顯示 12 份，可點開合成大圖。
+  - **本機驗證**：型別檢查與建置通過。以 Chrome 模擬 WebSocket 拒絕、首張底圖載入失敗及首次交卷回覆遺失，確認可加入、重載底圖仍有筆跡、重送不重複計數，並驗證畫廊分批與放大合成。WebSocket 與 HTTP polling 各模擬 20／50 人，皆全數入班及入帳。50 人本機收件確認分別約 14 ms 與 95 ms。尚待教室網路和實體手機驗證。
 - 建立專案根目錄基礎文件與 `materials/classpoint-research.md`。
 - 確立產品名稱為 **SOIL Class**（`SOIL` 品牌），安裝官方 Stitch 外掛並建立 `SOIL Class Organic Minimalist` 設計系統與三大極簡設計稿。
 - 整合官方 `@google/genai`（v3.7.0 Interactions API，`store: false` 保護隱私），並升級 Cloudflare Quick Tunnel（`--protocol http2`、429 自動退避重試與 `localhost.run` 備援；實機截圖確認公網 4G/5G 通道正常運作）。
@@ -107,7 +115,7 @@
 - **v0.4.5 修復 Windows 11 透明懸浮視窗頂部淡藍灰色幽靈標題列（2026-12-12）**：
   - 查核實機截圖與 Win32 視窗樣式後確認根因：原安裝之 `electron@35.7.5` 包含上游回歸問題（[electron#46882](https://github.com/electron/electron/issues/46882)，由 PR `#46657` 引入、於 PR `#47386` 修正但未回移至 `35-x-y`），使透明無框視窗在失焦（點選 PowerPoint 換頁）時被 Windows 繪出原生 `InactiveCaption` 漸層橫條（`#BFCDDB` → `#D7E4F2`）；同時原 `overlayWin` 未關閉 `WS_MINIMIZEBOX`／`WS_MAXIMIZEBOX` 與 `thickFrame`。
   - 於 [electron/main.ts](file:///c:/Codex_Projects/20261206%20SOILPoint/electron/main.ts) 的 `createOverlayWindow` 補齊 `thickFrame: false`、`roundedCorners: false`、`backgroundColor: '#00000000'`、`minimizable: false`、`maximizable: false`，將 Electron 升級至 `36.9.5`，版號升至 `v0.4.5` 並同步更新 `assets/cards/card-3-architecture.png`（`Electron 36 + Node.js`）與 `README.md`。
-  - 通過 Win32 樣式實測（`style: 0x14000000`，無 `WS_CAPTION`/`WS_THICKFRAME`/`WS_MINIMIZEBOX`/`WS_MAXIMIZEBOX`）、使用者實機 PowerPoint 全螢幕放映測試、`npm.cmd run typecheck`、`npm.cmd run build` 與 `electron-builder --win portable` 打包 `outputs/SOIL-Class-Portable-0.4.5.exe`，並推送至 GitHub 與發布 Release `v0.4.5`。
+  - 通過 Win32 樣式實測（`style: 0x14000000`，無 `WS_CAPTION`/`WS_THICKFRAME`/`WS_MINIMIZEBOX`/`WS_MAXIMIZEBOX`）、使用者實機 PowerPoint 全螢幕放映測試、`npm.cmd run typecheck`、`npm.cmd run build` 與 `electron-builder --win portable` 打包 `outputs/SOIL-Class-Portable-0.4.5.exe`（`101,440,877 bytes`），已推送至 `origin/main`（`afdcec8`）並發布 GitHub Release：`https://github.com/chunyifish/SOIL-Class/releases/tag/v0.4.5`（Latest，SHA-256：`3bd64dc34a6e11c27b1c71e4c7eed57a58e9e3db3a83d342e6a64f6f564b5e05`）。
 
 ## 檢查與驗證紀錄
 
@@ -136,7 +144,7 @@
 - **公開通道防限流與雙通道備援**：Cloudflare Quick Tunnel 為主通道（無時間上限）；遭遇 `429` 限流立即進入 90 秒冷卻不再狂打 API，並秒切走標準 443 埠的 **Pinggy** 備援通道（取代已失效的 `localhost.run`）。
 - **速度與準度雙軌分工**：原題自動判讀預設採 `gemini-3.5-flash-lite`（`thinking_level: minimal`）＋送 AI 專用 `960px` 縮圖與 `resolution: medium` 求極速；看圖新出題與簡答歸納維持主模型（`thinking_level: low`）；學生端仍保留清晰原截圖。
 - **介面與臺灣用語標準**：全面統一為臺灣繁體中文常用詞，7 大題型文字精簡統一為 **`是非／單選／多選／點圖／手繪／文字雲／簡答`**；QR 卡片預設右上角、計時器左下角、審題小卡右下角、功能列貼齊螢幕下邊界。
-- **連線架構定案（維持免設定雙通道）**：確定不升級固定網址雲端版（Cloudflare Workers / Named Tunnel），維持免設定本機伺服器＋Cloudflare Quick Tunnel／Pinggy 443 雙通道備援＋區域網路架構。
+- **小班連線與大班試行**：小班沿用免設定本機伺服器＋Cloudflare Quick Tunnel／Pinggy 443 備援＋區域網路架構。大班手繪另以固定學生頁及獨立 Supabase 專案試行，待教室實測後再決定正式開放方式。
 - **技術棧**：Electron 36 + React 19 + Vite 6 + TypeScript 5.7 + Tailwind CSS v4 + Express + Socket.IO + `@google/genai` v3.7 Interactions API（`v1beta` / `store: false`）+ 本機 JSON 設定 + Cloudflare Quick Tunnel（內建 `cloudflared`＋權威 DNS 探測＋90 秒 429 冷卻＋`ssh2` Pinggy 443 備援＋區域網路備援）。
 - **GitHub 交付策略**：原始碼、使用說明書、PowerPoint 增益集與教學圖卡公開託管於 `chunyifish/SOIL-Class`（Public，教學／非商業免費使用，商業用途須洽作者李俊儀授權），大型 `.exe` 便攜檔排除於 Git 歷史外並改由 GitHub Releases 提供下載。
 
@@ -145,14 +153,12 @@
 - **未完成（皆屬低優先選做）**：
   1. 軟體介面內 `src/components/BrandLogo.tsx` 與 `public/soil-logo.jpg` 尚未改為新版 F3 Logo（可視需要統一）。
   2. 課後作答紀錄匯出（CSV / Excel）、積分／星星排行榜、手機講師遙控頁等選做功能。
-- **已知問題**：無未解決的阻斷性錯誤；`outputs/` 目錄內仍留有舊版 `0.1.0`～`0.4.3` 的本機 `.exe` 檔（已排除於 Git 外），可依硬碟空間決定是否手動清理。
+- **已知問題**：無未解決的阻斷性錯誤；`outputs/` 目錄內仍留有舊版 `0.1.0`～`0.4.4` 的本機 `.exe` 檔（已排除於 Git 外），可依硬碟空間決定是否手動清理。
 - **待確認**：
   1. 是否要順手將軟體畫面內的 `BrandLogo.tsx` 與 `public/` 圖示也替換為新版 F3 Logo？
   2. 下一版本（`v0.5.0`）要優先實作哪項選做功能（課後匯出 CSV/Excel 或積分排行榜）？
 
 ## 下次開工建議
 
-- **第一步具體動作**：決定是否統一軟體介面內 `BrandLogo.tsx` 為新版 F3 Logo，或直接啟動 `v0.5.0` 第一項選做功能（課後匯出 CSV/Excel 或積分排行榜）並界定最小欄位／規則。
-- **驗收方式**：
-  1. `git status` 乾淨且 GitHub `main` 與本機同步；
-  2. 若啟動 `v0.5.0`，先確認功能規格並完成型別檢查與建置驗證。
+- 用數支實體手機關閉 Wi-Fi，掃 `v0.5.0-beta.1` 產生的 QR Code，確認底圖可載入、筆跡可送達，且教師端點開作品時可看見完整合成。
+- 測試通過後安排課堂人數逐步放大，量測入班、載圖、收件和展示延遲。正式採用前定案作品保存與清除方式。

@@ -6,6 +6,9 @@ import { Server as SocketIOServer, Socket } from 'socket.io';
 import {
   ActiveQuestionState,
   ConnectionInfo,
+  DRAWING_CANVAS_HEIGHT,
+  DRAWING_CANVAS_WIDTH,
+  DRAWING_MAX_BYTES,
   PreviousRoundSummary,
   Question,
   SessionSnapshot,
@@ -51,6 +54,7 @@ export class ClassroomServer {
   private roster: string[] = [];
   private participants = new Map<string, StudentParticipant>();
   private socketToStudent = new Map<string, string>();
+  private joinTokens = new Map<string, string>();
   private activeQuestion: ActiveQuestionState | null = null;
   private historyCount = 0;
 
@@ -333,6 +337,7 @@ export class ClassroomServer {
     this.roster = roster.map((s) => s.trim()).filter(Boolean);
     this.participants.clear();
     this.socketToStudent.clear();
+    this.joinTokens.clear();
     this.clearPendingTimers();
     this.clearActiveQuestionMedia();
     this.mediaStore.clear();
@@ -440,6 +445,7 @@ export class ClassroomServer {
     this.lastBroadcastedCount = -1;
     this.participants.clear();
     this.socketToStudent.clear();
+    this.joinTokens.clear();
 
     if (canKeepWarm) {
       this.connection.roomCode = generateRoomCode();
@@ -570,7 +576,7 @@ export class ClassroomServer {
     socket.on(
       'student:join',
       (
-        payload: { name?: string; roomCode?: string; studentId?: string },
+        payload: { name?: string; roomCode?: string; studentId?: string; joinToken?: string },
         ack?: (res: { ok: boolean; error?: string; studentId?: string; state?: StudentViewState }) => void
       ) => {
         if (!this.isRunning) {
@@ -589,7 +595,10 @@ export class ClassroomServer {
           return;
         }
 
-        let studentId = payload?.studentId;
+        const joinToken = typeof payload?.joinToken === 'string' && /^[a-f0-9]{32}$/.test(payload.joinToken)
+          ? payload.joinToken
+          : undefined;
+        let studentId = (joinToken && this.joinTokens.get(joinToken)) || payload?.studentId;
         if (studentId && this.participants.has(studentId)) {
           const existing = this.participants.get(studentId)!;
           existing.name = name;
@@ -604,6 +613,7 @@ export class ClassroomServer {
           });
         }
 
+        if (joinToken) this.joinTokens.set(joinToken, studentId);
         this.socketToStudent.set(socket.id, studentId);
         const state = this.buildStudentState(studentId);
         ack?.({ ok: true, studentId, state });
@@ -784,7 +794,7 @@ export class ClassroomServer {
     socket.on(
       'student:submit_drawing',
       (
-        payload: { imageDataUrl?: string },
+        payload: { imageDataUrl?: string; ink?: Buffer; questionId?: string; roundNumber?: number },
         ack?: (res: { ok: boolean; error?: string }) => void
       ) => {
         const studentId = this.socketToStudent.get(socket.id);
@@ -798,22 +808,47 @@ export class ClassroomServer {
           return;
         }
 
-        const dataUrl = payload?.imageDataUrl || '';
-        if (!dataUrl.startsWith('data:image/') || dataUrl.length > 5_000_000) {
-          ack?.({ ok: false, error: '圖片格式不正確或檔案過大' });
+        const inkOnly = payload?.ink !== undefined;
+        let storedFile: string | null = null;
+        if (inkOnly) {
+          if (
+            payload.questionId !== this.activeQuestion.question.id ||
+            payload.roundNumber !== this.activeQuestion.roundNumber
+          ) {
+            ack?.({ ok: false, error: '題目或作答輪次已更換，請確認目前題目。' });
+            return;
+          }
+          if (!this.activeScreenshotMediaFile) {
+            ack?.({ ok: false, error: '本題底圖無法使用，請老師重新派題。' });
+            return;
+          }
+          const ink = payload.ink;
+          if (
+            !Buffer.isBuffer(ink) ||
+            ink.length < 33 ||
+            ink.length > DRAWING_MAX_BYTES ||
+            ink.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' ||
+            ink.toString('ascii', 12, 16) !== 'IHDR' ||
+            ink.readUInt32BE(16) !== DRAWING_CANVAS_WIDTH ||
+            ink.readUInt32BE(20) !== DRAWING_CANVAS_HEIGHT
+          ) {
+            ack?.({ ok: false, error: '筆跡格式不正確或檔案過大。' });
+            return;
+          }
+          storedFile = `draw-${makeId('m')}.png`;
+          this.mediaStore.set(storedFile, { buffer: ink, mime: 'image/png' });
+        } else if (typeof payload?.imageDataUrl === 'string' && payload.imageDataUrl.length <= 5_000_000) {
+          storedFile = this.storeMediaDataUrl(payload.imageDataUrl, 'draw');
+        }
+        if (!storedFile) {
+          ack?.({ ok: false, error: '圖片格式不正確或檔案過大。' });
           return;
         }
-
-        const storedFile = this.storeMediaDataUrl(dataUrl, 'draw');
-        let resolvedImageUrl = dataUrl;
-        if (storedFile) {
-          const prevFile = this.studentDrawingMediaFiles.get(student.id);
-          if (prevFile) {
-            this.mediaStore.delete(prevFile);
-          }
-          this.studentDrawingMediaFiles.set(student.id, storedFile);
-          resolvedImageUrl = this.getLocalMediaUrl(storedFile);
+        const prevFile = this.studentDrawingMediaFiles.get(student.id);
+        if (prevFile) {
+          this.mediaStore.delete(prevFile);
         }
+        this.studentDrawingMediaFiles.set(student.id, storedFile);
 
         const existingIdx = this.activeQuestion.drawingResponses.findIndex(
           (r) => r.studentId === student.id
@@ -821,7 +856,8 @@ export class ClassroomServer {
         const entry = {
           studentId: student.id,
           studentName: student.name,
-          imageDataUrl: resolvedImageUrl,
+          imageDataUrl: this.getLocalMediaUrl(storedFile),
+          inkOnly,
           submittedAt: new Date().toISOString(),
         };
 
