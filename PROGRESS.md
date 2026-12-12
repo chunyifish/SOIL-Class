@@ -1,7 +1,7 @@
 # PROGRESS
 
-- **更新日期**：2026-12-11
-- **目前狀態**：**SOIL Class 官方品牌 Logo（方案 F3 雙色太極嫩芽純向量套件）定案並同步更新專案程式圖示（`assets/icon.png`／`assets/icon.ico`），同步清理 GitHub 儲存庫簡介、首頁圖卡與離線說明書中殘留的「零備課」字樣並推送至 GitHub**
+- **更新日期**：2026-12-12
+- **目前狀態**：**完成翻新 `assets/cards/card-3-architecture.png`（新版 F3 品牌 Logo＋`Pinggy 443` 備援架構）並重新打包套用新版 `assets/icon.ico` 的 `outputs/SOIL-Class-Portable-0.4.4.exe`**
 
 ## 已完成
 
@@ -95,10 +95,15 @@
   - 更新 `LICENSE`（中英文同步）與 `README.md` 釐清授權灰色地帶：明確允許各級學校課堂、個別教師／獨立講師受邀演講研習（含領取一般鐘點費）與開箱教學影片（含平台一般廣告分潤）；明文限制商業販售、去署名換殼貼牌、商業軟硬體整合、補習班／培訓機構／企業常態商業導入與外包收費交付（提交 `e9370e1`）。
   - 重新編譯 v0.4.4 前端並擷取最新真實軟體截圖（更新貼底工具列、新增 `16-overlay-results-wordcloud.png` 與 `17-student-wordcloud.png`），將 6 張 2400×1350 高解析度推廣圖卡（`docs/promo-cards/promo-01-hero.png` ～ `promo-06-ppt-addin.png`）與單檔離線手冊 `docs/SOIL-Class-使用說明書.html` 全面升級至 v0.4.4 並推送至 GitHub（提交 `85b714a`）。
 
-- **SOIL Class 官方品牌 Logo 定案與 GitHub 說明清理（2026-12-11）**：
-  - 定案 **方案 F3**（深森林綠 `#0E6135` × 嫩芽綠 `#7CB33B` 雙色太極互抱、中央留白自然劃出 `S` 並長出嫩芽），以純向量貝茲曲線打造完整品牌套件置於 `assets/logo/`（純圖示版、暖象牙白圓角方塊 App 圖示版、直式／橫式 `SOIL Class` 字標版之純向量 `.svg`、透明去背高解析 `.png`、7 尺寸 Windows `.ico` 與總覽預覽圖 `preview-brand-kit.png`；文字均已轉為向量外框、雙眼與葉脈採真鏤空透明去背）。
-  - 同步更新專案程式圖示 `assets/icon.png`（`256×256`）與 `assets/icon.ico`（`16/24/32/48/64/128/256 px`），並於 `README.md` 展示新 Logo 與品牌套件。
-  - 更新 GitHub 儲存庫 About 簡介（移除「零備課」），並同步更新 `assets/cards/card-1-quickstart.png`、`docs/build_html_guide.py` 與重建 `docs/SOIL-Class-使用說明書.html`，全站對外說明統一為「**截圖即出題**」。
+- **SOIL Class 官方品牌 Logo 定案、授課簡報標章替換與 GitHub 說明清理（2026-12-11）**：
+  - **兩份授課簡報批次換標（原檔未動、同目錄另存 `_SOILClass.pptx`）**：
+    - `C:\Users\User\Desktop\李老師重要文件\07教學訊息設計精簡版\SOIL教學心法系統簡介___20260529_可視化與可識化_初階_SOILClass.pptx`：替換第 10 頁（文字雲）、第 104 頁（簡答）ClassPoint 按鈕為 SOIL Class 純向量 SVG 標章，並同步更新第 31 頁「投影片縮放」中快取的第 10 頁縮圖。
+    - `C:\Users\User\Desktop\李老師重要文件\02AMA教學簡報實作工作坊\教學簡報新思維\教學簡報新思維_20260310_SOILClass.pptx`：替換第 9（文字雲）、15／28／64（手繪）、57（單選）、134（原填空改簡答）、140（簡答）頁共 7 處 ClassPoint 按鈕，並同步更新第 64 頁引用第 28、57 頁之「投影片縮放」預覽縮圖；第 137 頁「如虎添翼」上的 ClassPoint Logo 依使用者指定留待自行替換。
+  - **官方品牌 Logo 定案（方案 F3）**：深森林綠 `#0E6135` × 嫩芽綠 `#7CB33B` 雙色太極互抱、中央留白自然劃出 `S` 並長出嫩芽；以純向量貝茲曲線重製（對原定案稿遮罩 IoU 96.33%），產出完整品牌套件置於 `assets/logo/`（純圖示版、暖象牙白圓角方塊 App 圖示版、直式／橫式 `SOIL Class` 字標版之純向量 `.svg`、透明去背高解析 `.png`、7 尺寸 Windows `.ico` 與總覽預覽圖 `preview-brand-kit.png`；文字均已轉為向量外框、雙眼與葉脈採真鏤空透明去背）。
+  - **更新專案程式圖示與 GitHub 對外說明**：同步更新 `assets/icon.png`（`256×256`）與 `assets/icon.ico`（`16/24/32/48/64/128/256 px`），更新 `README.md` 展示新 Logo 與品牌套件，透過 `gh repo edit` 移除 GitHub 儲存庫 About 簡介中的「零備課」，並同步更新 `assets/cards/card-1-quickstart.png`、`docs/build_html_guide.py` 與重建 `docs/SOIL-Class-使用說明書.html`，已推送至 GitHub `main`（提交 `6c7aa49`）。
+- **翻新系統技術架構圖卡與重包新版圖示便攜 `.exe`（2026-12-12）**：
+  - 重新繪製並輸出 `assets/cards/card-3-architecture.png`（`1800×1128`）：左上角換上新版 F3 橫式純向量品牌 Logo（`assets/logo/soil-class-logo-horizontal.svg`），將「免租伺服器・雙重公開連線層」的舊版 `localhost.run` 正式更新為 **`Pinggy 443`（內建 `ssh2` 備援・443 埠免註冊）**，並同步反映 `v0.4.4` 現行功能細節（啟動預熱、權威 DNS、429 冷卻切換、`/api/media` 媒體長快取、貼標章口頭直發、文字雲限 3 詞、貼底工具列）。
+  - 執行 `npm.cmd run typecheck`、`npm.cmd run build` 與 `electron-builder --win portable` 重新打包 `outputs/SOIL-Class-Portable-0.4.4.exe`（`100,880,369 bytes`），將新版 `assets/icon.ico` 與 `assets/icon.png` 封裝生效。
 
 ## 檢查與驗證紀錄
 
@@ -111,33 +116,40 @@
   - `electron-builder --win portable` 成功產出 `outputs/SOIL-Class-Portable-0.4.4.exe`（100,807,961 bytes）。
   - **使用者實機測試通過（2026-12-10）**：實際執行 `SOIL-Class-Portable-0.4.4.exe` 回饋測試非常 OK（含 PowerPoint 增益集安裝、貼標章直發、文字雲限次、底部功能列貼底與 Pinggy 備援公開通道）。
   - **Windows PowerPoint 增益集實機端對端驗證通過**：透過實際安裝後的 `SOIL-Class-Badges.ppam` 在 Microsoft PowerPoint（Office 16）依序執行 7 大題型插入測試，確認 7 張純向量 SVG 皆精準置中（`CenterErr=(0,0)`）、比例正確（2 字題型 `104.9×45.9 pt`、文字雲 `127.9×45.9 pt` 且鎖定長寬比），並已匯出投影片截圖目視確認外框清晰無變形。
-- **仍需持續觀察**：
+  - **本輪簡報換標與品牌套件視覺驗證通過（2026-12-11）**：兩份另存簡報均經 PowerPoint COM 實際開啟驗證無損並匯出全部受影響投影片（含投影片縮放頁）目視確認無裁切重疊且無 ClassPoint `ACTIVITYMODEL` 殘留；`assets/logo/preview-brand-kit.png`、`assets/icon.png` 與 `assets/cards/card-1-quickstart.png` 皆已逐張目視檢查確認清晰無殘影；`gh repo view` 已確認 GitHub 簡介更新生效。
+  - **本輪架構圖卡與便攜 `.exe` 圖示驗證通過（2026-12-12）**：目視檢查新版 `assets/cards/card-3-architecture.png` 確認排版清晰、無孤字斷行且內容與 `v0.4.4` 現行架構（Pinggy 443）一致；通過 `npm.cmd run typecheck`、`npm.cmd run build` 與 `electron-builder --win portable` 打包；實際從 `outputs/SOIL-Class-Portable-0.4.4.exe` 提取內嵌圖示並目視確認已套用新版 F3 雙色太極嫩芽圖示。
+- **仍需持續觀察／人工確認**：
   - 實際課堂長時間授課下，Pinggy 備援通道單次 60 分鐘連線到期後的自動重連／切回 Cloudflare 主通道銜接體驗。
+  - GitHub Release `v0.4.4` 上的線上 `.exe` 附件若需同步新圖示，可選擇重新上傳覆蓋或待下版發佈。
+  - 使用者將自行於《教學簡報新思維_20260310_SOILClass.pptx》第 137 頁替換 ClassPoint Logo。
 
 ## 重要決策
 
-- **品牌與產品命名**：正式定名為 **SOIL Class**（母品牌為 `SOIL`）；主畫面與文件統一稱為「**截圖即出題**」，移除「零備課版」字樣以貼合教師於備課時設計題目／標章至簡報的實際流程。
+- **品牌與產品命名及 Logo 定案**：正式定名為 **SOIL Class**（母品牌為 `SOIL`）；對外說明與圖卡全面統一為「**截圖即出題**」，不使用「零備課」字樣以貼合教師於備課時設計題目與標章的實際流程；官方 Logo 定案為**方案 F3（雙色太極嫩芽純向量版）**。
+- **簡報批次處理原則**：修改使用者既有的 PowerPoint 簡報時，**一律保留原檔不動，於同資料夾另存 `_SOILClass.pptx` 新檔**。
 - **目標平台**：講師端以 **Windows 免安裝便攜版 `.exe` 為主**；學員端採純 Web（跨手機／平板瀏覽器）。
 - **核心使用流程（「投影片即題庫」智慧分流）**：截圖後優先由 Gemini 自動辨識講者預先安排的單一完整原題與題型；若畫面貼有 SOIL Class 題型標章但無書面問句，則直接以「**請依講者提問作答**」自動送出（不硬編假題）；無標章且資訊不足、純圖表／教材、多題或題型不明時**強制退回底部選題膠囊列交由老師人工判讀**（絕不硬猜、絕不自動送出），並保留已擷取提問原句與推薦題型高亮。
 - **文字雲互動規則**：每人每題最多送出 **3 個不同關鍵字**，重複送出同詞自動擋下並提示（不扣次數），重整網頁同步保留已送紀錄與剩餘額度。
 - **公開通道防限流與雙通道備援**：Cloudflare Quick Tunnel 為主通道（無時間上限）；遭遇 `429` 限流立即進入 90 秒冷卻不再狂打 API，並秒切走標準 443 埠的 **Pinggy** 備援通道（取代已失效的 `localhost.run`）。
 - **速度與準度雙軌分工**：原題自動判讀預設採 `gemini-3.5-flash-lite`（`thinking_level: minimal`）＋送 AI 專用 `960px` 縮圖與 `resolution: medium` 求極速；看圖新出題與簡答歸納維持主模型（`thinking_level: low`）；學生端仍保留清晰原截圖。
 - **介面與臺灣用語標準**：全面統一為臺灣繁體中文常用詞，7 大題型文字精簡統一為 **`是非／單選／多選／點圖／手繪／文字雲／簡答`**；QR 卡片預設右上角、計時器左下角、審題小卡右下角、功能列貼齊螢幕下邊界。
-- **連線演進兩步走決策**：`v0.4.4` 已穩定支援免設定雙通道；下一階段 `v0.5.0` 再視實際授課頻率決定是否升級固定網址版（Cloudflare Workers 免費版或 Named Tunnel，達成永遠 0 秒秒出 QR Code 且無 429 限流）。
+- **連線架構定案（維持免設定雙通道）**：確定不升級固定網址雲端版（Cloudflare Workers / Named Tunnel），維持免設定本機伺服器＋Cloudflare Quick Tunnel／Pinggy 443 雙通道備援＋區域網路架構。
 - **技術棧**：Electron 35 + React 19 + Vite 6 + TypeScript 5.7 + Tailwind CSS v4 + Express + Socket.IO + `@google/genai` v3.7 Interactions API（`v1beta` / `store: false`）+ 本機 JSON 設定 + Cloudflare Quick Tunnel（內建 `cloudflared`＋權威 DNS 探測＋90 秒 429 冷卻＋`ssh2` Pinggy 443 備援＋區域網路備援）。
 - **GitHub 交付策略**：原始碼、使用說明書、PowerPoint 增益集與教學圖卡公開託管於 `chunyifish/SOIL-Class`（Public，教學／非商業免費使用，商業用途須洽作者李俊儀授權），大型 `.exe` 便攜檔排除於 Git 歷史外並改由 GitHub Releases 提供下載。
 
 ## 未完成工作、已知問題與待確認事項
 
-- **未完成**：評估並規劃下一階段 `v0.5.0` 功能方向。
+- **未完成（皆屬低優先選做）**：
+  1. 軟體介面內 `src/components/BrandLogo.tsx` 與 `public/soil-logo.jpg` 尚未改為新版 F3 Logo（可視需要統一）。
+  2. 課後作答紀錄匯出（CSV / Excel）、積分／星星排行榜、手機講師遙控頁等選做功能。
 - **已知問題**：無未解決的阻斷性錯誤；`outputs/` 目錄內仍留有舊版 `0.1.0`～`0.4.3` 的本機 `.exe` 檔（已排除於 Git 外），可依硬碟空間決定是否手動清理。
 - **待確認**：
-  1. 下一階段 `v0.5.0` 是否升級固定網址雲端後端（Cloudflare Workers 免費版或 Named Tunnel）？
-  2. 是否需要新增課後作答紀錄匯出（CSV/Excel）、積分排行榜或手機講師遙控頁？
+  1. 本輪修改（`assets/cards/card-3-architecture.png`、`TODO.md`、`PROGRESS.md`）是否要提交推送至 GitHub，以及是否要同步覆蓋更新 GitHub Release `v0.4.4` 的便攜 `.exe`？
+  2. 是否要順手將軟體畫面內的 `BrandLogo.tsx` 也替換為新版 F3 Logo，或直接啟動 `v0.5.0` 第一項選做功能（課後匯出 CSV/Excel 或積分排行榜）？
 
 ## 下次開工建議
 
-- **第一步具體動作**：依近期實際授課回饋，拍板 `v0.5.0` 的第一優先目標（固定網址 Cloudflare Named Tunnel／Workers，或課後作答紀錄匯出功能）並定出最小實作範圍。
+- **第一步具體動作**：提交並推送本輪架構圖卡與文件更新（並決定是否更新 Release `v0.4.4` 附加檔），接著決定是否統一 `BrandLogo.tsx` 或啟動 `v0.5.0` 第一項選做功能並界定最小欄位／規則。
 - **驗收方式**：
-  1. 明確確認 `v0.5.0` 要解決的課堂痛點與範圍，寫入 `TODO.md` 高優先項目；
-  2. 若選固定網址方案，完成網域／Tunnel 設定流程設計並確保仍保留免設定模式作為備援。
+  1. `git status` 乾淨且 GitHub `main` 與本機同步；
+  2. 若啟動 `v0.5.0`，先確認功能規格並完成型別檢查與建置驗證。

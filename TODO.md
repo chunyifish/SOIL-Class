@@ -46,13 +46,17 @@
 
 - [x] **公開 GitHub 儲存庫並補齊作者與授權條款**：新增 [LICENSE](LICENSE)（作者李俊儀，教學與非商業使用免費開放、商業使用須洽談授權），更新 `README.md` 與 `package.json`，並將 `chunyifish/SOIL-Class` 由 Private 切換為 Public
 - [x] **v0.4.4 貼標章口頭提問一鍵直發＋文字雲每人上限 3 次防重複＋Pinggy 443 備援防 429**：升級 `analyzeSlideForAutoQuestion`（`electron/gemini.ts`）與 `AiQuestionModal.tsx`，當投影片已貼 SOIL Class 題型標章／`[標籤]` 但無書面問句時，絕不硬編題目，自動以「請依講者提問作答」直接送出；文字雲改為每人每題最多送出 3 個不同關鍵字並擋下重複同詞（不扣次數）且重整保留額度，修正老師端不重複作答人數統計；底部功能列改為貼齊螢幕最下邊界；修復 Cloudflare 429 連續重試雪球（90 秒冷卻＋秒切 Pinggy 443 備援通道）；主視窗與說明文件移除「零備課版」改為「截圖即出題」（已通過實機測試並發布 GitHub Release `v0.4.4`）
+- [x] **授課簡報 ClassPoint 按鈕批次替換為 SOIL Class 純向量 SVG 標章（保留原檔、另存新檔）**：完成兩份簡報（`SOIL教學心法系統簡介___20260529_可視化與可識化_初階_SOILClass.pptx` 共 2 處按鈕＋第 31 頁投影片縮放縮圖；`教學簡報新思維_20260310_SOILClass.pptx` 共 7 處按鈕＋第 64 頁 2 張投影片縮放縮圖）替換並經 PowerPoint 匯出逐頁目視確認
+- [x] **SOIL Class 官方品牌 Logo 定案（方案 F3）＋更新程式圖示＋清理 GitHub「零備課」字樣**：以純向量貝茲曲線重製方案 F3（深森林綠×嫩芽綠雙色太極＋留白 `S`＋嫩芽，真鏤空透明去背與文字轉外框），產出 `assets/logo/` 全套 10 檔（SVG／透明 PNG／7 尺寸 `.ico`／總覽圖），同步更新 `assets/icon.png` 與 `assets/icon.ico`，更新 GitHub 儲存庫簡介、`README.md`、`assets/cards/card-1-quickstart.png`、`docs/build_html_guide.py` 與 `docs/SOIL-Class-使用說明書.html` 並推送至 GitHub（`6c7aa49`）
+- [x] **翻新系統技術架構圖卡並重包帶新版圖示之 v0.4.4 便攜 `.exe`（2026-12-12）**：重新產出 `assets/cards/card-3-architecture.png`（換上新版 F3 橫式品牌 Logo、將備援通道更新為 `Pinggy 443` 並對齊 `v0.4.4` 現行架構），通過 `npm.cmd run typecheck` 與 `npm.cmd run build` 後重新打包 `outputs/SOIL-Class-Portable-0.4.4.exe` 並實測提取 `.exe` 內嵌圖示確認已套用新版 `assets/icon.ico`
 
 ## 必要後續（高優先）
 
-- 目前無必要阻斷事項（已確定**不升級固定網址雲端版**，維持現有免設定雙通道架構）
+- 目前無阻斷性必要事項（已確定**不升級固定網址雲端版**，維持現有免設定雙通道架構）
 
 ## 選做擴充（低優先・後續考慮）
 
+- [ ] 視需要將軟體介面內的 `src/components/BrandLogo.tsx` 與 `public/` 圖示同步換為新版 F3 Logo（及視需要同步更新 GitHub Release `v0.4.4` 附加檔）
 - [ ] 新增課後作答紀錄匯出（CSV / Excel）
 - [ ] 新增積分／星星排行榜
 - [ ] 評估手機講師遙控頁
