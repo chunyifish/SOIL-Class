@@ -12,50 +12,98 @@ b,a{color:#005b40}button{font:inherit;background:#005b40;color:white;padding:8px
 button:disabled{opacity:.45;cursor:default}input,textarea,code{font:15px/1.6 monospace;background:#eef4f0;padding:5px;overflow-wrap:anywhere}
 input,textarea{width:100%;border:1px solid #aac1b2;border-radius:6px}textarea{height:134px}p{margin:8px 0}
 summary{cursor:pointer;color:#005b40}small{color:#476355}output{display:block;color:#005b40;font-weight:bold}
+button[aria-pressed=false]{background:#e5ede8;color:#104932}
+[hidden]{display:none!important}a{display:inline-block;margin:6px 0}
 </style>
-<header><b>SOIL Class　/　大班手繪</b><h1>建立自己的雲端教室</h1>
-每位老師只需設定一次。這個檔案在電腦本機產生授權碼，不會自動連線。請用 Edge 或 Chrome 開啟，完成前不要重新整理。</header>
-<section><h2>1　建立專用專案</h2>
-前往 <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer">Supabase 控制台</a>，登入自己的帳號，選自己的組織，按 New project。選可用的免費方案，確認費用後再建立。資料庫密碼請另行保管。
-<p>請使用全新空白專案，保留 Data API。從 Connect 或專案設定複製 Project URL，格式如 <code>https://你的專案代碼.supabase.co</code>。</p></section>
-<section><h2>2　產生個人教師授權碼</h2>
-<p>請先存入自己的密碼管理器。這組碼只在目前分頁保留，關閉就無法從此助手取回。請勿傳給學生或放進公開檔案。</p>
+<header><b>SOIL Class　/　雲端大班版 v0.6.0</b><h1>設定雲端教室</h1>
+請用 Edge 或 Chrome 開啟。助手在本機運作，關閉或重新整理會清除本頁資料。</header>
+<section><h2>您要做什麼？</h2>
+<button data-mode="new">首次安裝</button>
+<button data-mode="upgrade">從舊手繪版升級</button>
+<button data-mode="move">換電腦</button>
+<p id="hint" aria-live="polite">先選擇一項，查看適用的設定步驟。</p>
+</section>
+<section hidden id="projectStep"><h2>確認專案</h2>
+<p id="create">請在 <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer">Supabase 控制台</a> 用自己的帳號建立空白專案，確認費用並保留 Data API。請另存資料庫密碼。</p>
+<label for="project">貼上 Project URL 或 Supabase 專案控制台網址</label>
+<input id="project" placeholder="https://你的專案代碼.supabase.co" autocomplete="off" spellcheck="false">
+<output id="message" aria-live="polite"></output>
+</section>
+<section hidden id="newKey"><h2>保存教師授權碼</h2>
+<p>請將這組碼存入密碼管理器，勿提供給學生。SQL 只含雜湊值。</p>
 <button id="generate">產生授權碼</button>
 <div hidden id="result"><input readonly id="key" type="password" aria-label="教師授權碼" autocomplete="off">
 <button data-copy="key">複製授權碼</button><button id="reveal">顯示授權碼</button></div>
 <output></output></section>
-<section><h2>3　初始化資料庫</h2>
-<p>確認已備份授權碼，並選到步驟 1 的新專案。在 SQL Editor 開啟 New query，貼上以下完整 SQL，按 Run。只執行一次。SQL 只含授權碼的雜湊值。</p>
-<button data-copy="sql" disabled>複製初始化 SQL</button><output></output>
-<details><summary>查看 SQL</summary><textarea id="sql" readonly aria-label="SQL"></textarea></details>
-<p>成功後可在 Storage 看到私有的 <code>soil-drawing-pilot</code>。若有錯誤，先確認選的是空白專案，不要刪除既有資料。</p></section>
-<section><h2>4　部署收件服務</h2>
-<p>進入 Edge Functions → Deploy a new function → Via Editor。函式名稱必須是 <code>soil-drawing</code>。將 index.ts 原有範例全部換成下方程式，按 Deploy function。</p>
-<button data-copy="edge" disabled>複製收件程式</button><output></output>
-<details><summary>查看 index.ts</summary><textarea id="edge" readonly aria-label="index.ts"></textarea></details>
-<p>只在這個函式的設定關閉 <b>Verify JWT</b>（或 Verify JWT with legacy secret），並儲存。此函式自行驗證教師授權碼與學生課堂憑證。不要關閉資料表的 RLS 或公開儲存區。</p>
-<small>程式由伺服器讀取內建環境變數。請勿把 Supabase secret key、service_role 或資料庫密碼貼進 SOIL Class。</small></section>
-<section><h2>5　用手機試交一份作品</h2>
-<p>開啟大班版 beta.4，選「大班手繪測試」。先貼上自己的 Project URL，再貼上步驟 2 的授權碼。學生頁保留預設。填課堂名稱和手繪題目，框選截圖並派題。共用電腦請取消勾選記住。</p>
-<p>手機用行動網路掃描 QR Code，輸入測試暱稱，確認出現底圖，畫一筆並送出。看到「作品已送達」後，在電腦按「顯示作品」確認底圖與筆跡，再停止作答。到自己的 Supabase 確認收件表有一筆紀錄。</p>
-<p>換電腦沿用同一組網址及授權碼即可，無須重建專案。共用學生頁提供前端，課堂資料存於老師自己的專案。請自行管理費用、保存期限和存取權限。</p>
+<section hidden id="database"><h2 id="dbTitle"></h2>
+<p>複製後開啟 <a id="editor" target="_blank" rel="noreferrer">此專案的 SQL Editor</a>，新增查詢，貼上後按 Run。成功後再做下一步，請勿重複執行。</p>
+<div id="fresh"><button data-copy="sql" disabled>複製初始化 SQL</button>
+<details><summary>查看 SQL</summary><textarea id="sql" readonly></textarea></details></div>
+<div id="existing"><button data-copy="upgrade">複製升級 SQL</button>
+<details><summary>查看升級 SQL</summary><textarea id="upgrade" readonly></textarea></details></div>
+<output></output></section>
+<section hidden id="service"><h2>部署課堂服務</h2>
+<p>開啟 <a id="functions" target="_blank" rel="noreferrer">此專案的 Edge Functions</a>，選 Deploy a new function → Via Editor。名稱填 <code>soil-class</code>，將 index.ts 內容全部換成下方程式，按 Deploy function。</p>
+<button data-copy="edge" disabled>複製課堂程式</button><output></output>
+<details><summary>查看 index.ts</summary><textarea id="edge" readonly></textarea></details>
+<p>只在 soil-class 關閉 Verify JWT 並儲存。此函式會自行驗證教師授權碼與學生課堂憑證。請保持資料表 RLS 與儲存區私有設定。</p></section>
+<section hidden id="finish"><h2>開始上課</h2>
+<p>開啟 v0.6.0 的「Supabase 雲端設定」，依序貼上以下網址及教師授權碼。私人電腦可勾選加密記住。請勿貼入資料庫密碼或 Supabase 管理金鑰。</p>
+<input readonly id="url" aria-label="Project URL"><button data-copy="url">複製 Project URL</button>
+<button id="again" data-copy="key">複製教師授權碼</button><output></output>
+<p>按「開始上課」，手機用行動網路掃碼。用 Alt+A 派單選再派手繪，確認結果面板有底圖與筆跡。單堂最長 8 小時，課後請自行管理資料保存與費用。</p>
 <details><summary>遇到問題</summary>
-<p>出現 401 時檢查該函式的 JWT 設定與授權碼。404 時確認網址和函式名稱。503 時檢查 SQL 是否成功、Data API 是否啟用、Edge Functions 的 Logs 及專案狀態。不要用重跑初始化 SQL 的方式換碼。</p></details>
+<p>401 請核對 Verify JWT 和授權碼。404 請檢查專案網址與函式名稱。503 請檢查 SQL 執行結果、Data API 與函式 Logs。請勿重跑初始化 SQL。</p></details>
 </section>
 <script>
 const schema=/*SQL*/null, handler=/*EDGE*/null;
 const el=id=>document.getElementById(id);
 if(!schema||!handler)throw Error("請使用建置完成的設定助手");
+el('upgrade').value='begin;\n'+/*UPGRADE*/null+'\ncommit;';
 el('edge').value=handler;
 document.querySelector('[data-copy=edge]').disabled=false;
+let mode='';
+function refresh(){
+  const input=el('project').value.trim();
+  const ref=input.match(/^https:\/\/([a-z0-9]{20})\.supabase\.co\/?$/i)?.[1]
+    ||input.match(/^https:\/\/supabase\.com\/dashboard\/project\/([a-z0-9]{20})(?:[/?#]|$)/i)?.[1];
+  const ready=!!mode && !!ref;
+  const fresh=mode==='new', move=mode==='move';
+  el('projectStep').hidden=!mode;
+  el('create').hidden=!fresh;
+  el('newKey').hidden=!ready || !fresh;
+  el('database').hidden=el('service').hidden=!ready || move || (fresh && !el('key').value);
+  el('finish').hidden=!ready || (fresh && !el('key').value);
+  el('fresh').hidden=el('again').hidden=!fresh;
+  el('existing').hidden=fresh;
+  el('dbTitle').textContent=fresh?'初始化空白專案':'升級原專案';
+  el('message').textContent=ref?'已辨識專案 '+ref+'，請核對帳號及專案。':input?'無法辨識，請貼上完整的 Supabase 專案網址。':'';
+  el('url').value=ref?'https://'+ref.toLowerCase()+'.supabase.co':'';
+  const base='https://supabase.com/dashboard/project/'+ref?.toLowerCase();
+  el('editor').href=base+'/sql/new';
+  el('functions').href=base+'/functions';
+}
+el('project').oninput=refresh;
+for(const btn of document.querySelectorAll('[data-mode]'))btn.onclick=()=>{
+  mode=btn.dataset.mode;
+  for(const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed',String(b===btn));
+  el('hint').textContent={
+    new:'適用於全新空白專案。請先建立專案並備份授權碼。',
+    upgrade:'適用於已完成 beta.4 設定的專案。沿用原授權碼，只升級資料庫並新增課堂服務。',
+    move:'適用於已完成 v0.6.0 設定的專案。沿用原本的教師授權碼，不需重新部署。'
+  }[mode];
+  refresh();
+};
 const hex=bytes=>Array.from(bytes,c=>c.toString(16).padStart(2,'0')).join('');
 el('generate').onclick=async()=>{
+  el('generate').disabled=true;
   const key=hex(crypto.getRandomValues(new Uint8Array(32)));
   const digest=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))));
   el('key').value=key;
   el('sql').value="begin;\n"+schema+"\ninsert into public.soil_drawing_teacher_keys (key_hash) values ('"+digest+"');\ncommit;";
   el('result').hidden=false;
   el('generate').hidden=true;
+  refresh();
   document.querySelector('[data-copy=sql]').disabled=false;
 };
 el('reveal').onclick=()=>{

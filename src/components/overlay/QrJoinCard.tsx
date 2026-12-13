@@ -43,11 +43,7 @@ export const QrJoinCard: React.FC<QrJoinCardProps> = ({
     return () => clearInterval(timer);
   }, [isVerifyingPublic]);
 
-  const activeBaseUrl =
-    connection.activeUrlMode === 'public' && connection.publicUrl
-      ? connection.publicUrl
-      : connection.lanUrl;
-  const joinUrl = activeBaseUrl ? `${activeBaseUrl}/?code=${connection.roomCode}` : '';
+  const joinUrl = connection.publicUrl || '';
   const qrDataUrl = qr?.joinUrl === joinUrl ? qr.dataUrl : '';
 
   useEffect(() => {
@@ -168,31 +164,8 @@ export const QrJoinCard: React.FC<QrJoinCardProps> = ({
 
         {/* Ultra-Slim Bottom Utility Row: Network Toggle + Copy Link */}
         <div className="flex items-center justify-between gap-1.5 text-[11px]">
-          <button
-            type="button"
-            onClick={() => window.soilAPI?.setUrlMode(isPublic ? 'lan' : 'public')}
-            className="inline-flex items-center gap-1 rounded-full bg-surface-container hover:bg-surface-high text-on-surface-variant px-2.5 py-1 font-medium transition whitespace-nowrap"
-            title={
-              isPublic
-                ? '目前為行動網路 4G/5G 公開網址，點擊可切換為區域網路'
-                : '目前為區域網路網址，點擊可切換回行動網路 4G/5G'
-            }
-          >
-            <Wifi className="w-3 h-3 text-primary shrink-0" />
-            <span>{isPublic ? '4G/5G' : '區域網路'}</span>
-          </button>
-
+          <span className="inline-flex items-center gap-1"><Wifi className="w-3 h-3" />4G/5G</span>
           <div className="flex items-center gap-1">
-            {isPublic && connection.tunnelStatus !== 'starting' && (
-              <button
-                type="button"
-                onClick={() => window.soilAPI?.restartTunnel()}
-                className="p-1.5 rounded-full bg-surface-low hover:bg-surface-container border border-outline-variant/50 text-on-surface-variant hover:text-primary transition"
-                title="重新建立公開網址（換一個新連結）"
-              >
-                <RefreshCw className="w-3 h-3" />
-              </button>
-            )}
             {joinUrl && !(isPublic && connection.tunnelStatus === 'starting') && (
               <button
                 type="button"
@@ -266,7 +239,7 @@ export const QrJoinCard: React.FC<QrJoinCardProps> = ({
               <div className="text-5xl font-bold font-mono tracking-[0.22em] text-primary mt-1">
                 {connection.roomCode}
               </div>
-              <div className="text-xs font-mono text-outline mt-1.5 truncate">{activeBaseUrl}</div>
+              <div className="text-xs font-mono text-outline mt-1.5 truncate">{joinUrl && new URL(joinUrl).origin}</div>
             </div>
           </div>
         </div>

@@ -9,6 +9,8 @@ import {
   Question,
   QuestionType,
   SessionSnapshot,
+  SetupProject,
+  SetupResult,
 } from '../src/shared/types';
 
 export type OverlayCommand =
@@ -20,10 +22,14 @@ export type OverlayCommand =
   | 'toggle-qr';
 
 export interface SoilAPI {
+  openTokens: () => Promise<void>;
+  listProjects: (token: string) => Promise<SetupProject[]>;
+  deployClass: (token: string, ref: string, key: string) => Promise<SetupResult>;
   drawingKey: (action: 'load' | 'save' | 'clear', value?: string) => Promise<string>;
   getDisplays: () => Promise<DisplayInfo[]>;
   getSession: () => Promise<SessionSnapshot>;
   startSession: (params: {
+    profile: string;
     className: string;
     roster: string[];
     displayId: number;
@@ -67,6 +73,9 @@ export interface SoilAPI {
 }
 
 const api: SoilAPI = {
+  openTokens: () => ipcRenderer.invoke('setup:tokens'),
+  listProjects: token => ipcRenderer.invoke('setup:projects', token),
+  deployClass: (token, ref, key) => ipcRenderer.invoke('setup:deploy', token, ref, key),
   getDisplays: () => ipcRenderer.invoke('displays:get'),
   drawingKey: (action, value) => ipcRenderer.invoke('drawing:key', action, value),
   getSession: () => ipcRenderer.invoke('session:get'),

@@ -198,3 +198,15 @@ export interface AiSummaryResult {
   misconceptions: string[];
   teachingTip: string;
 }
+
+export interface SetupProject {
+  ref: string;
+  name: string;
+  status: string;
+}
+
+export interface SetupResult {
+  mode: 'new' | 'upgrade' | 'ready';
+  key: string;
+  error?: string;
+}

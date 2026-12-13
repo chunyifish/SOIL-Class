@@ -3,8 +3,6 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import { DashboardPage } from './pages/DashboardPage';
 import { OverlayPage } from './pages/OverlayPage';
-import { StudentPage } from './pages/StudentPage';
-import { CloudDrawingTeacherPage } from './pages/CloudDrawingTeacherPage';
 
 function AppRouter() {
   const [hash, setHash] = React.useState(window.location.hash);
@@ -24,10 +22,8 @@ function AppRouter() {
     return <DashboardPage />;
   }
 
-  if (window.soilAPI && hash === '#/drawing-pilot') return <CloudDrawingTeacherPage />;
 
-  // 預設路由（學生透過公網／區網網址連入）
-  return <StudentPage />;
+  return null;
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

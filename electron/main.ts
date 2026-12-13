@@ -9,6 +9,7 @@ import {
   ipcMain,
   nativeImage,
   screen,
+  shell,
 } from 'electron';
 import QRCode from 'qrcode';
 import {
@@ -19,7 +20,9 @@ import {
   QuestionType,
   SessionSnapshot,
 } from '../src/shared/types';
-import { ClassroomServer } from './server';
+import { pathToFileURL } from 'node:url';
+import { deployClass, listProjects } from './deploy';
+import { CloudClass } from './cloudClass';
 import { SettingsStore } from './settings';
 import { registerDrawingKey } from './drawingKey';
 import {
@@ -60,7 +63,7 @@ let dashboardWin: BrowserWindow | null = null;
 let overlayWin: BrowserWindow | null = null;
 let activeDisplayId: number | null = null;
 let settingsStore: SettingsStore;
-let classroomServer: ClassroomServer;
+let classroomServer: CloudClass;
 
 function getDistDir(): string {
   return path.resolve(__dirname, '../../dist');
@@ -293,6 +296,29 @@ function shrinkImageForAi(dataUrl: string, maxWidth = 960): string {
 }
 
 function setupIpcHandlers(): void {
+  let deploying = false;
+  const requireDashboard = (event: Electron.IpcMainInvokeEvent) => {
+    const view = dashboardWin?.webContents;
+    if (!view || event.sender !== view || event.senderFrame !== view.mainFrame ||
+        event.senderFrame.url !== pathToFileURL(getIndexHtmlPath()).href + '#/dashboard') {
+      throw Error('僅限教師主畫面操作。');
+    }
+  };
+  ipcMain.handle('setup:tokens', event => {
+    requireDashboard(event);
+    return shell.openExternal('https://supabase.com/dashboard/account/tokens');
+  });
+  ipcMain.handle('setup:projects', (event, token: string) => {
+    requireDashboard(event);
+    return listProjects(token);
+  });
+  ipcMain.handle('setup:deploy', async (event, token: string, ref: string, key: string) => {
+    requireDashboard(event);
+    if (deploying || classroomServer.hasActiveResources()) throw Error('部署中或課堂尚未結束。');
+    deploying = true;
+    try { return await deployClass(app.getAppPath(), token, ref, key); }
+    finally { deploying = false; }
+  });
   ipcMain.handle('displays:get', () => getDisplaysList());
   ipcMain.handle('session:get', () => classroomServer.getSnapshot());
 
@@ -300,13 +326,14 @@ function setupIpcHandlers(): void {
     'session:start',
     async (
       _event,
-      { className, roster, displayId }: { className: string; roster: string[]; displayId: number }
+      { className, roster, displayId, profile }: { profile: string; className: string; roster: string[]; displayId: number }
     ) => {
+      if (deploying) throw Error('部署中，請稍候。');
       settingsStore.update({
         defaultClassName: className,
         defaultRoster: roster,
       });
-      const snapshot = await classroomServer.startSession(className, roster);
+      const snapshot = await classroomServer.startSession(className, roster, profile);
       createOverlayWindow(displayId);
 
       // 單螢幕時自動將主視窗縮小讓出簡報畫面
@@ -318,16 +345,12 @@ function setupIpcHandlers(): void {
   );
 
   ipcMain.handle('session:stop', async () => {
-    closeOverlayWindow();
     const keepWarm = Boolean(dashboardWin && !dashboardWin.isDestroyed());
-    const snapshot = await classroomServer.stopSession(keepWarm);
+    const snapshot = await classroomServer.stopSession();
+    closeOverlayWindow();
     if (keepWarm && dashboardWin && !dashboardWin.isDestroyed()) {
       dashboardWin.restore();
       dashboardWin.focus();
-      // 若先前通道未啟動或異常，補行背景預熱；若通道原已就緒則直接沿用達成 0 秒秒開
-      if (!classroomServer.hasActiveResources()) {
-        void classroomServer.prewarm();
-      }
     }
     return snapshot;
   });
@@ -347,13 +370,6 @@ function setupIpcHandlers(): void {
   ipcMain.handle('session:reopenQuestion', () => classroomServer.reopenQuestion());
   ipcMain.handle('session:clearActiveQuestion', () => classroomServer.clearActiveQuestion());
   ipcMain.handle('session:toggleCorrectAnswer', () => classroomServer.toggleShowCorrectAnswer());
-  ipcMain.handle('session:setUrlMode', (_event, mode: 'public' | 'lan') =>
-    classroomServer.setUrlMode(mode)
-  );
-  ipcMain.handle('session:restartTunnel', () => {
-    classroomServer.startTunnel();
-  });
-
   ipcMain.on('overlay:setInteractive', (_event, interactive: boolean) => {
     if (!overlayWin || overlayWin.isDestroyed()) return;
     if (interactive) {
@@ -473,13 +489,10 @@ app.whenReady().then(() => {
   const dataDir = path.join(app.getPath('userData'), 'data');
   settingsStore = new SettingsStore(dataDir);
   registerDrawingKey(() => dashboardWin, getIndexHtmlPath(), dataDir);
-  classroomServer = new ClassroomServer(getDistDir(), broadcastSnapshotToWindows);
+  classroomServer = new CloudClass(broadcastSnapshotToWindows);
 
   setupIpcHandlers();
   createDashboardWindow();
-  // 視窗開啟後立即於背景預熱公網通道，讓 Cloudflare DNS 提早完成同步
-  void classroomServer.prewarm();
-
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
       createDashboardWindow();
@@ -498,9 +511,9 @@ app.on('before-quit', (event) => {
 
   if (classroomServer && classroomServer.hasActiveResources()) {
     event.preventDefault();
-    const hardExit = setTimeout(() => app.exit(0), 1200);
+    const hardExit = setTimeout(() => app.exit(0), 8000);
     classroomServer
-      .stopSession(false)
+      .stopSession()
       .catch(() => {})
       .finally(() => {
         clearTimeout(hardExit);

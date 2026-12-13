@@ -16,10 +16,23 @@ import {
   Wifi,
 } from 'lucide-react';
 import { AppSettings, DisplayInfo, SessionSnapshot } from '../shared/types';
+import { ClassSetup } from '../components/ClassSetup';
 import { BrandLogo } from '../components/BrandLogo';
 import { AiSettingsModal } from '../components/AiSettingsModal';
 
 export const DashboardPage: React.FC = () => {
+  const [project, setProject] = useState('');
+  const [key, setKey] = useState('');
+  const [configured, setConfigured] = useState(false);
+  const [remember, setRemember] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [showKey, setShowKey] = useState(false);
+  const selectProject = (url: string) => {
+    if (url !== project) { setKey(''); setShowKey(false); }
+    setProject(url);
+  };
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState('');
   const [className, setClassName] = useState('SOIL 互動課堂');
   const [rosterText, setRosterText] = useState('');
   const [showRoster, setShowRoster] = useState(false);
@@ -37,27 +50,18 @@ export const DashboardPage: React.FC = () => {
   });
   const [showAiSettings, setShowAiSettings] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
-  const [prewarmSeconds, setPrewarmSeconds] = useState(0);
-
-  const isPrewarming =
-    !session?.isRunning && session?.connection.tunnelStatus === 'starting';
-
-  useEffect(() => {
-    if (!isPrewarming) {
-      setPrewarmSeconds(0);
-      return;
-    }
-    setPrewarmSeconds(1);
-    const timer = window.setInterval(() => {
-      setPrewarmSeconds((s) => s + 1);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [isPrewarming]);
-
   useEffect(() => {
     const api = window.soilAPI;
     if (!api) return;
 
+    api.drawingKey('load').then(saved => {
+      if (!saved) return;
+      const [url, secret] = saved.includes('\n') ? saved.split('\n') : ['https://hinfmupesrivsjecbtln.supabase.co',saved];
+      setProject(url);
+      setKey(secret);
+      setRemember(true);
+      setConfigured(true);
+    }).catch(() => setError('無法還原授權碼，請重新輸入。'));
     api.getSettings().then((s) => {
       setSettings(s);
       setClassName(s.defaultClassName || 'SOIL 互動課堂');
@@ -81,26 +85,30 @@ export const DashboardPage: React.FC = () => {
     .filter(Boolean);
 
   const handleStartSession = async () => {
-    const snap = await window.soilAPI?.startSession({
-      className: className.trim() || 'SOIL 互動課堂',
-      roster: parsedRoster,
-      displayId: selectedDisplayId,
-    });
-    if (snap) setSession(snap);
+    if (starting || !window.soilAPI) return;
+    setStarting(true);
+    setError('');
+    try {
+      const profile = project.trim().replace(/\/$/, '') + '\n' + key.trim();
+      const snap = await window.soilAPI.startSession({
+        profile, className: className.trim() || 'SOIL 互動課堂', roster: parsedRoster, displayId: selectedDisplayId,
+      });
+      setSession(snap);
+      if (remember) { await window.soilAPI.drawingKey('save', profile); setConfigured(true); }
+      else { setKey(''); setConfigured(false); }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '無法啟動雲端課堂。');
+    } finally { setStarting(false); }
   };
 
   const handleStopSession = async () => {
-    const snap = await window.soilAPI?.stopSession();
-    if (snap) setSession(snap);
+    try {
+      const snap = await window.soilAPI?.stopSession();
+      if (snap) setSession(snap);
+    } catch { setError('尚未確認下課，請檢查網路後重試。'); }
   };
 
-  const activeJoinBase =
-    session?.connection.activeUrlMode === 'public' && session.connection.publicUrl
-      ? session.connection.publicUrl
-      : session?.connection.lanUrl || '';
-  const activeJoinUrl = session?.isRunning
-    ? `${activeJoinBase}/?code=${session.connection.roomCode}`
-    : '';
+  const activeJoinUrl = session?.connection.publicUrl || '';
   const connectedCount = session?.participants.filter((p) => p.connected).length || 0;
 
   return (
@@ -113,11 +121,7 @@ export const DashboardPage: React.FC = () => {
             <span className="rounded-full bg-surface-container text-on-surface-variant px-3 py-1 text-xs font-medium">
               截圖即出題
             </span>
-            {!session?.isRunning && (
-              <a href="#/drawing-pilot" className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                大班手繪測試
-              </a>
-            )}
+            <span className="text-xs font-semibold text-primary">雲端大班版</span>
           </div>
         </header>
 
@@ -318,54 +322,41 @@ export const DashboardPage: React.FC = () => {
             )}
           </div>
 
-          {/* Background Public Tunnel Prewarm Status */}
-          {!session?.isRunning && session?.connection && session.connection.tunnelStatus !== 'idle' && (
-            <div
-              className={`rounded-xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs border ${
-                session.connection.tunnelStatus === 'ready'
-                  ? 'bg-secondary-container/45 border-secondary/30 text-on-secondary-container'
-                  : session.connection.tunnelStatus === 'starting'
-                  ? 'bg-surface-low/80 border-outline-variant/60 text-on-surface-variant'
-                  : 'bg-tertiary-fixed/50 border-tertiary/25 text-on-tertiary-fixed'
-              }`}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                {session.connection.tunnelStatus === 'ready' ? (
-                  <Wifi className="w-3.5 h-3.5 text-primary shrink-0" />
-                ) : session.connection.tunnelStatus === 'starting' ? (
-                  <Loader2 className="w-3.5 h-3.5 text-primary animate-spin shrink-0" />
-                ) : (
-                  <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-                )}
-                <span
-                  className="truncate"
-                  title={session.connection.tunnelError || session.connection.publicUrl || undefined}
-                >
-                  {session.connection.tunnelStatus === 'ready'
-                    ? session.connection.publicUrl?.includes('pinggy')
-                      ? '4G/5G 備援公開通道已就緒（開始上課即可秒掃）'
-                      : '4G/5G 公開通道已就緒（開始上課即可秒掃）'
-                    : session.connection.tunnelStatus === 'starting'
-                    ? `4G/5G 公開通道背景預熱中（已等待 ${prewarmSeconds} 秒；可直接點開始上課）`
-                    : session.connection.tunnelError || '公開通道暫未就緒，開始上課後將先使用區域網路'}
-                </span>
-              </div>
-              {(session.connection.tunnelStatus === 'error' ||
-                (session.connection.tunnelStatus === 'starting' && prewarmSeconds >= 10)) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPrewarmSeconds(1);
-                    window.soilAPI?.restartTunnel();
-                  }}
-                  className="shrink-0 underline font-semibold text-xs hover:text-primary transition"
-                  title="重新建立一組新的公開網址"
-                >
-                  {session.connection.tunnelStatus === 'error' ? '重試' : '換新網址'}
-                </button>
-              )}
-            </div>
+          {!session?.isRunning && (
+            <details open={!configured || !!error} className="rounded-xl border border-outline-variant p-3 text-sm">
+              <summary className="cursor-pointer">Supabase 雲端設定</summary>
+              <ClassSetup project={project} teacherKey={key} busy={busy || starting} setBusy={setBusy}
+                selectProject={selectProject} installed={async (secret, verified) => {
+                  setError('');
+                  setKey(secret);
+                  setShowKey(false);
+                  if (verified && remember) {
+                    try { await window.soilAPI?.drawingKey('save', project.trim().replace(/\/$/, '') + '\n' + secret); }
+                    catch { setError('部署成功，但 Windows 無法保存設定。請先備份教師授權碼。'); }
+                  }
+                }} />
+              <fieldset disabled={busy || starting}>
+              <label className="block mt-3">Project URL
+                <input className="block w-full p-2 rounded-lg bg-surface" value={project} placeholder="https://你的專案.supabase.co"
+                  onChange={e => selectProject(e.target.value)} />
+              </label>
+              <label className="block mt-2">教師授權碼
+                <input className="block w-full p-2 rounded-lg bg-surface" type={showKey ? 'text' : 'password'} autoComplete="off" value={key}
+                  onChange={e => setKey(e.target.value)} />
+              </label>
+              {key && <button type="button" className="text-primary mt-1" onClick={()=>setShowKey(!showKey)}>
+                {showKey ? '隱藏授權碼' : '顯示授權碼以便備份'}
+              </button>}
+              <label className="flex gap-2 mt-3">
+                <input type="checkbox" checked={remember} onChange={e => {
+                  setRemember(e.target.checked);
+                  if (!e.target.checked) window.soilAPI?.drawingKey('clear').catch(() => setError('清除失敗，請重試。'));
+                }} /> 在這台電腦加密記住設定（共用電腦請勿勾選）
+              </label>
+              </fieldset>
+            </details>
           )}
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
 
           {/* Primary Launch Button */}
           {session?.isRunning ? (
@@ -380,11 +371,11 @@ export const DashboardPage: React.FC = () => {
           ) : (
             <button
               type="button"
-              onClick={handleStartSession}
+              disabled={starting || busy} onClick={handleStartSession}
               className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary hover:bg-primary-container text-white font-medium py-3.5 text-base shadow-sm transition active:scale-[0.99]"
             >
               <Play className="w-4 h-4 fill-current" />
-              開始上課（啟動懸浮工具列）
+              {starting ? '正在建立雲端課堂…' : '開始上課（啟動懸浮工具列）'}
             </button>
           )}
         </section>

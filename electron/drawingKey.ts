@@ -7,7 +7,7 @@ export function registerDrawingKey(
   dashboard: () => BrowserWindow | null, indexPath: string, dataDir: string,
 ) {
   const file = path.join(dataDir, 'drawing-teacher.enc');
-  const page = pathToFileURL(indexPath).href + '#/drawing-pilot';
+  const page = pathToFileURL(indexPath).href + '#/dashboard';
   // beta.3 stored only the key for the original pilot. New profiles bind the key to a project.
   const profile = /^(?:https:\/\/[a-z0-9]{20}\.supabase\.co\n)?[a-f0-9]{64}$/;
   ipcMain.handle('drawing:key', (event, action: string, value?: string) => {

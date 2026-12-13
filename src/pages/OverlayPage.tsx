@@ -215,6 +215,7 @@ export const OverlayPage: React.FC = () => {
 
       {/* 截圖期間僅視覺隱藏而不卸載元件，完整保留工具列收合狀態與各懸浮卡片拖曳位置 */}
       <div className={snipRawUrl ? 'hidden' : undefined}>
+        {session.connection.tunnelError && <div role="alert" className="fixed top-3 left-3 bg-red-700 text-white rounded-lg p-2">{session.connection.tunnelError}</div>}
         <QrJoinCard
           visible={showQr}
           courseName={session.courseName}

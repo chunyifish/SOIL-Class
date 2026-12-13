@@ -1,0 +1,38 @@
+import {PGlite} from '../outputs/setup-test/node_modules/@electric-sql/pglite/dist/index.js';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const db=new PGlite();
+await db.exec("create role anon;create role authenticated;create role service_role;create schema storage;create table storage.objects(name text,bucket_id text,metadata jsonb);create table storage.buckets(id text primary key,name text,public bool,file_size_limit int,allowed_mime_types text[])");
+for(const f of fs.readdirSync('supabase/migrations').sort()) await db.exec(fs.readFileSync('supabase/migrations/'+f,'utf8'));
+const key='a'.repeat(64),r=crypto.randomUUID(),token=crypto.randomUUID();
+await db.query('insert into soil_drawing_teacher_keys values ($1)',[key]);
+const rpc=async(fn,who,op,p)=>(await db.query('select '+fn+'($1,$2,$3,$4) v',[r,who,op,p])).rows[0].v;
+const teacher=(op,p={})=>rpc('soil_control',key,op,p);
+const guest=(op,p)=>rpc('soil_guest',token,op,p);
+await teacher('start',{title:'QA',roster:[],code:'1234'});
+await guest('join',{roomCode:'1234',name:'test'});
+const view=async()=>(await db.query('select soil_view($1,$2) v',[r,token])).rows[0].v;
+for(const type of ['mcq','wordcloud','short_answer','pin','drawing']){
+ const revision=(await teacher('read')).revision;
+ const a=(await teacher('launch',{revision,question:{type,options:['A','B'],correctIndices:[1],explanation:'secret'}})).activeQuestion;
+ await db.exec('set role anon');
+ assert(!JSON.stringify(await view()).includes('secret'));
+ assert.equal((await view()).activeQuestion.question.correctIndices,undefined);
+ await assert.rejects(teacher('read'),/permission denied/);
+ await assert.rejects(db.query('select * from soil_answers'),/permission denied/);
+ await db.exec('reset role');
+ const p={questionId:a.question.id,roundNumber:1,request:crypto.randomUUID(),selectedIndices:[1],x:0,y:1,text:'test',signed:'private'};
+ await guest('submit',p);
+ await guest('submit',p);
+ assert.equal((await teacher('read')).answers.length,1);
+ if(type==='wordcloud') await assert.rejects(guest('submit',{...p,request:crypto.randomUUID()}),/words/);
+ const next=await teacher('rerun',{revision:revision+1});
+ assert.equal(next.activeQuestion.previousRound.totalResponses,1);
+ if(type==='mcq') assert.deepEqual(next.activeQuestion.previousRound.mcqOptionCounts,[0,1]);
+ await assert.rejects(guest('submit',p),/stale/);
+ assert.equal((await view()).mySubmitted,false);
+}
+await teacher('stop');
+assert((await view()).ended);
+console.log('class-db OK');
+await db.close();

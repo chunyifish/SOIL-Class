@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { io, Socket } from 'socket.io-client';
+import { CloudStudent } from '../cloudStudent';
 import {
   CheckCircle2,
   Clock,
@@ -25,8 +25,8 @@ interface JoinResult {
   state?: StudentViewState;
 }
 
-export const StudentPage: React.FC = () => {
-  const socketRef = useRef<Socket | null>(null);
+export const StudentPage: React.FC<{cloud:{api:string;room:string}}> = ({cloud}) => {
+  const socketRef = useRef<CloudStudent | null>(null);
   const [roomCode, setRoomCode] = useState(() => QR_ROOM_CODE || sessionStorage.getItem('soil_room_code') || '');
   const [joinToken] = useState(() => Array.from(crypto.getRandomValues(new Uint32Array(4)), (value) => value.toString(16).padStart(8, '0')).join(''));
   const [name, setName] = useState(() => localStorage.getItem('soil_student_name') || '');
@@ -54,15 +54,7 @@ export const StudentPage: React.FC = () => {
   };
 
   useEffect(() => {
-    const socket = io(window.location.origin, {
-      transports: ['websocket', 'polling'],
-      tryAllTransports: true,
-      reconnection: true,
-      reconnectionAttempts: 5,
-      reconnectionDelay: 1000,
-      reconnectionDelayMax: 2000,
-      timeout: 6000,
-    });
+    const socket = new CloudStudent(cloud.api,cloud.room);
     socketRef.current = socket;
 
     const markClassEnded = () => {
@@ -125,12 +117,12 @@ export const StudentPage: React.FC = () => {
     });
 
     socket.on('connect_error', () => {
-      setErrorMsg('暫時連不上老師電腦，請確認網路或重掃目前的 QR Code。');
+      setErrorMsg('暫時連不上課堂，請確認網路或重掃目前的 QR Code。');
     });
 
     socket.io.on('reconnect_failed', () => {
       setReconnecting(false);
-      setErrorMsg('無法連上老師電腦，請重新連線或重掃目前的 QR Code。');
+      setErrorMsg('無法連上課堂，請重新連線或重掃目前的 QR Code。');
     });
 
     socket.on('session:state', (nextState: StudentViewState) => {
@@ -173,7 +165,7 @@ export const StudentPage: React.FC = () => {
     return () => {
       socket.disconnect();
     };
-  }, [joinToken]);
+  }, [joinToken,cloud?.api,cloud?.room]);
 
   const reconnect = () => {
     setErrorMsg('');
@@ -759,6 +751,7 @@ export const StudentPage: React.FC = () => {
             {aq.question.type === 'drawing' && (
               <StudentDrawingPad
                 key={`${aq.question.id}#${aq.roundNumber}#${aq.screenshotDataUrl || ''}`}
+                draftKey={cloud ? 'soil-ink:'+cloud.room+':'+aq.question.id+':'+aq.roundNumber : undefined}
                 backgroundDataUrl={aq.screenshotDataUrl}
                 disabled={Boolean(isClosed)}
                 submitted={Boolean(state.mySubmitted)}

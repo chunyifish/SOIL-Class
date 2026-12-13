@@ -7,9 +7,24 @@
 > **作者**：李俊儀 ｜ **授權**：教學與非商業使用免費開放，商業使用請聯繫作者洽談（詳見 [LICENSE](LICENSE)）  
 > **下載與說明**：[GitHub Releases 下載免安裝版](https://github.com/chunyifish/SOIL-Class/releases) ｜ [完整真實截圖使用說明書](docs/USER-GUIDE.md)
 
-**Windows 免安裝下載**　[小班版 v0.4.6](https://github.com/chunyifish/SOIL-Class/releases/download/v0.5.0-beta.2/SOIL-Class-Portable-0.4.6.exe) ｜ [大班版 v0.5.0-beta.4 教師設定包](https://github.com/chunyifish/SOIL-Class/releases/download/v0.5.0-beta.4/SOIL-Class-Teacher-Kit-0.5.0-beta.4.zip)
+**小班版下載**　[Windows 免安裝版 v0.4.6](https://github.com/chunyifish/SOIL-Class/releases/download/v0.5.0-beta.2/SOIL-Class-Portable-0.4.6.exe)。原手繪測試版下載已下架。
 
-小班版可獨立使用。首次使用大班版請解壓縮教師設定包，開啟「SOIL-Class-教師設定助手.html」建立自己的 Supabase 專案與教師授權碼。已設定的教師可[單獨下載大班版執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.5.0-beta.4/SOIL-Class-Portable-0.5.0-beta.4.exe)。使用前請參閱[壓力測試結果與限制](docs/drawing-beta2.md)。
+## v0.6.1 雲端大班版一鍵部署（預發行）
+
+**[下載大班版教師包（含操作說明）](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-Teacher-Kit-0.6.1.zip)** ｜ [單獨下載免安裝執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-Portable-0.6.1.exe)
+
+首次安裝請先用專用空白專案試教。真實短效權杖寫入空白專案及部署函式的完整流程仍待實測。
+
+解壓縮後開啟 `SOIL-Class-Portable-0.6.1.exe`，在「Supabase 雲端設定」展開一鍵部署。使用短效專案權杖，選擇專用專案，按「一鍵部署」。請備份教師授權碼並撤銷短效權杖。既有 v0.6.0 可沿用原設定。詳見 [安裝、升級與重試](docs/class-v6-deploy.md)。
+
+建置時由 `docs/class-setup.cjs` 從資料庫腳本及課堂函式產生隨程式打包的部署內容。權杖不會寫入設定檔。測試結果及尚待實測項目見 [進度紀錄](PROGRESS.md)。
+
+## v0.6.0 雲端大班版（本機測試包）
+
+- 原小班版 v0.4.6 沿用原執行檔，全程免資料庫。本次原始碼建置雲端大班版，兩者各自啟動。下方 v0.4.6 架構與通道說明適用於小班版。
+- 用 `python docs/build_teacher_setup.py` 產生 `outputs/SOIL-Class-0.6.0-教師設定助手.html`。依情況選「首次安裝」「從舊手繪版升級」或「換電腦」。貼入 Project URL 或專案控制台網址後，助手提供該專案的設定連結。新教師使用自己的專用 Supabase 專案。已完成 beta.4 設定的老師只需執行升級 SQL，再新增 `soil-class` 函式，沿用授權碼並保留 `soil-drawing`。
+- 開啟 `outputs/SOIL-Class-Portable-0.6.0.exe`，第一次在主畫面輸入 Project URL 和教師授權碼。私人電腦可選擇加密記住。以後按「開始上課」，學生掃一次 QR Code，老師用原懸浮工具列連續派題、收題、重開、公布答案、再答及下課。無須啟動公開通道。
+- [雲端版驗證結果和限制](docs/class-v6.md) 包含測試方式、延遲、資料保存及實機驗收範圍。
 
 ## 專案目的
 
@@ -82,18 +97,6 @@
    npm.cmd run pack:portable
    ```
 4. **上課全域快捷鍵**：`Alt+A` 框選截圖出題｜`Alt+S` 停止作答｜`Alt+D` 螢幕畫筆｜`Alt+T` 計時｜`Alt+R` 抽籤｜`Alt+Q` QR Code。
-
-## 大班手繪測試版
-
-- 小班可繼續使用 `outputs/SOIL-Class-Portable-0.4.6.exe`。
-- 大班版 `SOIL-Class-Portable-0.5.0-beta.4.exe` 支援每位老師建立自己的 Supabase。先開啟 `SOIL-Class-教師設定助手.html`，在自己的全新專案執行初始化 SQL、部署 soil-drawing 函式，私下保管自己產生的教師授權碼。請勿使用他人的專案或授權碼。
-- 啟動後點「大班手繪測試」，先貼自己的 Project URL，再貼教師授權碼，填寫課堂名稱、手繪題目，選擇螢幕並框選底圖後派題。每個連結支援一題手繪。學生掃描當堂 QR Code，前端使用[共用學生頁](https://soil-class-drawing-pilot.chunyifish.chatgpt.site)，課堂資料及作品存入老師指定的專案。共用頁仍依賴原網站維運。
-- 首次成功派題且勾選記住時，Windows 加密保存一組 Supabase 專案與授權碼。換電腦只需重新輸入，不需再次初始化。共用電腦請取消勾選。同一 Windows 帳戶的其他使用者可沿用授權。切換專案前請備份原授權碼，再選「清除並重新輸入」。beta.3 舊授權沿用原專案。
-- 「進階設定」可更換學生頁。更換後需另填授權碼，僅供本次使用。按「還原預設網址」即可恢復共用頁。
-- 維護者可執行 `python docs/build_teacher_setup.py` 從專案 migration 與 Edge Function 產生完整離線助手。請分發 outputs 的成品，docs 下的 HTML 是模板。
-- 大班請留時間讓學生陸續掃碼，畫完即可交卷。教師看收件數，學生看到「作品已送達」才算成功。停答會拒絕尚未入帳的新作品。學生重新整理後可在原分頁重新入班恢復草稿，請保留同一分頁。關閉分頁、瀏覽器禁止儲存或換裝置都可能無法復原。
-- `tests/` 有合成圖產生器、Chrome 模擬測試與公網負載測試。操作及限制見 [大班手繪測試紀錄](docs/drawing-beta2.md)。
-- Supabase 後端位於 `supabase/`，學生的獨立入口為 `cloud-student.html`。建置後由靜態網站提供入口，暱稱與筆跡只送測試專案。教師授權碼只供教師端使用，請勿發布或打包進學生頁。
 
 ## 作者與授權條款
 
