@@ -14,6 +14,8 @@
 | **小班版 v0.4.6** | 本機執行，不需資料庫 | [下載 Windows 免安裝版](https://github.com/chunyifish/SOIL-Class/releases/download/v0.5.0-beta.2/SOIL-Class-Portable-0.4.6.exe) |
 | **大班版 v0.6.1** | 連接教師自己的 Supabase 專案 | [下載教師包與操作說明](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-Teacher-Kit-0.6.1.zip) ｜ [單獨下載免安裝執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-Portable-0.6.1.exe) |
 
+**大班版亮點**　[四頁介紹 PDF](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-061-highlights.pdf) ｜ [下載四張圖卡與 PDF（ZIP）](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-061-cards.zip) ｜ [查看雲端架構圖](assets/cards/card-3-cloud-architecture.png)
+
 ### 近期介面與操作更新
 
 - **小班版 v0.4.6**：維持免資料庫的本機課堂流程，修正學生入班、交卷逾時重試與手繪底圖顯示。直接下載[小班版最新版](https://github.com/chunyifish/SOIL-Class/releases/download/v0.5.0-beta.2/SOIL-Class-Portable-0.4.6.exe)。
@@ -29,7 +31,6 @@
 
 ## 專案目的
 
-
 **SOIL Class**（SOIL 品牌旗下產品）是一款專為課堂打造的**「截圖即出題」跨軟體互動教學工具**。老師上課時不論使用 **PowerPoint、Word、PDF、Canva 或瀏覽器**，只要在螢幕上準備好題目或教材畫面，按一下 **✂ 截圖出題**（`Alt+A`）框選畫面 → 選擇互動題型 → **Gemini AI 自動辨識畫面原題與選項（或看圖出題）**，幾秒鐘就能送給全班手機掃碼互動！
 
 ## 圖卡速覽（使用教學・功能表・系統技術架構）
@@ -40,8 +41,19 @@
 ### 2. 7 大互動題型與課堂快捷鍵速查表
 ![SOIL Class 7 大互動題型與快捷鍵速查表](assets/cards/card-2-features.png)
 
-### 3. 系統技術架構圖
-![SOIL Class 系統技術架構圖](assets/cards/card-3-architecture.png)
+### 3. 小班版與大班版系統架構
+
+**大班版 v0.6.1｜教師與學生透過 Supabase 交換題目和答案**
+
+| 課堂互動 | 七種題型 | 首次設定 |
+| --- | --- | --- |
+| ![課堂互動](docs/promo-cards/01-課堂互動.png) | ![七種題型](docs/promo-cards/02-七種題型.png) | ![首次設定](docs/promo-cards/03-首次設定.png) |
+
+![SOIL Class 大班版雲端架構](assets/cards/card-3-cloud-architecture.png)
+
+**小班版 v0.4.6｜教師電腦提供課堂服務**
+
+![SOIL Class 小班版本機架構](assets/cards/card-3-architecture.png)
 
 ### 4. 七大題型簡報專用去背標章（可直接貼入簡報）
 ![SOIL Class 七大題型簡報去背標章總覽](assets/badges/preview-all-badges.png)
@@ -55,7 +67,7 @@
 
 > 完整品牌檔案位於 `assets/logo/`（含純圖示版、直式／橫式字標版、暖象牙白圓角方塊 App 圖示版之純向量 `.svg`、透明去背高解析 `.png` 與 7 尺寸 `.ico`），文字均已轉為向量外框、雙眼與葉脈皆採真鏤空透明去背，可直接貼入簡報或用於教學推廣。
 
-### 核心設計與功能（v0.4.6）
+### 小班版介面與功能（v0.4.6）
 
 - **極簡啟動（免事前建題組）**：開啟後只需確認課堂名稱、投影螢幕與 Gemini API Key，點「開始上課」即啟動透明懸浮工具列。
 - **「投影片即題庫」AI 優先自動判讀原題與題型（支援貼標章口頭提問秒發）**：按 `Alt+A` 框選螢幕上的題目（支援 `Win+Shift+S` 風格框選與一鍵截整頁，自動隱藏懸浮層）後，Gemini AI 會先自動判讀講者在簡報／Word／PDF 中預先安排好的題目、原選項與互動題型（亦支援 `[是非]`、`[多選]`、`[點圖]`、`[手繪]`、`[文字雲]`、`[簡答]` 等講者小標籤）；若簡報僅貼上 **SOIL Class 題型標章**（無書面問句、純口頭發問），系統絕不亂編假題，自動以「**請依講者提問作答**」直接送出給全班作答；若無標章且畫面為純圖表、多題或資訊不足，則退回底部選題膠囊列交由老師人工判讀。
@@ -74,12 +86,12 @@
 | 路徑 | 用途說明 |
 | --- | --- |
 | `README.md` | 專案概覽、目錄用途與啟動方式 |
-| `docs/` | 完整真實截圖使用說明書（`docs/USER-GUIDE.md`、`docs/screenshots/`、單檔離線 `docs/SOIL-Class-使用說明書.html`）與 6 張產品推廣圖卡（`docs/promo-cards/`） |
+| `docs/` | 完整真實截圖使用說明書（`docs/USER-GUIDE.md`、`docs/screenshots/`、單檔離線 `docs/SOIL-Class-使用說明書.html`）與 9 張產品推廣圖卡（`docs/promo-cards/`） |
 | `AGENTS.md` | 本專案已知的工作規範、文件維護方式與交付要求 |
 | `TODO.md` | 依優先順序排列的已完成與待辦事項清單 |
 | `PROGRESS.md` | 目前進度、重要決策、阻礙與下一步建議 |
 | `materials/` | 來源資料與競品調研（ClassPoint 初探等） |
-| `assets/` | SOIL Class 官方品牌識別套件（`assets/logo/`，含純向量 SVG／透明 PNG／多尺寸 `.ico`）、Windows 應用程式圖示（`icon.png`／`icon.ico`）、三張教學／架構圖卡（`assets/cards/`）與七大題型簡報去背標章（PNG 於 `assets/badges/`、純向量 SVG 於 `assets/badges/svg/`） |
+| `assets/` | SOIL Class 官方品牌識別套件（`assets/logo/`，含純向量 SVG／透明 PNG／多尺寸 `.ico`）、Windows 應用程式圖示（`icon.png`／`icon.ico`）、四張教學／架構圖卡（`assets/cards/`）與七大題型簡報去背標章（PNG 於 `assets/badges/`、純向量 SVG 於 `assets/badges/svg/`） |
 | `ppt-addin/` | Windows PowerPoint 增益集（`SOIL-Class-Badges.ppam`）、功能區圖示／Ribbon XML／VBA 原始碼、建置腳本與一鍵安裝／移除 `.bat` |
 | `outputs/` | 本機打包輸出物（Windows 免安裝便攜版 `.exe`，已於 `.gitignore` 排除並改由 GitHub Releases 提供下載） |
 | `electron/` | Electron 主進程、透明懸浮視窗、螢幕截圖、Express/Socket.IO 伺服器、本機設定、雙公網通道與 Gemini AI 辨識出題服務 |
