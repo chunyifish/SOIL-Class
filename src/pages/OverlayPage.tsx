@@ -176,6 +176,15 @@ export const OverlayPage: React.FC = () => {
     return () => unsubCmd();
   }, [startSnipCapture]);
 
+  const handleCloseAiModal = useCallback(() => {
+    setCroppedUrl(null);
+    pointerOverInteractiveRef.current = false;
+  }, []);
+
+  const handleLaunchedAiModal = useCallback(() => {
+    setShowResults(false);
+  }, []);
+
   if (!session) return null;
 
   const connectedCount = session.participants.filter((p) => p.connected).length;
@@ -202,13 +211,8 @@ export const OverlayPage: React.FC = () => {
         visible={Boolean(croppedUrl)}
         screenshotUrl={croppedUrl}
         onResnip={startSnipCapture}
-        onClose={() => {
-          setCroppedUrl(null);
-          pointerOverInteractiveRef.current = false;
-        }}
-        onLaunched={() => {
-          setShowResults(false);
-        }}
+        onClose={handleCloseAiModal}
+        onLaunched={handleLaunchedAiModal}
         onHoverChange={handleHoverChange}
         onDragStateChange={handleDragStateChange}
       />

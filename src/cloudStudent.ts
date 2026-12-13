@@ -19,8 +19,17 @@ export class CloudStudent {
   private state?: StudentViewState;
   private generation = 0;
   private pending = false;
+  private refreshing = false;
+  private degraded = false;
+  private wakeBound = false;
   private timer?: number;
   private failures = 0;
+  private onWake = () => {
+    if (!this.connected || !this.publishable || this.pending || this.refreshing) return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    window.clearTimeout(this.timer);
+    void this.refresh();
+  };
   constructor(private api:string, private room:string){
     const key = 'soil-guest:'+api+':'+room;
     this.token = localStorage.getItem(key) || crypto.randomUUID();
@@ -36,12 +45,25 @@ export class CloudStudent {
   connect(){
     const current = ++this.generation;
     this.connected = true;
+    this.degraded = false;
+    if (!this.wakeBound) {
+      this.wakeBound = true;
+      document.addEventListener('visibilitychange', this.onWake);
+      window.addEventListener('online', this.onWake);
+    }
     queueMicrotask(()=>{ if(current===this.generation) this.fire('connect',undefined); });
     return this;
   }
   disconnect(){
     this.generation++;
     this.connected=false;
+    this.refreshing=false;
+    this.degraded=false;
+    if (this.wakeBound) {
+      this.wakeBound = false;
+      document.removeEventListener('visibilitychange', this.onWake);
+      window.removeEventListener('online', this.onWake);
+    }
     window.clearTimeout(this.timer);
     return this;
   }
@@ -49,33 +71,56 @@ export class CloudStudent {
     this.disconnect();
     this.fire('session:ended',undefined);
   }
-  private schedule(){
+  private schedule(delayMs?:number){
     window.clearTimeout(this.timer);
-    if(this.connected) this.timer=window.setTimeout(()=>this.refresh(),2800+Math.random()*1400);
+    if(this.connected && this.publishable){
+      const waitMs = delayMs ?? (2800+Math.random()*1400);
+      this.timer=window.setTimeout(()=>this.refresh(),waitMs);
+    }
   }
   private async refresh(){
-    if(this.pending) return;
+    if(this.pending || this.refreshing || !this.connected || !this.publishable) return;
     const current=this.generation;
+    this.refreshing=true;
+    let nextDelay:number|undefined;
     try{
       const res=await fetch(this.api+'/rest/v1/rpc/soil_view',{
         method:'POST',headers:{apikey:this.publishable,'Content-Type':'application/json'},
-        body:JSON.stringify({r:this.room,token:this.token}),signal:AbortSignal.timeout(8500),redirect:'error'
+        body:JSON.stringify({r:this.room,token:this.token}),signal:AbortSignal.timeout(10000),redirect:'error'
       });
+      if(res.status===401 || res.status===403){
+        if(current===this.generation){
+          this.publishable='';
+          this.disconnect();
+          this.fire('disconnect','network');
+          const retry=this.generation;
+          this.timer=window.setTimeout(()=>{if(retry===this.generation)this.connect();},2500);
+        }
+        return;
+      }
       if(!res.ok) throw Error();
       const view=await res.json();
       if(current!==this.generation) return;
       if(view.ended) return this.ended();
       this.failures=0;
+      this.degraded=false;
       this.state=view;
       this.fire('session:state',view);
     }catch{
-      if(current===this.generation && ++this.failures>=2){
-        this.disconnect();
-        this.fire('disconnect','network');
-        const retry=this.generation;
-        this.timer=window.setTimeout(()=>{if(retry===this.generation)this.connect();},2500);
+      if(current===this.generation){
+        this.failures++;
+        if(this.failures>=2 && !this.degraded){
+          this.degraded=true;
+          this.fire('disconnect','network');
+        }
+        nextDelay=Math.min(7000,1500*this.failures)+Math.random()*1000;
       }
-    }finally{ if(current===this.generation) this.schedule(); }
+    }finally{
+      if(current===this.generation){
+        this.refreshing=false;
+        this.schedule(nextDelay);
+      }
+    }
   }
   private async send(op:'join'|'submit',input:Payload):Promise<Reply>{
     if(this.pending || !this.connected) return {ok:false,error:'請稍候再送出。'};

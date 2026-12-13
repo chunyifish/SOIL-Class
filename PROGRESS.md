@@ -1,12 +1,23 @@
 # PROGRESS
 
 - **更新日期**　2026-12-13
-- **目前狀態**　雙版本並行：小班本機版維持 `v0.4.6`（免資料庫）；大班雲端版 `v0.6.1`（教師自有 Supabase 一鍵部署）已打包為 Windows 免安裝檔與教師包，以 [GitHub 預發行](https://github.com/chunyifish/SOIL-Class/releases/tag/v0.6.1) 提供試教（詳見 [部署說明](docs/class-v6-deploy.md) 與 [驗證紀錄](docs/class-v6.md)）。兩版圖卡、架構圖、選版指南與下載連結皆已發布至 GitHub `main`（至 `25d61d8`）。
-- **最新驗證摘要（2026-12-13）**　已完成專用空白 Supabase 專案真實短效權杖一鍵部署、內建師生連線測試與實體手機掃碼入班（1 人），以及合成資料 300 人七題型分批模擬（手繪 300/300 相符）與 300 人背景查詢（3,437 次零失敗，紀錄於 [七題型](outputs/class-load-300-current.log)、[背景查詢](outputs/class-online-300-current.log)）。模擬為每批最多 24 人、批次起點間隔至少 830 ms，**不代表同秒 300 人湧入或真實教室網路**；真實手機作答／手繪、長時間連線、Windows 投影與 Gemini 流程尚未驗證。
-- **本輪收工補充（2026-12-13）**　針對將大班版複製至 USB 換電腦使用的情境，已確認便攜版可直接複製使用，不需在新電腦重跑 Supabase 部署；新電腦需重新填入既有 Project URL 與備份的教師授權碼，若使用 Gemini 功能則另設定該電腦的 Gemini API Key（屬設定指引，尚未於第二台電腦實測）。
-- **下次開工第一步**　從 GitHub Releases 下載 `v0.6.1` 教師包，在另一台 Windows 電腦依 USB 情境啟動便攜版，填入既有 Supabase Project URL 與教師授權碼，先確認師生連線，再用實體手機完成一題一般作答及一題手繪交卷，記錄手機走 Wi-Fi 或行動網路。驗收標準：新電腦無需部署即可連上既有專案、作答與手繪作品均在教師端正確顯示。
+- **目前狀態**　雙版本皆已完成實戰缺陷修復與百人／三百人混合彩排驗證：
+  - **小班本機版 `v0.4.7`**：免資料庫本機架構，根治選題期間偶發重跑 Gemini 判讀，新增底圖瘦身（`960px / JPEG 70`）、手機載圖 `0～1.8 秒` 錯峰與 2 次自動重試，以及主畫面／QR 卡片「**自動 / Cloudflare / Pinggy**」公開通道手動切換。
+  - **大班雲端版 `v0.6.2`（預發行）**：根治雲端 1.75 秒輪詢導致截圖自動判讀無限跳動 Bug、強化 `CloudStudent` 抗爆量重連與鎖屏喚醒同步（已編進本機 `dist/cloud-student.html`，待同步部署至公開託管學生頁），並補齊大／小班混合彩排腳本與 10 分鐘單人真機驗收清單（[docs/class-v6-self-check.md](docs/class-v6-self-check.md)）。
+- **最新混合彩排實測摘要（2026-12-13）**：
+  - **大班版 `v0.6.2`（Supabase）100 人同秒爆量（`burst`）**：入班 100/100（`p95 225ms`）、底圖 200/200 零失敗、手繪 100/100（`p95 2.16s`、最慢 `2.31s`）、文字雲 100/100（`p95 539ms`）、背景輪詢 5,446 次零失敗（`p95 120ms`）；估算僅佔免費月額度 Edge Functions `0.07%`、下載 `0.46%`（[紀錄](outputs/rehearsal-100-burst-2026-12-13T12-18-37.log)）。
+  - **大班版 `v0.6.2`（Supabase）300 人自然課堂（`natural`）**：入班 300/300（`p95 169ms`）、底圖 300/300 零失敗、手繪 300/300（`p95 549ms`、最慢 `848ms`）、背景輪詢 16,056 次零失敗（`p95 110ms`）；估算佔免費月額度 Edge Functions `0.12%`、下載 `0.65%`（[紀錄](outputs/rehearsal-300-natural-2026-12-13T12-31-51.log)）。
+  - **小班版 `v0.4.7`（Cloudflare 主通道）100 人自然課堂（`natural`）**：入班 100/100（WS 100、0 斷線、`p95 508ms`）、底圖 200/200 零重試零失敗（平均約 `44 KB`/張）、手繪 100/100（`p95 26ms`、最慢 `31ms`）、文字雲 100/100（`p95 47ms`）（[紀錄](outputs/rehearsal-local-100-natural-2026-12-13T14-07-56.log)）。
+  - **小班版 `v0.4.7`（Pinggy 443 免費備援）100 人對照**：底圖瘦身與錯峰重試將 `burst` 底圖失敗率由 `39.6%`（57/144）降至 `14.4%`（19/132），但免費單條 SSH 隧道同時轉發連線上限約 65–95 條，故 Pinggy 明確定位為 **40 人內小班救火備援**（[紀錄1](outputs/rehearsal-local-100-burst-2026-12-13T13-41-35.log)、[紀錄2](outputs/rehearsal-local-100-natural-2026-12-13T14-14-19.log)、[紀錄3](outputs/rehearsal-local-100-burst-2026-12-13T14-24-46.log)）。
+- **下次開工第一步**　將已編譯的新版雲端學生頁（`dist/cloud-student.html` 及對應資源，含 `CloudStudent` 抗爆量重連與喚醒同步）同步部署至公開固定託管網站，再於另一台 Windows 電腦（USB 便攜情境）搭配實體手機（4G/5G 行動網路）完成跨機連線、手繪合成與鎖屏喚醒驗收。
 
 ## 已完成
+
+- **v0.6.2 大班版修復、v0.4.7 小班版強化與雙版混合彩排實測（2026-12-13）**：
+  - **修復教師端截圖自動判讀重跑 Bug**（大班 `v0.6.2` 與小班 `v0.4.7` 同步修補）：於 `OverlayPage.tsx` 穩定 `onClose`/`onLaunched` 回呼，並將 `AiQuestionModal.tsx` 初始化 `useEffect` 鎖定僅依賴 `[visible, screenshotUrl]`，徹底消除大班版每 1.75 秒輪詢造成無限循環跳動與重打 Gemini API（以及小班版遇學生入班偶發重跑）問題。
+  - **強化大班雲端學生端抗爆量重連與喚醒同步**（`src/cloudStudent.ts`、`src/pages/StudentPage.tsx`）：已入班拿到 `publishable` 後，輪詢遇塞車改原地退避重試，不再強制 `disconnect()` 重打 `join` Edge Function 或踢回登入頁，恢復後自動切回綠燈；新增 `visibilitychange`/`online` 監聽於解鎖或切回分頁時立即補查新題（已通過單元模擬驗證 `CLOUD_STUDENT_RESILIENCE_PASS`，待同步部署至公開託管站點）。
+  - **小班本機版 `v0.4.7` 強化與獨立封裝**：整合 `v0.4.6` 手繪收件改進與防重跑修復；新增 `electron/main.ts` 題目底圖壓縮（`960px / JPEG 70`）、手機端 `StudentDrawingPad.tsx`／`StudentPage.tsx` `0～1.8 秒` 錯峰載圖與 2 次自動重試，以及主畫面與 QR 卡片「`自動 / Cloudflare / Pinggy`」三段公開通道手動切換（獨立通過 `typecheck`、`build`、ASAR 143 模組與 `cloudflared.exe` 完整性驗證）。
+  - **建立大／小班混合彩排工具與單人真機驗收清單**：新增 [tests/class-rehearsal.mjs](tests/class-rehearsal.mjs)（`npm.cmd run rehearsal`）、[tests/local-rehearsal.mjs](tests/local-rehearsal.mjs)（`npm.cmd run rehearsal:local`）與 [docs/class-v6-self-check.md](docs/class-v6-self-check.md)，支援純 Node 960×540 彩色透明手繪 PNG、自然／同秒爆量／保守三種節奏與結案報告自動存檔至 `outputs/`，並完成五場真實大／小班 100～300 人混合彩排實測。
 
 - **雙版本圖卡與架構圖發布（2026-12-13）**：
   - **大班版 `v0.6.1` 圖卡與雲端架構圖**（`e06cf11`）：依教師端、學生端與雲端函式核對架構，從 `assets/cards/large-class-061.html` 匯出四張圖卡與四頁 PDF，並發布至 GitHub 首頁與 `v0.6.1` Release（PDF、ZIP 連結皆回應 HTTP 200）。
@@ -169,9 +180,10 @@
 ## 未完成工作、已知問題與待確認事項
 
 - **高優先未完成（實機與教室驗證）**：
-  1. `v0.6.1` 第二台 Windows 電腦（USB 便攜情境）連線既有專案，並以實體手機實測一般作答、手繪上傳（記錄 Wi-Fi／行動網路路徑）、Windows 投影與 Gemini 流程。
-  2. 真實教室網路分級實測（20 人 → 50 人 → 大班）、同秒交卷、整堂長時間連線、圖片流量與資料清理需求驗證。
-  3. 使用另一位老師的獨立新 Supabase 專案實測一鍵部署／離線助手、手機交卷與資料隔離。
+  1. 將新版雲端學生頁（含 `CloudStudent` 抗爆量重連與喚醒同步）同步更新至公開固定託管網站。
+  2. `v0.6.2` 第二台 Windows 電腦（USB 便攜情境）連線既有專案，並以實體手機（4G/5G 行動網路）實測七題型、手繪合成、鎖屏喚醒、Windows 投影與 Gemini 流程。
+  3. 整堂 60 分鐘長時連線、真實多機教室網路與圖片資料清理策略驗證。
+  4. 使用另一位老師的獨立新 Supabase 專案實測一鍵部署／離線助手、手機交卷與資料隔離。
 - **低優先選做**：
   1. 軟體介面內 `src/components/BrandLogo.tsx` 與 `public/soil-logo.jpg` 改為新版 F3 Logo。
   2. 課後作答紀錄匯出（CSV / Excel）、積分／星星排行榜、手機講師遙控頁。

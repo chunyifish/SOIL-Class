@@ -11,8 +11,8 @@
 
 | 版本 | 適用方式 | 最新下載 |
 | --- | --- | --- |
-| **小班版 v0.4.6** | 本機執行，不需資料庫 | [下載 Windows 免安裝版](https://github.com/chunyifish/SOIL-Class/releases/download/v0.5.0-beta.2/SOIL-Class-Portable-0.4.6.exe) |
-| **大班版 v0.6.1** | 連接教師自己的 Supabase 專案 | [下載教師包與操作說明](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-Teacher-Kit-0.6.1.zip) ｜ [單獨下載免安裝執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-Portable-0.6.1.exe) |
+| **小班版 v0.4.7** | 本機執行，不需資料庫 | [下載 Windows 免安裝版](https://github.com/chunyifish/SOIL-Class/releases/download/v0.4.7/SOIL-Class-Portable-0.4.7.exe) |
+| **大班版 v0.6.2** | 連接教師自己的 Supabase 專案 | [下載教師包與操作說明](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Teacher-Kit-0.6.2.zip) ｜ [單獨下載免安裝執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Portable-0.6.2.exe) |
 
 **小班版亮點**　[九頁介紹 PDF](docs/promo-cards/SOIL-Class-046.pdf?raw=true) ｜ [下載九張圖卡與 PDF（ZIP）](docs/promo-cards/SOIL-Class-046.zip?raw=true) ｜ [小班本機版架構圖](assets/cards/card-3-local-architecture.png)
 
@@ -22,8 +22,8 @@
 
 ### 近期介面與操作更新
 
-- **小班版 v0.4.6**：維持免資料庫的本機課堂流程，修正學生入班、交卷逾時重試與手繪底圖顯示。直接下載[小班版最新版](https://github.com/chunyifish/SOIL-Class/releases/download/v0.5.0-beta.2/SOIL-Class-Portable-0.4.6.exe)。
-- **大班版 v0.6.1**：沿用教師主畫面與懸浮工具列，同一張 QR Code 可讓學生連續參與七種作答；新增雲端專案一鍵部署。首次使用請下載[大班版教師包](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-Teacher-Kit-0.6.1.zip)，既有專案可下載[大班版最新版執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-Portable-0.6.1.exe)。
+- **小班版 v0.4.7**：維持免資料庫本機課堂流程，新增主畫面與 QR 卡片之 **「自動 / Cloudflare / Pinggy」公開通道手動切換**；將發送給學生的題目底圖壓縮為 `960px / JPEG 70`（流量減半）並於手機端加上 `0～1.8 秒` 錯峰載圖與 2 次自動重試；同時根治選題期間遇學生入班偶發重跑 Gemini 判讀。實測 Cloudflare 主通道 100 人含手繪全數成功（0 失敗、手繪 `p95 26ms`）；Pinggy 備援通道建議用於 40 人內小班。直接下載[小班版最新版](https://github.com/chunyifish/SOIL-Class/releases/download/v0.4.7/SOIL-Class-Portable-0.4.7.exe)。
+- **大班版 v0.6.2**：修復大班雲端同步造成截圖自動判讀每 1.75 秒重複跳動的問題，強化雲端學生端抗爆量重連與鎖屏喚醒同步，並新增大／小班混合彩排腳本（`npm.cmd run rehearsal` / `rehearsal:local`）與單人真機驗收清單（[docs/class-v6-self-check.md](docs/class-v6-self-check.md)）。以真實教師端完成 100 人同秒爆量與 300 人自然課堂手繪實測，全數 0 失敗。首次使用請下載[大班版教師包](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Teacher-Kit-0.6.2.zip)，既有專案可直接下載[大班版最新版執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Portable-0.6.2.exe)。
 
 ## 大班版 v0.6.1 一鍵部署（預發行）
 
@@ -121,7 +121,7 @@
 > Windows PowerShell 若因執行原則限制無法直接執行 `npm`，請使用 `npm.cmd`。
 
 1. **直接執行免安裝便攜版（推薦直接帶進教室使用）**：
-   - 點兩下 `outputs/SOIL-Class-Portable-0.4.6.exe` 即可啟動（免安裝 Node.js，內含 `cloudflared.exe` 與 `ssh2` 備援通道）。
+   - 小班版點兩下 `outputs/SOIL-Class-Portable-0.4.7.exe`（免安裝 Node.js 與資料庫，內含 `cloudflared.exe` 與 `ssh2` Pinggy 備援並支援手動切換）；大班版點兩下 `outputs/SOIL-Class-Portable-0.6.2.exe`。
 2. **開發環境啟動**：
    - 點兩下專案根目錄的 `啟動 SOIL Class.bat`，或執行 `npm.cmd start`（修改程式碼後執行 `npm.cmd run dev`）。
 3. **重新打包 Windows 免安裝便攜版 `.exe`**：

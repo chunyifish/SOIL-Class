@@ -167,6 +167,10 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
 
   const requestSeqRef = useRef(0);
   const savedMcqOptionsRef = useRef<string[] | null>(null);
+  const onLaunchedRef = useRef(onLaunched);
+  const onCloseRef = useRef(onClose);
+  onLaunchedRef.current = onLaunched;
+  onCloseRef.current = onClose;
 
   const { dragHandleProps, transformStyle, isDragging, resetPosition } = useDraggable(
     visible,
@@ -188,10 +192,10 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
           ? img
           : undefined
       );
-      onLaunched();
-      onClose();
+      onLaunchedRef.current();
+      onCloseRef.current();
     },
-    [screenshotUrl, onLaunched, onClose]
+    [screenshotUrl]
   );
 
   const runAutoDetect = useCallback(
@@ -255,6 +259,9 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
     [launchNow]
   );
 
+  const runAutoDetectRef = useRef(runAutoDetect);
+  runAutoDetectRef.current = runAutoDetect;
+
   useEffect(() => {
     const initSeq = ++requestSeqRef.current;
     savedMcqOptionsRef.current = null;
@@ -277,22 +284,22 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
       setUseAi(hasKey);
 
       if (hasKey && s.autoDetectSlideQuestion !== false) {
-        runAutoDetect(screenshotUrl, s);
+        runAutoDetectRef.current(screenshotUrl, s);
       }
     });
-  }, [visible, screenshotUrl, runAutoDetect]);
+  }, [visible, screenshotUrl]);
 
   useEffect(() => {
     if (!visible) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         requestSeqRef.current += 1;
-        onClose();
+        onCloseRef.current();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [visible, onClose]);
+  }, [visible]);
 
   if (!visible || !screenshotUrl) return null;
 

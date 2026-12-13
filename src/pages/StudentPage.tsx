@@ -126,6 +126,9 @@ export const StudentPage: React.FC<{cloud:{api:string;room:string}}> = ({cloud})
     });
 
     socket.on('session:state', (nextState: StudentViewState) => {
+      setSocketConnected(true);
+      setReconnecting(false);
+      setErrorMsg('');
       const nextQKey = nextState.activeQuestion
         ? `${nextState.activeQuestion.question.id}#${nextState.activeQuestion.roundNumber}`
         : null;
