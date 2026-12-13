@@ -13,11 +13,11 @@
 
 **[下載大班版教師包（含操作說明）](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-Teacher-Kit-0.6.1.zip)** ｜ [單獨下載免安裝執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-Portable-0.6.1.exe)
 
-首次安裝請先用專用空白專案試教。真實短效權杖寫入空白專案及部署函式的完整流程仍待實測。
+2026-12-13 已在專用空白 Supabase 專案完成真實短效權杖部署，並以實體手機掃 QR Code 加入，教師端人數更新為 1。這次驗證涵蓋首次部署與手機入班，未涵蓋題目作答、手繪交卷、長時間連線或大班負載。
 
 解壓縮後開啟 `SOIL-Class-Portable-0.6.1.exe`，在「Supabase 雲端設定」展開一鍵部署。使用短效專案權杖，選擇專用專案，按「一鍵部署」。請備份教師授權碼並撤銷短效權杖。既有 v0.6.0 可沿用原設定。詳見 [安裝、升級與重試](docs/class-v6-deploy.md)。
 
-建置時由 `docs/class-setup.cjs` 從資料庫腳本及課堂函式產生隨程式打包的部署內容。權杖不會寫入設定檔。測試結果及尚待實測項目見 [進度紀錄](PROGRESS.md)。
+建置時由 `docs/class-setup.cjs` 從資料庫腳本及課堂函式產生隨程式打包的部署內容。權杖不會寫入設定檔。新教師完整操作步驟、常見錯誤與驗證範圍見 [安裝、升級與重試](docs/class-v6-deploy.md)；其他待測項目見 [進度紀錄](PROGRESS.md)。
 
 ## v0.6.0 雲端大班版（本機測試包）
 
