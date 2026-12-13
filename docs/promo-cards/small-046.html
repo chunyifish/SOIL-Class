@@ -1,0 +1,69 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>SOIL Class 小班版｜教學圖卡</title>
+<style>
+*{box-sizing:border-box;print-color-adjust:exact}
+@page{size:1600px 900px;margin:0}
+body{margin:0;color:#143f34;background:#ddd;font-family:"Microsoft JhengHei",sans-serif}
+section{position:relative;width:1600px;height:900px;background:#faf8ee;padding:54px 80px;break-after:page;overflow:hidden}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between}
+header{font-size:25px;letter-spacing:2px;font-weight:bold}
+header img{width:240px}
+footer{position:absolute;bottom:38px;left:80px;right:80px;padding-top:19px;border-top:2px solid #163f3435;font-size:23px}
+footer b{letter-spacing:4px}a{color:inherit;text-decoration:none}
+h1,h2,p{margin:0}h1{font-size:68px;line-height:1.25;letter-spacing:-2px;margin:33px 0 22px}
+h2{font-size:39px}p{font-size:30px;line-height:1.6}strong{color:#086744}
+.hero,.dark{background:#124c3c;color:#fffef6}
+.hero header img{background:#faf8ee;padding:9px 16px;border-radius:14px;width:260px}
+.hero footer{border-color:#ffffff45}
+.hero h1{font-size:82px;margin:107px 0 34px}.hero span,.dark strong{color:#d8f48a}
+.hero .big{position:absolute;left:757px;top:230px;width:763px;transform:rotate(-3deg);border:10px solid #082e23}
+.hero .mobile{position:absolute;top:370px;right:113px;width:201px;transform:rotate(6deg)}
+.big,.mobile{display:block;border-radius:22px;box-shadow:0 15px 32px #163b3026}
+.mobile{border:9px solid #12382f;border-radius:33px;width:224px}
+.hero p{font-size:32px;line-height:1.8}
+.row{margin-top:34px;gap:32px}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:38px}
+.step,.panel{background:#e2eddc;border-radius:26px;padding:32px 36px}
+.step{min-height:217px;display:flex;gap:29px}.step:last-child{background:#124c3c;color:white}
+.step b{font:bold 46px Arial;color:#477d39}.step:last-child b{color:#d8f48a}
+.step p,.panel p{margin-top:13px;font-size:29px}
+aside{width:535px}aside h2{margin-bottom:9px}aside p{margin-bottom:23px;font-size:28px}
+aside p:last-child{margin-bottom:0}
+kbd{font:bold 26px Arial;background:#d6eda0;color:#143f34;padding:7px 12px;border-radius:10px;display:inline-block;vertical-align:middle}
+.note{font-size:26px;padding-left:20px;border-left:7px solid #80af42;margin-top:26px}
+.types{display:grid;grid-template-columns:690px 1fr;gap:55px;align-items:center}
+.question{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #afc8b8;padding:9px 0;font-size:26px}
+.question img{width:126px;height:54px;object-fit:contain}
+.panel{width:704px;padding:28px 36px}.panel.dark{background:#124c3c}
+.panel h2{font-size:45px;margin-bottom:17px}.panel p{font-size:27px;line-height:1.45;border-top:1px solid #809b88;padding-top:13px}
+.panel small{font-size:25px}.panel strong{font-size:31px}
+.phones{display:flex;gap:31px}figure{margin:0;text-align:center;font-size:24px;font-weight:bold}figcaption{margin-top:13px}
+.badges{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.badges img{height:50px}
+</style><body>
+<script>
+const root='https://github.com/chunyifish/SOIL-Class'
+const download=root+'/releases/download/v0.5.0-beta.2/SOIL-Class-Portable-0.4.6.exe'
+const names=['是非','單選','多選','點圖','手繪','文字雲','簡答']
+const icon=i=>'<img src="../../assets/badges/svg/0'+(i+1)+'-'+names[i]+'.svg" alt="'+names[i]+'">'
+const shot=(name,w)=>'<img class="big" width="'+w+'" src="../screenshots/'+name+'.png">'
+const phone=name=>'<img class="mobile" src="../screenshots/'+name+'.png">'
+function card(id,label,body){
+const compare=id==='09'
+document.body.insertAdjacentHTML('beforeend','<section class="'+(id==='01'?'hero':'')+'"><header><img src="../../assets/logo/soil-class-logo-horizontal.svg">'+(compare?'小班版 v0.4.6　 /　 大班版 v0.6.1 預發行':'本機小班版　 /　 v0.4.6')+'</header>'+body+'<footer><b>'+id+'　 /　 '+label+'</b><a href="'+(compare?root:download)+'">'+(compare?'選擇版本':'下載小班版')+'　 ↗　 github.com/chunyifish/SOIL-Class</a></footer></section>')
+}
+card('01','小班版亮點','<h1>打開原有簡報<br><span>框選就能出題</span></h1><p>老師用 Windows 免安裝版開課，<br>不用設定雲端資料庫。<br>學生掃碼就能用手機回答。</p>'+shot('09-overlay-results-mcq',763)+phone('13-student-mcq'))
+card('02','快速上手','<h1>四個步驟，帶全班做第一題</h1><div class="steps">'+[
+['老師開課','開啟免安裝執行檔，確認課堂名稱和投影螢幕，按「開始上課」。'],
+['學生掃碼','按 Alt + Q 顯示 QR Code。學生掃碼後輸入姓名，加入課堂。'],
+['框選題目','按 Alt + A 框選教材畫面，選擇題型。若用 AI 辨識，先核對題目再送出。'],
+['一起看結果','確認收件人數，按 Alt + S 停止作答。按「顯示結果」，請學生分享思路。']
+].map(([t,d],i)=>'<div class="step"><b>0'+(i+1)+'</b><div><h2>'+t+'</h2><p>'+d+'</p></div></div>').join('')+'</div>')
+card('03','七種題型','<h1>同一張校園地圖，可以怎麼問？</h1><div class="types"><div>'+[
+'操場在校門的北邊嗎？','哪棟建築在操場西北方？','哪些地方有遮蔭？','點出你會集合的位置。','畫出你到圖書館的路線。','用關鍵字形容這條路。','你為什麼選這條路？'
+].map((q,i)=>'<div class="question">'+icon(i)+q+'</div>').join('')+'</div><div><svg viewBox="0 0 680 455" width="680" style="background:#dcebd9;border-radius:28px;font-size:24px;font-weight:bold;fill:#164535"><path d="M324 455V285H108V90H535V350H324M324 285L535 90" stroke="#fffdf4" stroke-width="32" fill="none"/><rect x="33" y="40" width="164" height="101" rx="12" fill="#18503b"/><text x="78" y="100" fill="white">圖書館</text><rect x="423" y="38" width="170" height="101" rx="12" fill="#f3cb87"/><text x="471" y="99">教學樓</text><rect x="166" y="149" width="205" height="106" rx="53" fill="#ae593c"/><rect x="181" y="164" width="175" height="76" rx="38" fill="#fcf5d5"/><text x="245" y="212">操場</text><g fill="#78ac54" stroke="#427d47" stroke-width="4"><circle cx="54" cy="180" r="22"/><circle cx="54" cy="237" r="22"/><circle cx="54" cy="294" r="22"/><circle cx="172" cy="341" r="25"/><circle cx="234" cy="341" r="25"/><circle cx="601" cy="218" r="28"/><circle cx="601" cy="290" r="28"/></g><path d="M626 88L641 45L656 88L641 80Z"/><text x="629" y="33">北</text><rect x="266" y="386" width="116" height="52" rx="10" fill="#18503b"/><text x="300" y="420" fill="white">校門</text><text x="457" y="410" font-size="19">校園示意圖</text></svg></div></div>')
+card('04','AI 截圖出題','<h1>把投影片上的題目送到學生手機</h1><div class="row">'+shot('06-overlay-ai-review-card',870)+'<aside><h2><kbd>Alt + A</kbd>　框選畫面</h2><p>把題幹和所有選項一起框進去。也能從 PDF 或網頁擷取。</p><h2>核對 AI 辨識結果</h2><p>設定 Gemini API 金鑰後，可讓 AI 辨識題型與選項。確認內容再送出。</p><h2>也能手動選題型</h2><p>未設定 AI 時，直接選擇題型，搭配截圖提問。</p></aside></div>')
+card('05','懸浮教學工具','<h1>留在投影片上，帶學生想、畫、說</h1><div class="row"><aside><h2><kbd>Alt + T</kbd>　倒數計時</h2><p>先給全班 30 秒，想一想選擇的理由。</p><h2><kbd>Alt + D</kbd>　螢幕畫筆</h2><p>圈出題幹中的關鍵字，提醒大家再看一次。</p><h2><kbd>Alt + R</kbd>　隨機抽籤</h2><p>抽一位同學，請他說明判斷依據。</p></aside>'+shot('11-overlay-tools-timer-picker',870)+'</div>')
+card('06','學生手機作答','<h1>學生掃碼加入，換題不用重掃</h1><div class="row"><div class="phones">'+['12-student-join','13-student-mcq','14-student-pin'].map((s,i)=>'<figure>'+phone(s)+'<figcaption>'+['輸入姓名','選擇答案','點選位置'][i]+'</figcaption></figure>').join('')+'</div><aside style="width:570px"><h2>保留原本的分頁</h2><p>用手機瀏覽器加入，免裝 App。老師送出下一題時，畫面就會更新。</p><h2>手繪題先等底圖出現</h2><p>在圖上畫好後再送出。交卷逾時會保留筆跡，可直接重送。</p><h2>加入逾時也能重試</h2><p>先確認網路連線，再重新加入課堂。</p></aside></div>')
+card('07','PowerPoint 增益集','<h1>先貼題型標章，上課再口頭提問</h1><div class="row">'+shot('01-ppt-ribbon-soil-tab',822)+'<aside style="width:565px"><h2>備課時</h2><p>安裝 Windows PowerPoint 增益集並重開簡報。從「SOIL Class」分頁插入題型標章。</p><h2>上課時</h2><p>按 Alt + A 框選含標章的畫面。使用 AI 辨識時，若只有標章、沒有書面問句，學生會看到「請依講者提問作答」。</p><div class="badges">'+names.map((_,i)=>icon(i)).join('')+'</div></aside></div>')
+document.body.insertAdjacentHTML('beforeend','<section><img style="position:absolute;inset:0;width:100%" src="../../assets/cards/card-3-local-architecture.png"><div style="position:absolute;left:80px;bottom:38px;background:#faf8ee;font-size:23px;font-weight:bold;letter-spacing:4px">08　 /　 小班版系統架構　</div></section>')
+card('09','版本比較','<h1>這堂課，該選哪一版？</h1><div class="row"><div class="panel"><h2>小班版　<small>v0.4.6</small></h2><strong>想用自己的電腦直接開課</strong><p>下載 Windows 免安裝版，免設資料庫。</p><p>學生經網路通道或區域網路連到教師電腦，課堂中要保持電腦連線。</p><p>一般課堂建議 100 人以內。手繪題建議 50 人以內，或由各組代表作答。</p></div><div class="panel dark"><h2>大班版　<small>v0.6.1 預發行</small></h2><strong>大班授課，想用雲端收件</strong><p>先用教師包部署自己的 Supabase 專案。</p><p>師生透過網際網路連到雲端。教師需管理課堂資料、儲存空間與流量。</p><p>已完成 300 人分批模擬，尚未驗證 300 支手機同時連線。建議先試教。</p></div></div><p class="note">兩版都能截圖出題、使用七種題型，學生掃碼後即可用瀏覽器作答。</p>')
+</script></body></html>

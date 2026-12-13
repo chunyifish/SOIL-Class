@@ -14,7 +14,11 @@
 | **小班版 v0.4.6** | 本機執行，不需資料庫 | [下載 Windows 免安裝版](https://github.com/chunyifish/SOIL-Class/releases/download/v0.5.0-beta.2/SOIL-Class-Portable-0.4.6.exe) |
 | **大班版 v0.6.1** | 連接教師自己的 Supabase 專案 | [下載教師包與操作說明](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-Teacher-Kit-0.6.1.zip) ｜ [單獨下載免安裝執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-Portable-0.6.1.exe) |
 
+**小班版亮點**　[九頁介紹 PDF](docs/promo-cards/SOIL-Class-046.pdf?raw=true) ｜ [下載九張圖卡與 PDF（ZIP）](docs/promo-cards/SOIL-Class-046.zip?raw=true)
+
 **大班版亮點**　[四頁介紹 PDF](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-061-highlights.pdf) ｜ [下載四張圖卡與 PDF（ZIP）](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-061-cards.zip) ｜ [查看雲端架構圖](assets/cards/card-3-cloud-architecture.png)
+
+![小班版與大班版怎麼選](assets/cards/edition-guide.png)
 
 ### 近期介面與操作更新
 
@@ -35,11 +39,23 @@
 
 ## 圖卡速覽（使用教學・功能表・系統技術架構）
 
-### 1. 4 步驟快速上手指南
-![SOIL Class 4 步驟快速上手指南](assets/cards/card-1-quickstart.png)
+### 1. 小班版快速上手
 
-### 2. 7 大互動題型與課堂快捷鍵速查表
-![SOIL Class 7 大互動題型與快捷鍵速查表](assets/cards/card-2-features.png)
+![小班版快速上手](assets/cards/card-1-quickstart.png)
+
+### 2. 七種題型與教學示例
+
+![校園地圖的七種問法](assets/cards/card-2-features.png)
+
+點選圖卡可放大。操作畫面沿用 v0.4.4 教學截圖，說明已更新至 v0.4.6。
+
+| 小班版亮點 | AI 截圖出題 | 懸浮教學工具 |
+| --- | --- | --- |
+| ![小班版亮點](docs/promo-cards/promo-01-hero.png) | ![截圖出題](docs/promo-cards/promo-02-zero-prep-ai.png) | ![教學工具](docs/promo-cards/promo-04-zero-obstruction.png) |
+
+| 學生手機作答 | PowerPoint 增益集 |
+| --- | --- |
+| ![手機作答](docs/promo-cards/promo-05-student-mobile.png) | ![增益集](docs/promo-cards/promo-06-ppt-addin.png) |
 
 ### 3. 小班版與大班版系統架構
 
@@ -93,7 +109,7 @@
 | `TODO.md` | 依優先順序排列的已完成與待辦事項清單 |
 | `PROGRESS.md` | 目前進度、重要決策、阻礙與下一步建議 |
 | `materials/` | 來源資料與競品調研（ClassPoint 初探等） |
-| `assets/` | SOIL Class 官方品牌識別套件（`assets/logo/`，含純向量 SVG／透明 PNG／多尺寸 `.ico`）、Windows 應用程式圖示（`icon.png`／`icon.ico`）、四張教學／架構圖卡（`assets/cards/`）與七大題型簡報去背標章（PNG 於 `assets/badges/`、純向量 SVG 於 `assets/badges/svg/`） |
+| `assets/` | SOIL Class 官方品牌識別套件（`assets/logo/`，含純向量 SVG／透明 PNG／多尺寸 `.ico`）、Windows 應用程式圖示（`icon.png`／`icon.ico`）、教學、架構與版本比較圖卡（`assets/cards/`）與七大題型簡報去背標章（PNG 於 `assets/badges/`、純向量 SVG 於 `assets/badges/svg/`） |
 | `ppt-addin/` | Windows PowerPoint 增益集（`SOIL-Class-Badges.ppam`）、功能區圖示／Ribbon XML／VBA 原始碼、建置腳本與一鍵安裝／移除 `.bat` |
 | `outputs/` | 本機打包輸出物（Windows 免安裝便攜版 `.exe`，已於 `.gitignore` 排除並改由 GitHub Releases 提供下載） |
 | `electron/` | Electron 主進程、透明懸浮視窗、螢幕截圖、Express/Socket.IO 伺服器、本機設定、雙公網通道與 Gemini AI 辨識出題服務 |
