@@ -53,7 +53,9 @@
 
 **小班版 v0.4.6｜教師電腦提供課堂服務**
 
-![SOIL Class 小班版本機架構](assets/cards/card-3-architecture.png)
+[下載小班版架構圖（PNG）](assets/cards/card-3-local-architecture.png?raw=true) ｜ [下載 PDF](assets/cards/SOIL-Class-046-architecture.pdf?raw=true)
+
+![SOIL Class 小班版本機架構](assets/cards/card-3-local-architecture.png)
 
 ### 4. 七大題型簡報專用去背標章（可直接貼入簡報）
 ![SOIL Class 七大題型簡報去背標章總覽](assets/badges/preview-all-badges.png)

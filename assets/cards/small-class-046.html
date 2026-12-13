@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><title>SOIL Class 小班版系統架構</title><style>
+*{box-sizing:border-box}
+body{margin:0;background:#ddd;font-family:"Microsoft JhengHei",sans-serif;color:#163f34}
+section{width:1600px;height:900px;background:#faf8ee;position:relative;overflow:hidden;padding:54px 80px;break-after:page}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between}
+header img{width:240px}
+header{font-size:25px;font-weight:bold;letter-spacing:2px}
+footer{position:absolute;left:80px;right:80px;bottom:38px;border-top:2px solid #163f3435;padding-top:19px;font-size:23px}
+footer b{letter-spacing:4px}
+h1,h2,p{margin:0}
+h1{font-size:72px;line-height:1.22;letter-spacing:-2px;margin:40px 0 18px}
+h2{font-size:38px}
+p{font-size:30px;line-height:1.6}
+strong{color:#09643f}
+em{font-style:normal;color:#d8f48a}
+.note{border-left:8px solid #79ab40;padding-left:24px;font-size:26px}
+.map{display:grid;grid-template-columns:314px 142px 528px 142px 314px;align-items:center;margin-top:34px;text-align:center}
+.side{background:#e0ecdc;border-radius:30px;padding:34px 0}
+.map p{font-size:25px;margin-top:13px}
+.map h2{font-size:34px}
+.cloud{background:#104d3a;color:white;border-radius:32px;padding:25px}
+.cloud div{background:#fffcf1;color:#164535;padding:14px;border-radius:16px;margin-top:14px;font-size:25px}
+.cloud b{font-size:27px;color:#daef98}
+.arrow{font-size:22px;font-weight:bold}
+.arrow svg{display:block;margin:12px auto}
+.side svg{height:94px;display:block;margin:0 auto 18px}
+.map+.note{margin-top:30px}
+a{color:inherit;text-decoration:none}
+@page{size:1600px 900px;margin:0}
+*{print-color-adjust:exact}
+
+.cloud div{line-height:1.55;padding:18px 6px}
+</style><body><section class=""><header><img src="../logo/soil-class-logo-horizontal.svg"><span>本機小班版　 /　 v0.4.6</span></header><h1>老師電腦開課，學生掃碼作答</h1>
+<div class="map">
+<div class="side"><svg viewBox="0 0 120 100" stroke="#176446" stroke-width="5" fill="none" stroke-linecap="round"><rect x="7" y="8" width="106" height="70" rx="6"></rect><path d="M60 78V93M37 93H83M25 56V29H61M95 32V58H62"></path></svg><h2>教師電腦</h2><p>Windows 桌面程式<br>在本機提供課堂網頁<br>截圖、派題、統計答案</p></div>
+<div class="arrow">題目 →<svg width="124" height="28"><path d="M4 14H120 M17 3L4 14L17 25 M107 3L120 14L107 25" fill="none" stroke="#458650" stroke-width="5"></path></svg>← 答案</div>
+<div class="cloud"><h2>兩種連線方式</h2><div><strong>網際網路</strong><br>主要通道　Cloudflare Quick Tunnel<br>備援通道　Pinggy（連接埠 443）</div><div><strong>區域網路</strong><br>學生手機直接連到教師電腦<br>師生裝置須在同一網段且可互連</div></div>
+<div class="arrow">題目 →<svg width="124" height="28"><path d="M4 14H120 M17 3L4 14L17 25 M107 3L120 14L107 25" fill="none" stroke="#458650" stroke-width="5"></path></svg>← 答案</div>
+<div class="side"><svg viewBox="0 0 120 100" stroke="#176446" stroke-width="5" fill="none" stroke-linecap="round"><rect x="33" y="4" width="54" height="92" rx="10"></rect><path d="M53 14H67M54 85H66M47 48L57 58L75 37"></path></svg><h2>學生手機</h2><p>掃碼開啟課堂網頁<br>用瀏覽器接題、交卷<br>免安裝 App</p></div></div><p class="note">課堂由教師電腦上的 Express 與 Socket.IO 提供，免設雲端資料庫。上課期間請保持程式開啟，避免電腦休眠。</p><footer><b>03　 /　 小班版系統架構</b><a href="https://github.com/chunyifish/SOIL-Class/releases/download/v0.5.0-beta.2/SOIL-Class-Portable-0.4.6.exe">下載小班版　 ↗　 github.com/chunyifish/SOIL-Class</a></footer></section></body></html>
