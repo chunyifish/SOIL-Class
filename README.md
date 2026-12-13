@@ -7,26 +7,28 @@
 > **作者**：李俊儀 ｜ **授權**：教學與非商業使用免費開放，商業使用請聯繫作者洽談（詳見 [LICENSE](LICENSE)）  
 > **下載與說明**：[GitHub Releases 下載免安裝版](https://github.com/chunyifish/SOIL-Class/releases) ｜ [完整真實截圖使用說明書](docs/USER-GUIDE.md)
 
-**小班版下載**　[Windows 免安裝版 v0.4.6](https://github.com/chunyifish/SOIL-Class/releases/download/v0.5.0-beta.2/SOIL-Class-Portable-0.4.6.exe)。原手繪測試版下載已下架。
+## 最新版本下載
 
-## v0.6.1 雲端大班版一鍵部署（預發行）
+| 版本 | 適用方式 | 最新下載 |
+| --- | --- | --- |
+| **小班版 v0.4.6** | 本機執行，不需資料庫 | [下載 Windows 免安裝版](https://github.com/chunyifish/SOIL-Class/releases/download/v0.5.0-beta.2/SOIL-Class-Portable-0.4.6.exe) |
+| **大班版 v0.6.1** | 連接教師自己的 Supabase 專案 | [下載教師包與操作說明](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-Teacher-Kit-0.6.1.zip) ｜ [單獨下載免安裝執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-Portable-0.6.1.exe) |
 
-**[下載大班版教師包（含操作說明）](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-Teacher-Kit-0.6.1.zip)** ｜ [單獨下載免安裝執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-Portable-0.6.1.exe)
+### 近期介面與操作更新
 
-2026-12-13 已在專用空白 Supabase 專案完成真實短效權杖部署，並以實體手機掃 QR Code 加入，教師端人數更新為 1。這次驗證涵蓋首次部署與手機入班，未涵蓋題目作答、手繪交卷、長時間連線或大班負載。
+- **小班版 v0.4.6**：維持免資料庫的本機課堂流程，修正學生入班、交卷逾時重試與手繪底圖顯示。直接下載[小班版最新版](https://github.com/chunyifish/SOIL-Class/releases/download/v0.5.0-beta.2/SOIL-Class-Portable-0.4.6.exe)。
+- **大班版 v0.6.1**：沿用教師主畫面與懸浮工具列，同一張 QR Code 可讓學生連續參與七種作答；新增雲端專案一鍵部署。首次使用請下載[大班版教師包](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-Teacher-Kit-0.6.1.zip)，既有專案可下載[大班版最新版執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-Portable-0.6.1.exe)。
 
-解壓縮後開啟 `SOIL-Class-Portable-0.6.1.exe`，在「Supabase 雲端設定」展開一鍵部署。使用短效專案權杖，選擇專用專案，按「一鍵部署」。請備份教師授權碼並撤銷短效權杖。既有 v0.6.0 可沿用原設定。詳見 [安裝、升級與重試](docs/class-v6-deploy.md)。
+## 大班版 v0.6.1 一鍵部署（預發行）
 
-建置時由 `docs/class-setup.cjs` 從資料庫腳本及課堂函式產生隨程式打包的部署內容。權杖不會寫入設定檔。新教師完整操作步驟、常見錯誤與驗證範圍見 [安裝、升級與重試](docs/class-v6-deploy.md)；其他待測項目見 [進度紀錄](PROGRESS.md)。
+2026-12-13 已在專用 Supabase 專案完成真實權杖部署與手機掃碼入班。另以合成資料完成 300 人七種題型分批模擬，交卷、重開、再答全數通過，手繪圖檔 300/300 相符；300 人背景查詢 3,437 次、零失敗。測試每批最多 24 人、批次起點至少間隔 830 毫秒，不代表 300 支手機同秒湧入或真實教室網路結果。
 
-## v0.6.0 雲端大班版（本機測試包）
+首次使用請下載教師包並閱讀「一鍵部署說明」。在「Supabase 雲端設定」使用短效權杖選取專用專案，按「一鍵部署」。完成後備份教師授權碼並撤銷短效權杖；既有 v0.6.0 專案可沿用原設定。詳見[安裝、升級與重試](docs/class-v6-deploy.md)。
 
-- 原小班版 v0.4.6 沿用原執行檔，全程免資料庫。本次原始碼建置雲端大班版，兩者各自啟動。下方 v0.4.6 架構與通道說明適用於小班版。
-- 用 `python docs/build_teacher_setup.py` 產生 `outputs/SOIL-Class-0.6.0-教師設定助手.html`。依情況選「首次安裝」「從舊手繪版升級」或「換電腦」。貼入 Project URL 或專案控制台網址後，助手提供該專案的設定連結。新教師使用自己的專用 Supabase 專案。已完成 beta.4 設定的老師只需執行升級 SQL，再新增 `soil-class` 函式，沿用授權碼並保留 `soil-drawing`。
-- 開啟 `outputs/SOIL-Class-Portable-0.6.0.exe`，第一次在主畫面輸入 Project URL 和教師授權碼。私人電腦可選擇加密記住。以後按「開始上課」，學生掃一次 QR Code，老師用原懸浮工具列連續派題、收題、重開、公布答案、再答及下課。無須啟動公開通道。
-- [雲端版驗證結果和限制](docs/class-v6.md) 包含測試方式、延遲、資料保存及實機驗收範圍。
+建置時由 `docs/class-setup.cjs` 從資料庫腳本及課堂函式產生隨程式打包的部署內容，權杖不會寫入設定檔。完整驗證方式、延遲與限制見[大班版驗證紀錄](docs/class-v6.md)，後續待測項目見[進度紀錄](PROGRESS.md)。
 
 ## 專案目的
+
 
 **SOIL Class**（SOIL 品牌旗下產品）是一款專為課堂打造的**「截圖即出題」跨軟體互動教學工具**。老師上課時不論使用 **PowerPoint、Word、PDF、Canva 或瀏覽器**，只要在螢幕上準備好題目或教材畫面，按一下 **✂ 截圖出題**（`Alt+A`）框選畫面 → 選擇互動題型 → **Gemini AI 自動辨識畫面原題與選項（或看圖出題）**，幾秒鐘就能送給全班手機掃碼互動！
 
