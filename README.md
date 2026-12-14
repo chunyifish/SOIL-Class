@@ -9,7 +9,7 @@
 
 ## 最新版本下載
 
-**第一次使用大班版？** [下載 Supabase 設定圖解（v0.6.2，離線 HTML）](https://github.com/chunyifish/SOIL-Class/raw/refs/heads/main/docs/SOIL-Class-大班版-Supabase設定圖解-v0.6.2.html)　下載後用瀏覽器開啟，依照七個步驟建立專案、設定權限、完成部署並用手機試交作業。點選截圖可放大。
+**第一次使用大班版？** [Supabase 設定圖解（v0.6.2，離線 HTML）](docs/SOIL-Class-大班版-Supabase設定圖解-v0.6.2.html)　點進檔案頁，按右上角的向下箭頭「Download raw file」，再用瀏覽器開啟下載的 HTML。跟著七個步驟建立專案、設定權限、完成部署並用手機試交作業。點選截圖可放大。
 
 | 版本 | 適用方式 | 最新下載 |
 | --- | --- | --- |
