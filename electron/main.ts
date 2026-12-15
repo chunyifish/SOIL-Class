@@ -23,10 +23,12 @@ import {
 import { pathToFileURL } from 'node:url';
 import { deployClass, listProjects } from './deploy';
 import { CloudClass } from './cloudClass';
+import { exportSessionToFiles } from './reportExporter';
 import { SettingsStore } from './settings';
 import { registerDrawingKey } from './drawingKey';
 import {
   analyzeSlideForAutoQuestion,
+  evaluateTextResponsesQuality,
   generateQuestionFromSlideImage,
   summarizeShortAnswers,
   testGeminiConnection,
@@ -227,6 +229,8 @@ function registerHotkeys(): void {
     ['Alt+T', 'toggle-timer'],
     ['Alt+R', 'toggle-picker'],
     ['Alt+Q', 'toggle-qr'],
+    ['Alt+B', 'toggle-danmaku'],
+    ['Alt+L', 'toggle-leaderboard'],
   ];
   for (const [accel, cmd] of bindings) {
     try {
@@ -297,6 +301,62 @@ function shrinkImageForAi(dataUrl: string, maxWidth = 960): string {
 
 function setupIpcHandlers(): void {
   let deploying = false;
+  const autoScoredRounds = new Set<string>();
+  const pendingAutoScoreTasks = new Set<Promise<void>>();
+
+  /**
+   * 簡答／文字雲收題或換題時，在背景靜默以 Gemini 依答案品質給予參考加分（免老師手動操作）。
+   * 同一題同一輪僅執行一次，任何錯誤靜默記錄，絕不干擾上課。
+   */
+  const scheduleSilentQualityScoring = (snap: SessionSnapshot | null | undefined): void => {
+    if (!snap || !snap.isRunning || snap.needsBackendUpgrade) return;
+    const settings = settingsStore.get();
+    if (!settings.autoAiQualityScoring || !settings.geminiApiKey) return;
+    const aq = snap.activeQuestion;
+    if (!aq) return;
+    if (aq.question.type !== 'short_answer' && aq.question.type !== 'wordcloud') return;
+    if (!aq.textResponses || aq.textResponses.length === 0) return;
+
+    const roundKey = `${snap.sessionId || ''}:${aq.question.id}#${aq.roundNumber}`;
+    if (autoScoredRounds.has(roundKey)) return;
+    autoScoredRounds.add(roundKey);
+
+    const sessionIdAtStart = snap.sessionId;
+    const title = aq.question.title;
+    const qType = aq.question.type;
+    const responsesCopy = aq.textResponses.map((r) => ({ ...r }));
+
+    const task = (async () => {
+      try {
+        const items = await evaluateTextResponsesQuality({
+          apiKey: settings.geminiApiKey,
+          questionTitle: title,
+          questionType: qType,
+          responses: responsesCopy,
+        });
+        if (items.length === 0) return;
+        const current = classroomServer.getSnapshot();
+        if (!current.isRunning || (sessionIdAtStart && current.sessionId !== sessionIdAtStart)) {
+          return;
+        }
+        await classroomServer.awardPointsBatch(items);
+      } catch (err) {
+        logError(`[AutoQualityScoring] 背景品質評分略過: ${String(err)}`);
+      }
+    })();
+
+    pendingAutoScoreTasks.add(task);
+    void task.finally(() => pendingAutoScoreTasks.delete(task));
+  };
+
+  const waitPendingAutoScores = async (timeoutMs = 8000): Promise<void> => {
+    if (pendingAutoScoreTasks.size === 0) return;
+    await Promise.race([
+      Promise.allSettled(Array.from(pendingAutoScoreTasks)),
+      new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
+    ]);
+  };
+
   const requireDashboard = (event: Electron.IpcMainInvokeEvent) => {
     const view = dashboardWin?.webContents;
     if (!view || event.sender !== view || event.senderFrame !== view.mainFrame ||
@@ -333,6 +393,7 @@ function setupIpcHandlers(): void {
         defaultClassName: className,
         defaultRoster: roster,
       });
+      autoScoredRounds.clear();
       const snapshot = await classroomServer.startSession(className, roster, profile);
       createOverlayWindow(displayId);
 
@@ -361,15 +422,140 @@ function setupIpcHandlers(): void {
 
   ipcMain.handle(
     'session:launchDirect',
-    (_event, { question, screenshotDataUrl }: { question: Question; screenshotDataUrl?: string }) =>
-      classroomServer.launchQuestion(question, screenshotDataUrl)
+    async (_event, { question, screenshotDataUrl }: { question: Question; screenshotDataUrl?: string }) => {
+      scheduleSilentQualityScoring(classroomServer.getSnapshot());
+      return classroomServer.launchQuestion(question, screenshotDataUrl);
+    }
   );
 
-  ipcMain.handle('session:rerunQuestion', () => classroomServer.rerunActiveQuestion());
-  ipcMain.handle('session:closeQuestion', () => classroomServer.closeQuestion());
+  ipcMain.handle('session:rerunQuestion', async () => {
+    scheduleSilentQualityScoring(classroomServer.getSnapshot());
+    return classroomServer.rerunActiveQuestion();
+  });
+  ipcMain.handle('session:closeQuestion', async () => {
+    const snap = await classroomServer.closeQuestion();
+    scheduleSilentQualityScoring(snap);
+    return snap;
+  });
   ipcMain.handle('session:reopenQuestion', () => classroomServer.reopenQuestion());
-  ipcMain.handle('session:clearActiveQuestion', () => classroomServer.clearActiveQuestion());
+  ipcMain.handle('session:clearActiveQuestion', async () => {
+    scheduleSilentQualityScoring(classroomServer.getSnapshot());
+    return classroomServer.clearActiveQuestion();
+  });
   ipcMain.handle('session:toggleCorrectAnswer', () => classroomServer.toggleShowCorrectAnswer());
+  ipcMain.handle(
+    'session:toggleDanmaku',
+    (_event, opts: { enabled?: boolean; anonymous?: boolean }) => classroomServer.toggleDanmaku(opts)
+  );
+  ipcMain.handle(
+    'session:awardPoints',
+    (_event, { studentId, points, reason }: { studentId: string; points: number; reason?: string }) =>
+      classroomServer.awardPoints(studentId, points, reason || '')
+  );
+  ipcMain.handle(
+    'session:muteStudent',
+    (_event, { studentId, muted }: { studentId: string; muted: boolean }) =>
+      classroomServer.muteStudent(studentId, muted)
+  );
+  ipcMain.handle('session:listPending', async (event, profile: string) => {
+    requireDashboard(event);
+    return classroomServer.listPendingSessions(profile);
+  });
+  ipcMain.handle(
+    'session:purgeCloud',
+    async (event, { profile, sessionId }: { profile: string; sessionId: string }) => {
+      requireDashboard(event);
+      return classroomServer.purgeSession(profile, sessionId);
+    }
+  );
+  ipcMain.handle(
+    'session:exportAndCleanup',
+    async (
+      _event,
+      opts: {
+        profile?: string;
+        sessionId?: string;
+        stopActive?: boolean;
+        purgeAfterExport?: boolean;
+        chooseFolder?: boolean;
+      }
+    ) => {
+      try {
+        const ctx = classroomServer.getActiveContext();
+        const targetProfile = opts.profile?.trim() || ctx?.profile || '';
+        const targetRoomId = opts.sessionId?.trim() || ctx?.roomId || '';
+        if (!targetProfile || !targetRoomId) {
+          return { ok: false, error: '找不到可匯出的課堂資料，請確認專案連線設定。' };
+        }
+
+        let baseDir = path.join(app.getPath('documents'), 'SOIL-Class-紀錄');
+        if (opts.chooseFolder) {
+          const picked = await dialog.showOpenDialog(dashboardWin || undefined!, {
+            title: '選擇課堂紀錄儲存資料夾',
+            defaultPath: fs.existsSync(baseDir) ? baseDir : app.getPath('documents'),
+            properties: ['openDirectory', 'createDirectory'],
+          });
+          if (picked.canceled || !picked.filePaths[0]) {
+            return { ok: false, error: '已取消選擇儲存位置。' };
+          }
+          baseDir = picked.filePaths[0];
+        }
+
+        // 若正在上課並要求下課，先觸發最後一題的自動背景評分並短暫等候入帳，再結束課堂
+        if (opts.stopActive && classroomServer.hasActiveResources()) {
+          scheduleSilentQualityScoring(classroomServer.getSnapshot());
+          await waitPendingAutoScores(8000);
+          await classroomServer.stopSession();
+          closeOverlayWindow();
+          if (dashboardWin && !dashboardWin.isDestroyed()) {
+            dashboardWin.restore();
+            dashboardWin.focus();
+          }
+        }
+
+        const payload = await classroomServer.fetchExportPayload(targetProfile, targetRoomId);
+        const exported = await exportSessionToFiles(payload, baseDir);
+
+        let purgedCloud = false;
+        let warning: string | undefined;
+        if (exported.imageFailures > 0) {
+          warning = `有 ${exported.imageFailures} 張圖片下載失敗，其餘文字與統計已完整儲存。`;
+        }
+
+        if (opts.purgeAfterExport !== false) {
+          try {
+            const res = await classroomServer.purgeSession(targetProfile, targetRoomId);
+            purgedCloud = res.purged;
+          } catch (purgeErr) {
+            const msg = purgeErr instanceof Error ? purgeErr.message : '雲端清理逾時';
+            warning = `${warning ? warning + ' ' : ''}本機紀錄已安全存檔，但雲端暫存未能立即清除（${msg}），可於主畫面補清。`;
+          }
+        }
+
+        const resultPayload = {
+          ok: true,
+          folderPath: exported.folderPath,
+          xlsxPath: exported.xlsxPath,
+          htmlPath: exported.htmlPath,
+          purgedCloud,
+          warning,
+        };
+        if (dashboardWin && !dashboardWin.isDestroyed()) {
+          dashboardWin.webContents.send('export:completed', resultPayload);
+        }
+        return resultPayload;
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : '匯出課堂紀錄時發生錯誤。',
+        };
+      }
+    }
+  );
+  ipcMain.handle('shell:openPath', async (_event, targetPath: string) => {
+    if (!targetPath || !fs.existsSync(targetPath)) return;
+    await shell.openPath(targetPath);
+  });
   ipcMain.on('overlay:setInteractive', (_event, interactive: boolean) => {
     if (!overlayWin || overlayWin.isDestroyed()) return;
     if (interactive) {

@@ -7,6 +7,7 @@ interface NamePickerModalProps {
   visible: boolean;
   participants: StudentParticipant[];
   roster: string[];
+  onAwardPoints?: (studentId: string, points: number, reason?: string) => Promise<void>;
   onClose: () => void;
   onHoverChange: (hovering: boolean) => void;
   onDragStateChange?: (dragging: boolean) => void;
@@ -16,6 +17,7 @@ export const NamePickerModal: React.FC<NamePickerModalProps> = ({
   visible,
   participants,
   roster,
+  onAwardPoints,
   onClose,
   onHoverChange,
   onDragStateChange,
@@ -27,6 +29,8 @@ export const NamePickerModal: React.FC<NamePickerModalProps> = ({
   const [displayName, setDisplayName] = useState<string>('準備抽籤');
   const [isSpinning, setIsSpinning] = useState(false);
   const [winner, setWinner] = useState<string | null>(null);
+  const [awardNotice, setAwardNotice] = useState<string>('');
+  const [awardBusy, setAwardBusy] = useState(false);
   const timerRef = useRef<number | null>(null);
   const { dragHandleProps, transformStyle, isDragging } = useDraggable(visible, onDragStateChange);
 
@@ -167,6 +171,40 @@ export const NamePickerModal: React.FC<NamePickerModalProps> = ({
             <Users className="w-3.5 h-3.5" />
             剩餘 {availablePool.length} / {basePool.length} 人
           </div>
+          {winner && onAwardPoints && (() => {
+            const matched = participants.find(
+              (p) => p.name.trim().toLowerCase() === winner.trim().toLowerCase()
+            );
+            if (!matched) return null;
+            return (
+              <div className="mt-4 pt-3 border-t border-[#7cb33b]/30 flex flex-wrap items-center justify-center gap-2">
+                <span className="text-[11px] font-medium text-[#0e6135]">順手加分：</span>
+                {[2, 5].map((pts) => (
+                  <button
+                    key={pts}
+                    type="button"
+                    disabled={awardBusy}
+                    onClick={async () => {
+                      setAwardBusy(true);
+                      try {
+                        await onAwardPoints(matched.id, pts, '抽籤點名回答加分');
+                        setAwardNotice(`已給 ${matched.name} +${pts} 分`);
+                        window.setTimeout(() => setAwardNotice(''), 2000);
+                      } finally {
+                        setAwardBusy(false);
+                      }
+                    }}
+                    className="rounded-full bg-[#0e6135] hover:bg-[#0a4a28] text-white px-3 py-1 text-xs font-semibold transition disabled:opacity-40"
+                  >
+                    +{pts} 分
+                  </button>
+                ))}
+                {awardNotice && (
+                  <span className="text-[11px] font-bold text-[#3f6a00]">{awardNotice}</span>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         <div className="flex items-center gap-2">

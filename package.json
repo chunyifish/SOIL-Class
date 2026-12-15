@@ -1,7 +1,7 @@
 {
   "name": "soil-class",
-  "version": "0.6.2",
-  "description": "SOIL Class — 跨簡報軟體的即時互動教學懸浮工具",
+  "version": "0.7.0",
+  "description": "SOIL Class 加分版 — 跨簡報軟體即時互動、計分獎章、彈幕與課後紀錄匯出工具",
   "author": "李俊儀",
   "license": "SEE LICENSE IN LICENSE",
   "repository": {
@@ -51,13 +51,14 @@
       "signAndEditExecutable": false
     },
     "portable": {
-      "artifactName": "SOIL-Class-Portable-${version}.exe"
+      "artifactName": "SOIL-Class-Plus-Portable-${version}.exe"
     }
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
     "cloudflared": "^0.7.1",
     "cors": "^2.8.5",
+    "exceljs": "^4.4.0",
     "express": "^4.21.2",
     "lucide-react": "^0.475.0",
     "qrcode": "^1.5.4",

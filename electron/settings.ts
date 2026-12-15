@@ -8,6 +8,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   autoDetectSlideQuestion: true,
   fastAutoDetectModel: true,
   autoSendAfterAi: false,
+  autoAiQualityScoring: true,
   defaultClassName: 'SOIL 互動課堂',
   defaultRoster: [],
 };
@@ -44,6 +45,10 @@ export class SettingsStore {
               ? parsed.fastAutoDetectModel
               : true,
           autoSendAfterAi: Boolean(parsed.autoSendAfterAi),
+          autoAiQualityScoring:
+            typeof parsed.autoAiQualityScoring === 'boolean'
+              ? parsed.autoAiQualityScoring
+              : true,
           defaultClassName:
             typeof parsed.defaultClassName === 'string' && parsed.defaultClassName.trim()
               ? parsed.defaultClassName.trim()
@@ -98,6 +103,10 @@ export class SettingsStore {
         typeof patch.autoSendAfterAi === 'boolean'
           ? patch.autoSendAfterAi
           : this.settings.autoSendAfterAi,
+      autoAiQualityScoring:
+        typeof patch.autoAiQualityScoring === 'boolean'
+          ? patch.autoAiQualityScoring
+          : this.settings.autoAiQualityScoring,
       defaultClassName:
         typeof patch.defaultClassName === 'string' && patch.defaultClassName.trim()
           ? patch.defaultClassName.trim()

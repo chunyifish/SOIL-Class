@@ -14,7 +14,8 @@
 | 版本 | 適用方式 | 最新下載 |
 | --- | --- | --- |
 | **小班版 v0.4.7** | 本機執行，不需資料庫 | [下載 Windows 免安裝版](https://github.com/chunyifish/SOIL-Class/releases/download/v0.4.7/SOIL-Class-Portable-0.4.7.exe) |
-| **大班版 v0.6.2** | 連接教師自己的 Supabase 專案 | [下載教師包與操作說明](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Teacher-Kit-0.6.2.zip) ｜ [單獨下載免安裝執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Portable-0.6.2.exe) |
+| **大班版 v0.6.2** | 連接教師自己的 Supabase 專案（純粹即時互動） | [下載教師包與操作說明](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Teacher-Kit-0.6.2.zip) ｜ [單獨下載免安裝執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Portable-0.6.2.exe) |
+| **加分版 v0.7.0** | 連接教師自己的 Supabase 專案（含彈幕、低調計分、離開畫面偵測與下課雙檔匯出） | [下載加分版 Windows 免安裝執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.7.0/SOIL-Class-Plus-Portable-0.7.0.exe) |
 
 **小班版亮點**　[九頁介紹 PDF](docs/promo-cards/SOIL-Class-046.pdf?raw=true) ｜ [下載九張圖卡與 PDF（ZIP）](docs/promo-cards/SOIL-Class-046.zip?raw=true) ｜ [小班本機版架構圖](assets/cards/card-3-local-architecture.png)
 
@@ -24,6 +25,12 @@
 
 ### 近期介面與操作更新
 
+- **加分版 v0.7.0（獨立進階版，保留前兩版）**：專注 Supabase 雲端模式並向下相容既有 `v0.6.x` 專案（於「Supabase 雲端設定」按「一鍵部署」即可無痛升級，沿用原教師授權碼），公開學生頁全面託管於 GitHub Pages（`/plus/`）。新增四大教學能力：
+  1. **下課雙檔落地封存＋雲端自清**：下課一鍵於 `文件\SOIL-Class-紀錄\` 產出 `互動與成績明細.xlsx`（6 分頁含名冊出席比對）與單檔離線 `課堂精華回顧.html`（內嵌截圖、手繪畫廊、點圖疊加與一鍵匿名展示模式）；確認寫檔成功後自動清除該堂課之 Supabase 資料列與 Storage 圖片，避免免費空間爆量，主畫面亦附防呆補下載／清理清單。
+  2. **低調計分與獎章（不顯示名次）＋全自動 Gemini 品質參考加分**：自動計算作答（+10）、答對（+5）、前 3 名搶先（+5）、彈幕（+2，上限 20）與 4 枚獎章（🏅全勤、⚡手快、🎯神準、💬熱烈，每枚 +15）；學生手機端僅低調顯示個人積分與獎章、不列排名。簡答／文字雲收題後，若已設定 Gemini API Key 則於背景靜默盲評依品質自動加參考分（+0/+1/+3，免老師手動處理，內建反字數偏誤與防提示詞注入護欄）。
+  3. **離開畫面偵測（不加減分）**：學生切 App 或鎖屏時即時回報背景狀態，老師端線上人數立即反映變化，並可於「在線檢視」查看。
+  4. **全螢幕零遮擋彈幕（`Alt+B`）＋完整彈幕牆（`Alt+L`）**：8 條防追撞軌道、預設匿名不顯示學生姓名、4 秒冷卻防洗版；老師可於「彈幕牆／計分」檢視整堂課全部彈幕、搜尋、一鍵大字聚焦討論，並默默對發問同學加分或靜音。
+  直接下載[加分版最新版執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.7.0/SOIL-Class-Plus-Portable-0.7.0.exe)。
 - **小班版 v0.4.7**：維持免資料庫本機課堂流程，新增主畫面與 QR 卡片之 **「自動 / Cloudflare / Pinggy」公開通道手動切換**；將發送給學生的題目底圖壓縮為 `960px / JPEG 70`（流量減半）並於手機端加上 `0～1.8 秒` 錯峰載圖與 2 次自動重試；同時根治選題期間遇學生入班偶發重跑 Gemini 判讀。實測 Cloudflare 主通道 100 人含手繪全數成功（0 失敗、手繪 `p95 26ms`）；Pinggy 備援通道建議用於 40 人內小班。直接下載[小班版最新版](https://github.com/chunyifish/SOIL-Class/releases/download/v0.4.7/SOIL-Class-Portable-0.4.7.exe)。
 - **大班版 v0.6.2**：修復大班雲端同步造成截圖自動判讀每 1.75 秒重複跳動的問題，強化雲端學生端抗爆量重連與鎖屏喚醒同步，並新增大／小班混合彩排腳本（`npm.cmd run rehearsal` / `rehearsal:local`）與單人真機驗收清單（[docs/class-v6-self-check.md](docs/class-v6-self-check.md)）。以真實教師端完成 100 人同秒爆量與 300 人自然課堂手繪實測，全數 0 失敗。首次使用請下載[大班版教師包](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Teacher-Kit-0.6.2.zip)，既有專案可直接下載[大班版最新版執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Portable-0.6.2.exe)。
 
@@ -123,14 +130,14 @@
 > Windows PowerShell 若因執行原則限制無法直接執行 `npm`，請使用 `npm.cmd`。
 
 1. **直接執行免安裝便攜版（推薦直接帶進教室使用）**：
-   - 小班版點兩下 `outputs/SOIL-Class-Portable-0.4.7.exe`（免安裝 Node.js 與資料庫，內含 `cloudflared.exe` 與 `ssh2` Pinggy 備援並支援手動切換）；大班版點兩下 `outputs/SOIL-Class-Portable-0.6.2.exe`。
+   - 小班版點兩下 `outputs/SOIL-Class-Portable-0.4.7.exe`（免安裝 Node.js 與資料庫，內含 `cloudflared.exe` 與 `ssh2` Pinggy 備援並支援手動切換）；大班版點兩下 `outputs/SOIL-Class-Portable-0.6.2.exe`；加分版點兩下 `outputs/SOIL-Class-Plus-Portable-0.7.0.exe`。
 2. **開發環境啟動**：
    - 點兩下專案根目錄的 `啟動 SOIL Class.bat`，或執行 `npm.cmd start`（修改程式碼後執行 `npm.cmd run dev`）。
 3. **重新打包 Windows 免安裝便攜版 `.exe`**：
    ```powershell
    npm.cmd run pack:portable
    ```
-4. **上課全域快捷鍵**：`Alt+A` 框選截圖出題｜`Alt+S` 停止作答｜`Alt+D` 螢幕畫筆｜`Alt+T` 計時｜`Alt+R` 抽籤｜`Alt+Q` QR Code。
+4. **上課全域快捷鍵**：`Alt+A` 框選截圖出題｜`Alt+S` 停止作答｜`Alt+D` 螢幕畫筆｜`Alt+T` 計時｜`Alt+R` 抽籤｜`Alt+Q` QR Code｜`Alt+B` 彈幕（加分版）｜`Alt+L` 彈幕牆／計分（加分版）。
 
 ## 作者與授權條款
 

@@ -25,6 +25,121 @@ export interface StudentParticipant {
   name: string;
   connected: boolean;
   joinedAt: string;
+  /** 是否停留於課堂頁面（切分頁／鎖屏為 false；僅影響即時線上人數顯示，不加減分） */
+  focused?: boolean;
+  /** 是否被老師靜音發彈幕 */
+  muted?: boolean;
+  lastSeenAt?: string;
+}
+
+export type StudentBadgeKey = 'perfect' | 'quick' | 'accurate' | 'vocal';
+
+export interface StudentBadge {
+  key: StudentBadgeKey;
+  icon: string;
+  label: string;
+  detail: string;
+}
+
+export interface StudentScoreSummary {
+  studentId: string;
+  studentName: string;
+  totalScore: number;
+  autoScore: number;
+  badgeScore: number;
+  bonusScore: number;
+  rank: number;
+  classSize: number;
+  badges: StudentBadge[];
+  answeredCount: number;
+  correctCount: number;
+  gradedCount: number;
+  quickCount: number;
+  danmakuCount: number;
+}
+
+export interface DanmakuMessage {
+  id: string;
+  studentId: string;
+  studentName: string;
+  content: string;
+  anonymous: boolean;
+  createdAt: string;
+}
+
+export interface TeacherPointEntry {
+  id: string;
+  studentId: string;
+  studentName: string;
+  points: number;
+  reason: string;
+  createdAt: string;
+}
+
+export interface PendingCloudSession {
+  id: string;
+  title: string;
+  code: string;
+  createdAt: string;
+  endedAt: string | null;
+  participantCount: number;
+  questionCount: number;
+  answerCount: number;
+  messageCount: number;
+}
+
+export interface ExportedQuestionRecord {
+  id: string;
+  order: number;
+  question: Question;
+  startedAt: string;
+  screenshotUrl?: string;
+  screenshotPath?: string;
+  /** 下載後內嵌的 Data URL（由主行程填入） */
+  screenshotDataUrl?: string;
+  rounds: Array<{
+    roundNumber: number;
+    responses: Array<{
+      id: string;
+      studentId: string;
+      studentName: string;
+      submittedAt: string;
+      selectedIndices?: number[];
+      text?: string;
+      x?: number;
+      y?: number;
+      imageUrl?: string;
+      imagePath?: string;
+      imageDataUrl?: string;
+      inkOnly?: boolean;
+    }>;
+  }>;
+}
+
+export interface ExportedSessionPayload {
+  session: {
+    id: string;
+    title: string;
+    code: string;
+    roster: string[];
+    createdAt: string;
+    endedAt: string | null;
+  };
+  participants: StudentParticipant[];
+  questions: ExportedQuestionRecord[];
+  messages: DanmakuMessage[];
+  teacherPoints: TeacherPointEntry[];
+  standings: StudentScoreSummary[];
+}
+
+export interface ExportSessionResult {
+  ok: boolean;
+  folderPath?: string;
+  xlsxPath?: string;
+  htmlPath?: string;
+  purgedCloud?: boolean;
+  error?: string;
+  warning?: string;
 }
 
 export interface McqResponse {
@@ -109,16 +224,26 @@ export interface DisplayInfo {
 
 export interface SessionSnapshot {
   isRunning: boolean;
+  sessionId?: string;
   courseName: string;
   roster: string[];
   participants: StudentParticipant[];
   activeQuestion: ActiveQuestionState | null;
   historyCount: number;
   connection: ConnectionInfo;
+  danmakuEnabled?: boolean;
+  danmakuAnonymous?: boolean;
+  danmakuMessages?: DanmakuMessage[];
+  leaderboard?: StudentScoreSummary[];
+  teacherPoints?: TeacherPointEntry[];
+  /** true 表示此 Supabase 專案仍為 v0.6 舊版後端，需執行「一鍵部署」升級才具備彈幕、計分與匯出能力 */
+  needsBackendUpgrade?: boolean;
 }
 
 export const WORDCLOUD_MAX_SUBMISSIONS = 3;
 export const ORAL_QUESTION_DEFAULT_TITLE = '請依講者提問作答';
+export const DANMAKU_MAX_CHARS = 80;
+export const DANMAKU_COOLDOWN_MS = 4000;
 
 export interface StudentViewState {
   connected: boolean;
@@ -135,6 +260,10 @@ export interface StudentViewState {
   mySubmitted?: boolean;
   /** 本輪此學生已送出的文字內容（供文字雲重整後同步 3 次上限與防重複） */
   mySubmittedTexts?: string[];
+  danmakuEnabled?: boolean;
+  danmakuAnonymous?: boolean;
+  myMuted?: boolean;
+  myStanding?: StudentScoreSummary | null;
 }
 
 export type GeminiModelId = 'gemini-4-hydrogen' | 'gemini-3.5-flash-lite';
@@ -157,6 +286,8 @@ export interface AppSettings {
   fastAutoDetectModel: boolean;
   /** AI 辨識／出題完成後是否直接自動派發給學生（false = 先給老師預覽確認；資訊不足時一律停下由老師確認） */
   autoSendAfterAi: boolean;
+  /** 簡答／文字雲收題後，是否自動於背景由 Gemini 依回答品質給予參考加分（免手動操作） */
+  autoAiQualityScoring: boolean;
   /** 課堂預設名稱 */
   defaultClassName: string;
   /** 選填抽籤名單 */

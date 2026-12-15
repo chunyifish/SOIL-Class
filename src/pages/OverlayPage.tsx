@@ -8,6 +8,9 @@ import { ResultsPanel } from '../components/overlay/ResultsPanel';
 import { TimerWidget } from '../components/overlay/TimerWidget';
 import { AiQuestionModal } from '../components/overlay/AiQuestionModal';
 import { ScreenSnipOverlay } from '../components/overlay/ScreenSnipOverlay';
+import { DanmakuLayer } from '../components/overlay/DanmakuLayer';
+import { LeaderboardPanel } from '../components/overlay/LeaderboardPanel';
+import { EndClassModal } from '../components/overlay/EndClassModal';
 
 export const OverlayPage: React.FC = () => {
   useEffect(() => {
@@ -21,6 +24,10 @@ export const OverlayPage: React.FC = () => {
   const [showTimer, setShowTimer] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
   const [showQr, setShowQr] = useState(true);
+  const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [showEndModal, setShowEndModal] = useState(false);
+  const sessionRef = useRef<SessionSnapshot | null>(null);
+  sessionRef.current = session;
 
   // Snip-to-Question two-step state:
   // 1) snipRawUrl != null -> ScreenSnipOverlay active (drag to crop or use full page)
@@ -36,7 +43,7 @@ export const OverlayPage: React.FC = () => {
 
   // 僅在「全螢幕框選截圖」或「抽籤彈窗」時鎖定全螢幕互動；
   // 選題膠囊列與右下角審題卡採無遮罩設計，空白處維持可穿透操作投影片！
-  const isBlockingModal = Boolean(snipRawUrl || showPicker);
+  const isBlockingModal = Boolean(snipRawUrl || showPicker || showEndModal);
 
   const pushInteractive = useCallback((interactive: boolean) => {
     if (lastSentInteractiveRef.current === interactive) return;
@@ -171,6 +178,11 @@ export const OverlayPage: React.FC = () => {
         setShowPicker((v) => !v);
       } else if (cmd === 'toggle-qr') {
         setShowQr((v) => !v);
+      } else if (cmd === 'toggle-danmaku') {
+        const cur = Boolean(sessionRef.current?.danmakuEnabled);
+        void window.soilAPI?.toggleDanmaku({ enabled: !cur });
+      } else if (cmd === 'toggle-leaderboard') {
+        setShowLeaderboard((v) => !v);
       }
     });
     return () => unsubCmd();
@@ -219,6 +231,12 @@ export const OverlayPage: React.FC = () => {
 
       {/* 截圖期間僅視覺隱藏而不卸載元件，完整保留工具列收合狀態與各懸浮卡片拖曳位置 */}
       <div className={snipRawUrl ? 'hidden' : undefined}>
+        <DanmakuLayer
+          enabled={Boolean(session.danmakuEnabled)}
+          anonymous={session.danmakuAnonymous ?? true}
+          messages={session.danmakuMessages || []}
+        />
+
         {session.connection.tunnelError && <div role="alert" className="fixed top-3 left-3 bg-red-700 text-white rounded-lg p-2">{session.connection.tunnelError}</div>}
         <QrJoinCard
           visible={showQr}
@@ -260,12 +278,58 @@ export const OverlayPage: React.FC = () => {
           visible={showPicker}
           participants={session.participants}
           roster={session.roster}
+          onAwardPoints={async (studentId, points, reason) => {
+            await window.soilAPI?.awardPoints(studentId, points, reason);
+          }}
           onClose={() => {
             pointerOverInteractiveRef.current = false;
             setShowPicker(false);
           }}
           onHoverChange={handleHoverChange}
           onDragStateChange={handleDragStateChange}
+        />
+
+        <LeaderboardPanel
+          visible={showLeaderboard}
+          session={session}
+          onClose={() => {
+            pointerOverInteractiveRef.current = false;
+            setShowLeaderboard(false);
+          }}
+          onAwardPoints={async (studentId, points, reason) => {
+            await window.soilAPI?.awardPoints(studentId, points, reason);
+          }}
+          onMuteStudent={async (studentId, muted) => {
+            await window.soilAPI?.muteStudent(studentId, muted);
+          }}
+          onToggleDanmaku={async (opts) => {
+            await window.soilAPI?.toggleDanmaku(opts);
+          }}
+          onHoverChange={handleHoverChange}
+          onDragStateChange={handleDragStateChange}
+        />
+
+        <EndClassModal
+          visible={showEndModal}
+          courseName={session.courseName}
+          participantCount={session.participants.length}
+          questionCount={session.historyCount}
+          danmakuCount={(session.danmakuMessages || []).length}
+          onCancel={() => {
+            pointerOverInteractiveRef.current = false;
+            setShowEndModal(false);
+          }}
+          onEndWithExport={async (purgeAfterExport) => {
+            const res = await window.soilAPI!.exportAndCleanupSession({
+              stopActive: true,
+              purgeAfterExport,
+            });
+            return res;
+          }}
+          onEndOnly={async () => {
+            await window.soilAPI?.stopSession();
+          }}
+          onHoverChange={handleHoverChange}
         />
 
         <FloatingDock
@@ -277,6 +341,7 @@ export const OverlayPage: React.FC = () => {
           showTimer={showTimer}
           showPicker={showPicker}
           showQr={showQr}
+          showLeaderboard={showLeaderboard}
           isSnipFlowActive={Boolean(croppedUrl)}
           onStartSnip={startSnipCapture}
           onToggleDraw={() => setDrawingMode((v) => !v)}
@@ -284,7 +349,11 @@ export const OverlayPage: React.FC = () => {
           onToggleTimer={() => setShowTimer((v) => !v)}
           onTogglePicker={() => setShowPicker((v) => !v)}
           onToggleQr={() => setShowQr((v) => !v)}
-          onStopSession={() => window.soilAPI?.stopSession()}
+          onToggleDanmaku={() => {
+            void window.soilAPI?.toggleDanmaku({ enabled: !session.danmakuEnabled });
+          }}
+          onToggleLeaderboard={() => setShowLeaderboard((v) => !v)}
+          onStopSession={() => setShowEndModal(true)}
           onHoverChange={handleHoverChange}
           onDragStateChange={handleDragStateChange}
         />

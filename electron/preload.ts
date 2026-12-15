@@ -5,7 +5,9 @@ import {
   AiSummaryResult,
   AppSettings,
   DisplayInfo,
+  ExportSessionResult,
   GeminiModelId,
+  PendingCloudSession,
   Question,
   QuestionType,
   SessionSnapshot,
@@ -19,7 +21,9 @@ export type OverlayCommand =
   | 'stop-question'
   | 'toggle-timer'
   | 'toggle-picker'
-  | 'toggle-qr';
+  | 'toggle-qr'
+  | 'toggle-danmaku'
+  | 'toggle-leaderboard';
 
 export interface SoilAPI {
   openTokens: () => Promise<void>;
@@ -45,6 +49,22 @@ export interface SoilAPI {
   reopenQuestion: () => Promise<SessionSnapshot>;
   clearActiveQuestion: () => Promise<SessionSnapshot>;
   toggleCorrectAnswer: () => Promise<SessionSnapshot>;
+  toggleDanmaku: (opts: { enabled?: boolean; anonymous?: boolean }) => Promise<SessionSnapshot>;
+  awardPoints: (studentId: string, points: number, reason?: string) => Promise<SessionSnapshot>;
+  muteStudent: (studentId: string, muted: boolean) => Promise<SessionSnapshot>;
+  listPendingSessions: (profile: string) => Promise<PendingCloudSession[]>;
+  exportAndCleanupSession: (opts: {
+    profile?: string;
+    sessionId?: string;
+    stopActive?: boolean;
+    purgeAfterExport?: boolean;
+    chooseFolder?: boolean;
+  }) => Promise<ExportSessionResult>;
+  purgeCloudSession: (
+    profile: string,
+    sessionId: string
+  ) => Promise<{ purged: boolean; removedFiles: number }>;
+  openLocalPath: (targetPath: string) => Promise<void>;
   setUrlMode: (mode: 'public' | 'lan') => Promise<SessionSnapshot>;
   restartTunnel: () => Promise<void>;
   setOverlayInteractive: (interactive: boolean) => void;
@@ -70,6 +90,7 @@ export interface SoilAPI {
   summarizeActiveShortAnswers: () => Promise<AiSummaryResult>;
   onSessionUpdate: (cb: (snapshot: SessionSnapshot) => void) => () => void;
   onOverlayCommand: (cb: (cmd: OverlayCommand) => void) => () => void;
+  onExportCompleted: (cb: (result: ExportSessionResult) => void) => () => void;
 }
 
 const api: SoilAPI = {
@@ -89,6 +110,16 @@ const api: SoilAPI = {
   reopenQuestion: () => ipcRenderer.invoke('session:reopenQuestion'),
   clearActiveQuestion: () => ipcRenderer.invoke('session:clearActiveQuestion'),
   toggleCorrectAnswer: () => ipcRenderer.invoke('session:toggleCorrectAnswer'),
+  toggleDanmaku: (opts) => ipcRenderer.invoke('session:toggleDanmaku', opts),
+  awardPoints: (studentId, points, reason) =>
+    ipcRenderer.invoke('session:awardPoints', { studentId, points, reason }),
+  muteStudent: (studentId, muted) =>
+    ipcRenderer.invoke('session:muteStudent', { studentId, muted }),
+  listPendingSessions: (profile) => ipcRenderer.invoke('session:listPending', profile),
+  exportAndCleanupSession: (opts) => ipcRenderer.invoke('session:exportAndCleanup', opts),
+  purgeCloudSession: (profile, sessionId) =>
+    ipcRenderer.invoke('session:purgeCloud', { profile, sessionId }),
+  openLocalPath: (targetPath) => ipcRenderer.invoke('shell:openPath', targetPath),
   setUrlMode: (mode) => ipcRenderer.invoke('session:setUrlMode', mode),
   restartTunnel: () => ipcRenderer.invoke('session:restartTunnel'),
   setOverlayInteractive: (interactive) => ipcRenderer.send('overlay:setInteractive', interactive),
@@ -111,6 +142,11 @@ const api: SoilAPI = {
     const handler = (_event: Electron.IpcRendererEvent, cmd: OverlayCommand) => cb(cmd);
     ipcRenderer.on('overlay:command', handler);
     return () => ipcRenderer.removeListener('overlay:command', handler);
+  },
+  onExportCompleted: (cb) => {
+    const handler = (_event: Electron.IpcRendererEvent, result: ExportSessionResult) => cb(result);
+    ipcRenderer.on('export:completed', handler);
+    return () => ipcRenderer.removeListener('export:completed', handler);
   },
 };
 

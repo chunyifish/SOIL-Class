@@ -1,6 +1,23 @@
 # TODO
 
+## v0.7.0 加分版（Plus・Supabase 雲端互動紀錄、計分與彈幕）
+
+- [x] 啟用 GitHub Pages（`gh-pages` 分支），部署 `v0.6.2` 學生頁至 `/` 與 `/v6/`，並將加分版學生頁部署至 `/plus/`（不再使用舊 `chatgpt.site`）。
+- [x] 建置加分版向下相容 SQL 升級腳本（`supabase/migrations/20261215000100_soil_plus.sql`）、Edge Function（`danmaku` / `export` / `purge` / `list_classes`）與一鍵升級流程（`electron/deploy.ts`、`docs/class-setup.cjs`）。
+- [x] 實作統一計分與獎章系統（`src/shared/scoring.ts` ＋ SQL `soil_compute_standings`）、老師懸浮加分榜（`LeaderboardPanel.tsx`）、抽籤順手加分與學生端即時分數／名次／獎章列。
+- [x] 實作學生端離開畫面偵測（`focused` 心跳，不加減分，即時反映於老師端線上人數與在線檢視面板）。
+- [x] 實作全螢幕零遮擋 8 軌道防追撞彈幕（`DanmakuLayer.tsx`）、4 秒發送冷卻、匿名切換與單人靜音。
+- [x] 實作下課雙格式匯出（`electron/reportExporter.ts`：`互動與成績明細.xlsx` ＋ 內嵌截圖與手繪之單檔離線 `課堂精華回顧.html`）、寫檔確認後自動清除雲端暫存與主畫面未清理場次防呆補下載清單。
+- [x] 通過 TypeScript 型別檢查、建置與自動化回歸測試（`tests/plus-verify.cjs`：`PLUS_VERIFY_PASS`）及 PGlite 全新／v0.6 升級 SQL 驗證。
+- [x] 在真實 Supabase 專案完成「一鍵升級」部署，並以 20 位虛擬學生＋實機完成入班、離開畫面人數變化、兩輪彈幕、點圖、手繪、搶先加分與下課退場全閉環驗證（0 失敗）。
+- [x] 實作全自動背景 Gemini 回答品質參考給分（簡答／文字雲收題或換題自動盲評 `+0/+1/+3`，免老師處理）並重新打包 `SOIL-Class-Plus-Portable-0.7.0.exe`。
+- [ ] 實機以實體簡答／文字雲驗證 Gemini 背景品質加分於 Excel 明細之呈現，並持續觀察正式授課體驗。
+
 ## v0.6.2 大班修復與 v0.4.7 小班強化
+
+- [x] 製作大班版「全班一起答」行銷短片試看版，核對彩排數據與片尾 QR。
+
+- [x] 製作大班版 Supabase 首次設定教師圖解，含實際截圖、權限核對、部署與手機試教步驟。
 
 - [x] 同步本機 Git 與遠端 `origin/main` 並整併 `PROGRESS.md` 新舊段落。
 - [x] 修復大班版 `v0.6.2` 與小班版 `v0.4.7` 截圖自動判讀因父層重繪重複觸發 Gemini 的 Bug。
@@ -8,7 +25,9 @@
 - [x] 建立大／小班混合彩排腳本（`tests/class-rehearsal.mjs`、`tests/local-rehearsal.mjs`）與 10 分鐘單人驗收清單（`docs/class-v6-self-check.md`）。
 - [x] 小班版 `v0.4.7` 新增底圖瘦身（`960px / JPEG 70`）、手機載圖 `0～1.8 秒` 錯峰與 2 次自動重試，以及主畫面／QR 卡片「自動 / Cloudflare / Pinggy」公開通道手動切換。
 - [x] 完成五場真實教師端混合彩排實測：大班 100 人 `burst` 0 失敗、大班 300 人手繪 0 失敗（`p95 549ms`）、小班 Cloudflare 主通道 100 人含手繪 0 失敗（`p95 26ms`），並界定 Pinggy 備援建議上限為 40 人內。
-- [ ] 將新版雲端學生頁（`dist/cloud-student.html` 及資源）同步部署至公開託管網站。
+- [x] 推送至 GitHub `origin/main`（`6955100`）並發布 `v0.4.7` 與 `v0.6.2` GitHub Releases、同步更新 `README.md` 下載連結。
+- [x] 將新版雲端學生頁（`dist/cloud-student.html` 及資源）同步部署至公開託管網站（已改部署至 GitHub Pages `https://chunyifish.github.io/SOIL-Class/v6/`）。
+- [ ] 實機開啟 `SOIL-Class-Portable-0.4.7.exe` 點選驗證主畫面與 QR 卡片之「自動 / Cloudflare / Pinggy」通道手動切換。
 
 ## v0.6.1 一鍵部署
 

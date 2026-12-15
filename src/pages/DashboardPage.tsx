@@ -4,6 +4,9 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
+  Download,
+  ExternalLink,
+  FolderOpen,
   Loader2,
   Monitor,
   Play,
@@ -12,10 +15,16 @@ import {
   Settings,
   Sparkles,
   Square,
+  Trash2,
   Users,
-  Wifi,
 } from 'lucide-react';
-import { AppSettings, DisplayInfo, SessionSnapshot } from '../shared/types';
+import {
+  AppSettings,
+  DisplayInfo,
+  ExportSessionResult,
+  PendingCloudSession,
+  SessionSnapshot,
+} from '../shared/types';
 import { ClassSetup } from '../components/ClassSetup';
 import { BrandLogo } from '../components/BrandLogo';
 import { AiSettingsModal } from '../components/AiSettingsModal';
@@ -45,11 +54,39 @@ export const DashboardPage: React.FC = () => {
     autoDetectSlideQuestion: true,
     fastAutoDetectModel: true,
     autoSendAfterAi: false,
+    autoAiQualityScoring: true,
     defaultClassName: 'SOIL 互動課堂',
     defaultRoster: [],
   });
   const [showAiSettings, setShowAiSettings] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [lastExport, setLastExport] = useState<ExportSessionResult | null>(null);
+  const [pendingSessions, setPendingSessions] = useState<PendingCloudSession[]>([]);
+  const [loadingPending, setLoadingPending] = useState(false);
+  const [pendingBusyId, setPendingBusyId] = useState<string | null>(null);
+
+  const buildProfile = (proj = project, secret = key) =>
+    proj.trim().replace(/\/$/, '') + '\n' + secret.trim();
+
+  const refreshPendingSessions = async (proj = project, secret = key) => {
+    const p = proj.trim().replace(/\/$/, '');
+    const k = secret.trim();
+    if (!window.soilAPI || !/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(p) || !/^[a-f0-9]{64}$/.test(k)) {
+      setPendingSessions([]);
+      return;
+    }
+    setLoadingPending(true);
+    try {
+      const list = await window.soilAPI.listPendingSessions(`${p}\n${k}`);
+      setPendingSessions(list);
+    } catch {
+      // 尚未升級至加分版或離線時靜默略過
+    } finally {
+      setLoadingPending(false);
+    }
+  };
+
   useEffect(() => {
     const api = window.soilAPI;
     if (!api) return;
@@ -61,6 +98,7 @@ export const DashboardPage: React.FC = () => {
       setKey(secret);
       setRemember(true);
       setConfigured(true);
+      void refreshPendingSessions(url, secret);
     }).catch(() => setError('無法還原授權碼，請重新輸入。'));
     api.getSettings().then((s) => {
       setSettings(s);
@@ -76,7 +114,14 @@ export const DashboardPage: React.FC = () => {
 
     api.getSession().then(setSession);
     const unsub = api.onSessionUpdate(setSession);
-    return () => unsub();
+    const unsubExport = api.onExportCompleted((res) => {
+      setLastExport(res);
+      void refreshPendingSessions();
+    });
+    return () => {
+      unsub();
+      unsubExport();
+    };
   }, []);
 
   const parsedRoster = rosterText
@@ -101,15 +146,76 @@ export const DashboardPage: React.FC = () => {
     } finally { setStarting(false); }
   };
 
+  const handleStopAndExport = async (purgeAfterExport = true) => {
+    if (exporting || !window.soilAPI) return;
+    setExporting(true);
+    setError('');
+    try {
+      const res = await window.soilAPI.exportAndCleanupSession({
+        stopActive: true,
+        purgeAfterExport,
+      });
+      if (!res.ok) {
+        setError(res.error || '匯出失敗，請重試。');
+      } else {
+        setLastExport(res);
+        void refreshPendingSessions();
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '匯出失敗，請重試。');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const handleStopSession = async () => {
     try {
       const snap = await window.soilAPI?.stopSession();
       if (snap) setSession(snap);
+      void refreshPendingSessions();
     } catch { setError('尚未確認下課，請檢查網路後重試。'); }
+  };
+
+  const handlePendingExport = async (sessionId: string) => {
+    if (pendingBusyId || !window.soilAPI) return;
+    setPendingBusyId(sessionId);
+    setError('');
+    try {
+      const res = await window.soilAPI.exportAndCleanupSession({
+        profile: buildProfile(),
+        sessionId,
+        stopActive: false,
+        purgeAfterExport: true,
+      });
+      if (!res.ok) setError(res.error || '補下載失敗，請重試。');
+      else {
+        setLastExport(res);
+        await refreshPendingSessions();
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '補下載失敗，請重試。');
+    } finally {
+      setPendingBusyId(null);
+    }
+  };
+
+  const handlePendingPurge = async (sessionId: string) => {
+    if (pendingBusyId || !window.soilAPI) return;
+    setPendingBusyId(sessionId);
+    setError('');
+    try {
+      await window.soilAPI.purgeCloudSession(buildProfile(), sessionId);
+      await refreshPendingSessions();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '清除失敗，請重試。');
+    } finally {
+      setPendingBusyId(null);
+    }
   };
 
   const activeJoinUrl = session?.connection.publicUrl || '';
   const connectedCount = session?.participants.filter((p) => p.connected).length || 0;
+  const totalJoinedCount = session?.participants.length || 0;
 
   return (
     <div className="min-h-screen bg-surface text-on-surface flex flex-col justify-between p-8 overflow-y-auto selection:bg-primary-fixed selection:text-primary">
@@ -121,7 +227,9 @@ export const DashboardPage: React.FC = () => {
             <span className="rounded-full bg-surface-container text-on-surface-variant px-3 py-1 text-xs font-medium">
               截圖即出題
             </span>
-            <span className="text-xs font-semibold text-primary">雲端大班版</span>
+            <span className="rounded-full bg-secondary-container text-on-secondary-container px-3 py-1 text-xs font-bold">
+              加分版・雲端紀錄
+            </span>
           </div>
         </header>
 
@@ -138,6 +246,15 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Live Session Banner */}
+        {session?.isRunning && session.needsBackendUpgrade && (
+          <div className="rounded-2xl bg-amber-50 border border-amber-300 px-4 py-3 text-xs text-amber-900 space-y-1">
+            <div className="font-bold">偵測到此 Supabase 專案尚未升級至加分版後端（仍為 v0.6）</div>
+            <div>
+              基本七種題型仍可正常使用；請先結束本堂課，展開下方「<strong>Supabase 雲端設定 → 首次安裝或舊版升級 · 一鍵部署</strong>」完成一鍵升級，即可啟用彈幕、加分榜、離開畫面人數偵測與下課雙檔匯出。
+            </div>
+          </div>
+        )}
+
         {session?.isRunning && (
           <div className="rounded-2xl bg-secondary-container/50 border border-secondary/30 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-3">
@@ -150,7 +267,7 @@ export const DashboardPage: React.FC = () => {
               </span>
               <span className="inline-flex items-center gap-1 font-medium text-on-surface">
                 <Users className="w-3.5 h-3.5 text-primary" />
-                {connectedCount} 人已連線
+                畫面內 {connectedCount} / 入班 {totalJoinedCount} 人
               </span>
             </div>
 
@@ -168,6 +285,60 @@ export const DashboardPage: React.FC = () => {
                 複製學生連結
               </button>
             )}
+          </div>
+        )}
+
+        {/* Export Completed Banner */}
+        {lastExport?.ok && (
+          <div className="rounded-2xl bg-secondary-container/45 border border-secondary/40 p-4 space-y-2.5 text-xs">
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-0.5">
+                <div className="font-bold text-primary flex items-center gap-1.5">
+                  <Check className="w-4 h-4 text-secondary" />
+                  <span>本堂互動紀錄已安全存至本機（.xlsx ＋ 離線 .html）</span>
+                </div>
+                <div className="text-[11px] text-on-surface-variant break-all">
+                  {lastExport.folderPath}
+                </div>
+                {lastExport.purgedCloud && (
+                  <div className="text-[11px] font-semibold text-secondary">
+                    ✓ 已同步清空該堂課的雲端資料庫與圖片暫存，不佔 Supabase 空間
+                  </div>
+                )}
+                {lastExport.warning && (
+                  <div className="text-[11px] text-amber-800">{lastExport.warning}</div>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setLastExport(null)}
+                className="text-outline hover:text-on-surface text-xs px-1"
+              >
+                關閉
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {lastExport.folderPath && (
+                <button
+                  type="button"
+                  onClick={() => window.soilAPI?.openLocalPath(lastExport.folderPath!)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-primary hover:bg-primary-container text-white px-3.5 py-1.5 font-semibold transition"
+                >
+                  <FolderOpen className="w-3.5 h-3.5" />
+                  開啟儲存資料夾
+                </button>
+              )}
+              {lastExport.htmlPath && (
+                <button
+                  type="button"
+                  onClick={() => window.soilAPI?.openLocalPath(lastExport.htmlPath!)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-surface-lowest hover:bg-surface border border-outline-variant/80 text-primary px-3.5 py-1.5 font-semibold transition"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  開啟離線 HTML 精華報告
+                </button>
+              )}
+            </div>
           </div>
         )}
 
@@ -292,6 +463,21 @@ export const DashboardPage: React.FC = () => {
                 />
                 <span>AI 確認原題完成後直接送出給學生（資訊不足時一律停下由老師確認）</span>
               </label>
+
+              <label className="flex items-center gap-2 text-xs text-on-surface-variant cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={settings.autoAiQualityScoring}
+                  onChange={async (e) => {
+                    const next = await window.soilAPI?.saveSettings({
+                      autoAiQualityScoring: e.target.checked,
+                    });
+                    if (next) setSettings(next);
+                  }}
+                  className="accent-primary"
+                />
+                <span>簡答／文字雲收題後，自動於背景由 Gemini 依回答品質給予參考加分（+0/+1/+3，免手動處理）</span>
+              </label>
             </div>
           </div>
 
@@ -302,13 +488,13 @@ export const DashboardPage: React.FC = () => {
               onClick={() => setShowRoster((v) => !v)}
               className="w-full px-4 py-2.5 bg-surface-low/50 hover:bg-surface-low flex items-center justify-between text-xs font-medium text-on-surface-variant transition"
             >
-              <span>抽籤備用名單（選填・目前 {parsedRoster.length} 人）</span>
+              <span>班級名單（抽籤＋課後出席比對・選填・目前 {parsedRoster.length} 人）</span>
               {showRoster ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
             </button>
             {showRoster && (
               <div className="p-4 bg-surface-lowest border-t border-outline-variant/40 space-y-2">
                 <p className="text-[11px] text-outline">
-                  每行一位姓名；若不填寫，上課抽籤會自動從「現場掃碼連線的學生」抽出。
+                  每行一位姓名；上課抽籤可從名單抽取，下課匯出 Excel 時也會自動比對「出席／未到／不在名單」。
                 </p>
                 <textarea
                   rows={5}
@@ -356,18 +542,91 @@ export const DashboardPage: React.FC = () => {
               </fieldset>
             </details>
           )}
+          {/* Pending Cloud Sessions Safety Net (download & purge old sessions) */}
+          {!session?.isRunning && pendingSessions.length > 0 && (
+            <div className="rounded-xl bg-amber-50/75 border border-amber-200/80 p-3.5 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-amber-900">
+                  雲端尚有 {pendingSessions.length} 堂暫存課堂紀錄（下載後可自動清除，保持資料庫輕量）
+                </span>
+                <button
+                  type="button"
+                  disabled={loadingPending}
+                  onClick={() => void refreshPendingSessions()}
+                  className="inline-flex items-center gap-1 text-[11px] text-amber-900 hover:underline disabled:opacity-40"
+                >
+                  <RefreshCw className={`w-3 h-3 ${loadingPending ? 'animate-spin' : ''}`} />
+                  重新整理
+                </button>
+              </div>
+              <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                {pendingSessions.map((item) => {
+                  const isBusy = pendingBusyId === item.id;
+                  return (
+                    <div
+                      key={item.id}
+                      className="rounded-lg bg-white/90 border border-amber-200/70 px-3 py-2 flex flex-wrap items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-semibold text-on-surface truncate">
+                          {item.title} <span className="font-mono text-[11px] text-outline">#{item.code}</span>
+                        </div>
+                        <div className="text-[11px] text-on-surface-variant">
+                          {new Date(item.createdAt).toLocaleString('zh-TW', { hour12: false })}・{item.participantCount} 人・{item.questionCount} 題・{item.messageCount} 彈幕
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          disabled={Boolean(pendingBusyId)}
+                          onClick={() => void handlePendingExport(item.id)}
+                          className="inline-flex items-center gap-1 rounded-full bg-primary hover:bg-primary-container text-white px-2.5 py-1 text-[11px] font-semibold transition disabled:opacity-40"
+                        >
+                          {isBusy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
+                          下載並清雲端
+                        </button>
+                        <button
+                          type="button"
+                          disabled={Boolean(pendingBusyId)}
+                          onClick={() => void handlePendingPurge(item.id)}
+                          className="inline-flex items-center gap-1 rounded-full bg-surface-container hover:bg-red-100 hover:text-red-700 text-on-surface-variant px-2 py-1 text-[11px] font-medium transition disabled:opacity-40"
+                          title="不下載，直接刪除此堂雲端暫存"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          清除
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
 
           {/* Primary Launch Button */}
           {session?.isRunning ? (
-            <button
-              type="button"
-              onClick={handleStopSession}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-tertiary hover:bg-on-tertiary-fixed text-white font-medium py-3.5 text-base transition"
-            >
-              <Square className="w-4 h-4 fill-current" />
-              結束本堂課並關閉懸浮層
-            </button>
+            <div className="space-y-2">
+              <button
+                type="button"
+                disabled={exporting}
+                onClick={() => void handleStopAndExport(true)}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary hover:bg-primary-container disabled:opacity-50 text-white font-semibold py-3.5 text-sm shadow-xs transition"
+              >
+                {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                {exporting ? '正在下載紀錄（.xlsx + .html）並清理雲端…' : '下課並下載紀錄（存檔後自動清除雲端）'}
+              </button>
+              <button
+                type="button"
+                disabled={exporting}
+                onClick={handleStopSession}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-surface-container hover:bg-tertiary hover:text-white text-on-surface-variant font-medium py-2.5 text-xs transition"
+              >
+                <Square className="w-3.5 h-3.5 fill-current" />
+                直接下課（稍後再從雲端補下載或清除）
+              </button>
+            </div>
           ) : (
             <button
               type="button"
@@ -400,6 +659,12 @@ export const DashboardPage: React.FC = () => {
         </span>
         <span>
           <kbd className="px-1.5 py-0.5 rounded bg-surface-container">Alt+Q</kbd> QR Code
+        </span>
+        <span>
+          <kbd className="px-1.5 py-0.5 rounded bg-surface-container">Alt+B</kbd> 彈幕
+        </span>
+        <span>
+          <kbd className="px-1.5 py-0.5 rounded bg-surface-container">Alt+L</kbd> 彈幕牆／計分
         </span>
       </footer>
 

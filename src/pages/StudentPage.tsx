@@ -2,13 +2,24 @@ import React, { useEffect, useRef, useState } from 'react';
 import { CloudStudent } from '../cloudStudent';
 import {
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   MapPin,
+  MessageSquare,
+  Send,
+  Trophy,
   WifiOff,
   X,
   ZoomIn,
 } from 'lucide-react';
-import { StudentViewState, WORDCLOUD_MAX_SUBMISSIONS } from '../shared/types';
+import {
+  DANMAKU_COOLDOWN_MS,
+  DANMAKU_MAX_CHARS,
+  StudentScoreSummary,
+  StudentViewState,
+  WORDCLOUD_MAX_SUBMISSIONS,
+} from '../shared/types';
 import { StudentDrawingPad } from '../components/student/StudentDrawingPad';
 import { BrandLogo } from '../components/BrandLogo';
 
@@ -46,7 +57,22 @@ export const StudentPage: React.FC<{cloud:{api:string;room:string}}> = ({cloud})
   const [pinPos, setPinPos] = useState<{ x: number; y: number } | null>(null);
   const [toast, setToast] = useState('');
   const [zoomScreenshot, setZoomScreenshot] = useState(false);
+  const [showScoreDetail, setShowScoreDetail] = useState(false);
+  const [lastStanding, setLastStanding] = useState<StudentScoreSummary | null>(null);
+  const [danmakuInput, setDanmakuInput] = useState('');
+  const [danmakuSending, setDanmakuSending] = useState(false);
+  const [danmakuCooldownSec, setDanmakuCooldownSec] = useState(0);
   const activeQKeyRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (danmakuCooldownSec <= 0) return;
+    const t = window.setTimeout(() => setDanmakuCooldownSec((s) => Math.max(0, s - 1)), 1000);
+    return () => window.clearTimeout(t);
+  }, [danmakuCooldownSec]);
+
+  useEffect(() => {
+    if (state?.myStanding) setLastStanding(state.myStanding);
+  }, [state?.myStanding]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -311,6 +337,25 @@ export const StudentPage: React.FC<{cloud:{api:string;room:string}}> = ({cloud})
     }
   };
 
+  const submitDanmaku = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = danmakuInput.trim();
+    if (!socketRef.current || !cleaned || danmakuSending || danmakuCooldownSec > 0) return;
+    setDanmakuSending(true);
+    try {
+      const res = await socketRef.current.sendDanmaku(cleaned);
+      if (res.ok) {
+        setDanmakuInput('');
+        setDanmakuCooldownSec(Math.ceil(DANMAKU_COOLDOWN_MS / 1000));
+        showToast('彈幕已送出！');
+      } else {
+        showToast(res.error || '彈幕送出失敗');
+      }
+    } finally {
+      setDanmakuSending(false);
+    }
+  };
+
   if (sessionEnded) {
     return (
       <div className="min-h-screen bg-surface text-on-surface flex items-center justify-center p-6">
@@ -322,6 +367,26 @@ export const StudentPage: React.FC<{cloud:{api:string;room:string}}> = ({cloud})
             下課囉！
           </div>
           <h1 className="font-headline text-2xl font-bold text-primary">本堂課已結束</h1>
+          {lastStanding && (
+            <div className="rounded-2xl bg-surface-low border border-outline-variant/50 p-4 space-y-2">
+              <div className="text-xs font-semibold text-on-surface-variant">本堂個人互動積分</div>
+              <div className="flex items-baseline justify-center gap-2">
+                <span className="text-3xl font-extrabold text-primary">{lastStanding.totalScore} 分</span>
+              </div>
+              {lastStanding.badges.length > 0 && (
+                <div className="flex flex-wrap justify-center gap-1.5 pt-1">
+                  {lastStanding.badges.map((b) => (
+                    <span
+                      key={b.key}
+                      className="rounded-full bg-secondary-container/70 text-on-secondary-container px-2.5 py-0.5 text-xs font-semibold"
+                    >
+                      {b.icon} {b.label}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           <p className="text-sm text-on-surface-variant leading-relaxed">
             感謝你的參與！老師已關閉本次互動課堂，可以直接關閉此網頁。
           </p>
@@ -415,6 +480,7 @@ export const StudentPage: React.FC<{cloud:{api:string;room:string}}> = ({cloud})
 
   const aq = state.activeQuestion;
   const isClosed = aq?.status === 'closed';
+  const standing = state.myStanding || lastStanding;
 
   return (
     <div className="min-h-screen bg-surface text-on-surface flex flex-col selection:bg-primary-fixed selection:text-primary">
@@ -446,10 +512,79 @@ export const StudentPage: React.FC<{cloud:{api:string;room:string}}> = ({cloud})
             </div>
           </div>
         </div>
+
+        {/* 個人低調積分列（只顯示自己的分數與獎章，不顯示名次） */}
+        {standing && (
+          <div className="w-full max-w-md mx-auto px-4 pb-2.5">
+            <button
+              type="button"
+              onClick={() => setShowScoreDetail((v) => !v)}
+              className="w-full rounded-xl bg-surface-lowest border border-outline-variant/60 px-3 py-1.5 flex items-center justify-between gap-2 text-xs shadow-2xs transition active:scale-[0.99]"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="inline-flex items-center gap-1 font-bold text-primary shrink-0">
+                  <Trophy className="w-3.5 h-3.5 text-secondary" />
+                  目前積分 {standing.totalScore} 分
+                </span>
+                <div className="flex items-center gap-1 truncate">
+                  {standing.badges.length > 0 ? (
+                    standing.badges.map((b) => (
+                      <span
+                        key={b.key}
+                        className="rounded-full bg-surface-low px-1.5 py-0.5 text-[11px] font-semibold text-on-surface"
+                        title={`${b.label}：${b.detail}`}
+                      >
+                        {b.icon}
+                        {b.label}
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-[11px] text-outline truncate">點擊查看積分明細</span>
+                  )}
+                </div>
+              </div>
+              {showScoreDetail ? (
+                <ChevronUp className="w-4 h-4 text-outline shrink-0" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-outline shrink-0" />
+              )}
+            </button>
+
+            {showScoreDetail && (
+              <div className="mt-2 rounded-xl bg-surface-lowest border border-outline-variant/60 p-3 text-xs space-y-2 shadow-xs">
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-lg bg-surface-low py-1.5 px-2">
+                    <div className="text-[10px] text-outline">自動參與分</div>
+                    <div className="font-bold text-primary text-sm">{standing.autoScore}</div>
+                  </div>
+                  <div className="rounded-lg bg-surface-low py-1.5 px-2">
+                    <div className="text-[10px] text-outline">獎章加分</div>
+                    <div className="font-bold text-secondary text-sm">+{standing.badgeScore}</div>
+                  </div>
+                  <div className="rounded-lg bg-surface-low py-1.5 px-2">
+                    <div className="text-[10px] text-outline">老師加分</div>
+                    <div className="font-bold text-primary text-sm">
+                      {standing.bonusScore >= 0 ? `+${standing.bonusScore}` : standing.bonusScore}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-on-surface-variant justify-center">
+                  <span>作答 {standing.answeredCount} 題</span>
+                  <span>答對 {standing.correctCount} 題</span>
+                  <span>搶先 {standing.quickCount} 次</span>
+                  <span>彈幕 {standing.danmakuCount} 則</span>
+                </div>
+                <div className="text-[10px] text-outline text-center pt-1 border-t border-outline-variant/40">
+                  🏅全勤(全答≥3題) ・ ⚡手快(前3名≥3次) ・ 🎯神準(≥80%) ・ 💬熱烈(≥5則彈幕)
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </header>
 
       {/* Main Single-Column Content matching Stitch student.png */}
-      <main className="flex-1 w-full max-w-md mx-auto px-4 pt-4 pb-8 flex flex-col gap-5">
+      <main className={`flex-1 w-full max-w-md mx-auto px-4 pt-4 flex flex-col gap-5 ${state.danmakuEnabled ? 'pb-24' : 'pb-8'}`}>
         {!socketConnected && (
           <div className="flex items-center justify-center gap-2 rounded-xl bg-tertiary-fixed/80 text-on-tertiary-fixed text-xs font-medium py-2.5 px-3.5">
             <WifiOff className="w-4 h-4 shrink-0" />
@@ -791,8 +926,62 @@ export const StudentPage: React.FC<{cloud:{api:string;room:string}}> = ({cloud})
         </div>
       )}
 
+      {/* 課堂彈幕底部發送列（僅在老師開啟彈幕時出現） */}
+      {state.danmakuEnabled && (
+        <div className="fixed bottom-0 inset-x-0 z-40 bg-surface/95 backdrop-blur-md border-t border-outline-variant/60 px-3 py-2.5">
+          <form
+            onSubmit={submitDanmaku}
+            className="max-w-md mx-auto flex items-center gap-2"
+          >
+            {state.myMuted ? (
+              <div className="w-full rounded-full bg-surface-container text-outline text-xs text-center py-2 px-4">
+                老師已暫時停用您的彈幕發言
+              </div>
+            ) : (
+              <>
+                <div className="flex-1 relative">
+                  <MessageSquare className="w-4 h-4 text-primary/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    maxLength={DANMAKU_MAX_CHARS}
+                    value={danmakuInput}
+                    onChange={(e) => setDanmakuInput(e.target.value)}
+                    placeholder={
+                      state.danmakuAnonymous ?? true
+                        ? '發送匿名彈幕至大螢幕…'
+                        : '發送具名彈幕至大螢幕…'
+                    }
+                    className="w-full rounded-full bg-surface-lowest border border-outline-variant/80 focus:border-primary focus:outline-none pl-9 pr-12 py-2 text-sm text-on-surface"
+                  />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-outline">
+                    {danmakuInput.length}/{DANMAKU_MAX_CHARS}
+                  </span>
+                </div>
+                <button
+                  type="submit"
+                  disabled={
+                    danmakuSending ||
+                    danmakuCooldownSec > 0 ||
+                    !danmakuInput.trim() ||
+                    !socketConnected
+                  }
+                  className="inline-flex items-center justify-center gap-1 rounded-full bg-primary hover:bg-primary-container disabled:opacity-40 text-white font-semibold px-4 py-2 text-xs shrink-0 transition"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>{danmakuCooldownSec > 0 ? `${danmakuCooldownSec}s` : '發送'}</span>
+                </button>
+              </>
+            )}
+          </form>
+        </div>
+      )}
+
       {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 rounded-full bg-primary text-white font-medium px-5 py-2.5 text-sm shadow-xl">
+        <div
+          className={`fixed left-1/2 -translate-x-1/2 z-50 rounded-full bg-primary text-white font-medium px-5 py-2.5 text-sm shadow-xl ${
+            state.danmakuEnabled ? 'bottom-20' : 'bottom-6'
+          }`}
+        >
           {toast}
         </div>
       )}

@@ -5,12 +5,14 @@ import {
   ChevronUp,
   GripVertical,
   LayoutGrid,
+  MessageSquare,
   PenTool,
   Power,
   QrCode,
   Scissors,
   Shuffle,
   Timer,
+  Trophy,
 } from 'lucide-react';
 import { SessionSnapshot } from '../../shared/types';
 import { BrandLogo } from '../BrandLogo';
@@ -25,6 +27,7 @@ interface FloatingDockProps {
   showTimer: boolean;
   showPicker: boolean;
   showQr: boolean;
+  showLeaderboard: boolean;
   isSnipFlowActive: boolean;
   onStartSnip: () => void;
   onToggleDraw: () => void;
@@ -32,6 +35,8 @@ interface FloatingDockProps {
   onToggleTimer: () => void;
   onTogglePicker: () => void;
   onToggleQr: () => void;
+  onToggleDanmaku: () => void;
+  onToggleLeaderboard: () => void;
   onStopSession: () => void;
   onHoverChange: (hovering: boolean) => void;
   onDragStateChange?: (dragging: boolean) => void;
@@ -46,6 +51,7 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   showTimer,
   showPicker,
   showQr,
+  showLeaderboard,
   isSnipFlowActive,
   onStartSnip,
   onToggleDraw,
@@ -53,6 +59,8 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   onToggleTimer,
   onTogglePicker,
   onToggleQr,
+  onToggleDanmaku,
+  onToggleLeaderboard,
   onStopSession,
   onHoverChange,
   onDragStateChange,
@@ -60,6 +68,10 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
   const { dragHandleProps, transformStyle, isDragging } = useDraggable(undefined, onDragStateChange);
 
   const connectedCount = session.participants.filter((p) => p.connected).length;
+  const totalJoined = session.participants.length;
+  const awayCount = Math.max(0, totalJoined - connectedCount);
+  const presenceLabel = awayCount > 0 ? `${connectedCount}/${totalJoined}人` : `${connectedCount}人`;
+  const danmakuCount = (session.danmakuMessages || []).length;
   const activeCount = session.activeQuestion
     ? session.activeQuestion.question.type === 'mcq'
       ? session.activeQuestion.mcqResponses.length
@@ -148,10 +160,16 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                 ? 'bg-primary/12 text-primary font-semibold'
                 : 'hover:bg-surface-low text-on-surface-variant'
             }`}
-            title={showQr ? '隱藏課堂 QR Code (Alt+Q)' : '再次顯示課堂 QR Code (Alt+Q)'}
+            title={
+              awayCount > 0
+                ? `畫面內 ${connectedCount} 人、離開畫面 ${awayCount} 人（共 ${totalJoined} 人，點擊開關 QR Code）`
+                : showQr
+                ? '隱藏課堂 QR Code (Alt+Q)'
+                : '再次顯示課堂 QR Code (Alt+Q)'
+            }
           >
             <QrCode className="w-3 h-3 shrink-0" />
-            <span>{connectedCount}人</span>
+            <span>{presenceLabel}</span>
           </button>
 
           <button
@@ -283,6 +301,42 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
 
           <button
             type="button"
+            onClick={onToggleDanmaku}
+            className={`inline-flex items-center gap-1 shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition ${
+              session.danmakuEnabled
+                ? 'bg-secondary-container text-on-secondary-container font-semibold'
+                : 'hover:bg-surface-low text-on-surface-variant'
+            }`}
+            title={session.danmakuEnabled ? '關閉課堂彈幕 (Alt+B)' : '開啟課堂彈幕 (Alt+B)'}
+          >
+            {session.danmakuEnabled && (
+              <span className="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse shrink-0" />
+            )}
+            <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+            <span>彈幕</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleLeaderboard}
+            className={`inline-flex items-center gap-1 shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition ${
+              showLeaderboard
+                ? 'bg-primary/12 text-primary font-semibold'
+                : 'hover:bg-surface-low text-on-surface-variant'
+            }`}
+            title="開啟全部彈幕牆、低調計分與在線檢視 (Alt+L)"
+          >
+            <Trophy className="w-3.5 h-3.5 shrink-0" />
+            <span>彈幕牆／計分</span>
+            {danmakuCount > 0 && (
+              <span className="rounded-full bg-secondary-container text-on-secondary-container px-1.5 py-0.5 text-[10px] leading-none font-bold">
+                {danmakuCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={onToggleQr}
             className={`inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap rounded-full px-2.5 py-1.5 text-xs font-medium transition ${
               showQr
@@ -290,7 +344,9 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
                 : 'hover:bg-surface-low text-on-surface-variant'
             }`}
             title={
-              showQr
+              awayCount > 0
+                ? `畫面內 ${connectedCount} 人、離開畫面 ${awayCount} 人（共 ${totalJoined} 人，代碼 ${session.connection.roomCode}，快捷鍵 Alt+Q）`
+                : showQr
                 ? `隱藏加入 QR Code（代碼 ${session.connection.roomCode}，快捷鍵 Alt+Q）`
                 : `再次開啟加入 QR Code（代碼 ${session.connection.roomCode}，快捷鍵 Alt+Q）`
             }
@@ -301,10 +357,12 @@ export const FloatingDock: React.FC<FloatingDockProps> = ({
               className={`rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold ${
                 showQr
                   ? 'bg-primary text-white'
+                  : awayCount > 0
+                  ? 'bg-amber-100 text-amber-800'
                   : 'bg-surface-container text-on-surface-variant'
               }`}
             >
-              {connectedCount}人
+              {presenceLabel}
             </span>
           </button>
 
