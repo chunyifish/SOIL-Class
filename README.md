@@ -5,7 +5,7 @@
 </p>
 
 > **作者**：李俊儀 ｜ **授權**：教學與非商業使用免費開放，商業使用請聯繫作者洽談（詳見 [LICENSE](LICENSE)）  
-> **下載與說明**：[GitHub Releases 下載免安裝版](https://github.com/chunyifish/SOIL-Class/releases) ｜ [完整真實截圖使用說明書](docs/USER-GUIDE.md)
+> **下載與說明**：[GitHub Releases 下載免安裝版](https://github.com/chunyifish/SOIL-Class/releases) ｜ [三大版本亮點介紹（真實截圖）](docs/EDITIONS-HIGHLIGHTS.md) ｜ [完整真實截圖使用說明書](docs/USER-GUIDE.md)
 
 ## 最新版本下載
 
@@ -17,9 +17,18 @@
 | **大班版 v0.6.2** | 連接教師自己的 Supabase 專案（純粹即時互動） | [下載教師包與操作說明](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Teacher-Kit-0.6.2.zip) ｜ [單獨下載免安裝執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Portable-0.6.2.exe) |
 | **加分版 v0.7.0** | 連接教師自己的 Supabase 專案（含彈幕、低調計分、離開畫面偵測與下課雙檔匯出） | [下載加分版 Windows 免安裝執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.7.0/SOIL-Class-Plus-Portable-0.7.0.exe) |
 
+**三大版本亮點介紹（三版正式定案）**　[三大版本真實截圖亮點指南（Markdown）](docs/EDITIONS-HIGHLIGHTS.md) ｜ [單檔離線網頁版（含列印 PDF 排版）](docs/SOIL-Class-三大版本亮點介紹.html) ｜ [6 張 16:9 亮點圖卡總覽](docs/editions-cards/index.html)
+> 本專案目前正式定案並維護 **小班本機版 `v0.4.7`**、**大班雲端版 `v0.6.2`**、**加分版 `v0.7.0`** 三個版本；若有其他專屬需求（如 macOS 編譯、自訂計分權重、對接學校 Excel 欄位或新增題型），歡迎直接帶著本開源儲存庫請自己的 **AI Agent** 協助客製改裝。
+
+| 三大版本總覽 | 加分版彈幕×低調計分 | 三版定案×AI Agent 改裝 |
+| --- | --- | --- |
+| ![三大版本總覽](docs/editions-cards/editions-01-overview.png) | ![加分版彈幕與低調計分](docs/editions-cards/editions-04-plus-danmaku-score.png) | ![三版定案與 AI Agent 改裝](docs/editions-cards/editions-06-agent-diy.png) |
+
 **小班版亮點**　[九頁介紹 PDF](docs/promo-cards/SOIL-Class-046.pdf?raw=true) ｜ [下載九張圖卡與 PDF（ZIP）](docs/promo-cards/SOIL-Class-046.zip?raw=true) ｜ [小班本機版架構圖](assets/cards/card-3-local-architecture.png)
 
 **大班版亮點**　[四頁介紹 PDF](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-061-highlights.pdf) ｜ [下載四張圖卡與 PDF（ZIP）](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-061-cards.zip) ｜ [大班雲端版架構圖](assets/cards/card-3-cloud-architecture.png)
+
+**加分版亮點**　[五頁介紹 PDF](docs/plus-cards/SOIL-Class-Plus-070.pdf?raw=true) ｜ [下載五張圖卡與 PDF（ZIP）](docs/plus-cards/SOIL-Class-Plus-070.zip?raw=true) ｜ [加分版雲端架構圖](assets/cards/card-3-plus-architecture.png)
 
 ![小班版與大班版怎麼選](assets/cards/edition-guide.png)
 
@@ -66,7 +75,15 @@
 | --- | --- |
 | ![手機作答](docs/promo-cards/promo-05-student-mobile.png) | ![增益集](docs/promo-cards/promo-06-ppt-addin.png) |
 
-### 3. 小班版與大班版系統架構
+### 3. 三大版本系統架構與加分版亮點圖卡
+
+**加分版 v0.7.0｜全螢幕彈幕、低調計分與下課雙檔自動清雲端**
+
+| 加分版總覽 | 匿名彈幕與彈幕牆 | 低調計分與在線檢視 | 下課雙檔封存 |
+| --- | --- | --- | --- |
+| ![加分版總覽](docs/plus-cards/01-加分版總覽.png) | ![匿名彈幕與彈幕牆](docs/plus-cards/02-匿名彈幕與彈幕牆.png) | ![低調計分與在線檢視](docs/plus-cards/03-低調計分與在線檢視.png) | ![下課雙檔封存與清雲端](docs/plus-cards/04-下課雙檔封存與清雲端.png) |
+
+![SOIL Class 加分版系統架構](assets/cards/card-3-plus-architecture.png)
 
 **大班版 v0.6.1｜教師與學生透過 Supabase 交換題目和答案**
 
@@ -113,7 +130,7 @@
 | 路徑 | 用途說明 |
 | --- | --- |
 | `README.md` | 專案概覽、目錄用途與啟動方式 |
-| `docs/` | 完整真實截圖使用說明書（`docs/USER-GUIDE.md`、`docs/screenshots/`、單檔離線 `docs/SOIL-Class-使用說明書.html`）與 9 張產品推廣圖卡（`docs/promo-cards/`） |
+| `docs/` | 三大版本亮點介紹（`docs/EDITIONS-HIGHLIGHTS.md`、單檔離線 `docs/SOIL-Class-三大版本亮點介紹.html`、6 張 16:9 總覽圖卡 `docs/editions-cards/`）、加分版 `v0.7.0` 亮點套組（5 張圖卡、5 頁 PDF 與 ZIP 於 `docs/plus-cards/`）、完整真實截圖使用說明書（`docs/USER-GUIDE.md`、`docs/screenshots/`、單檔離線 `docs/SOIL-Class-使用說明書.html`）與產品推廣圖卡（`docs/promo-cards/`） |
 | `AGENTS.md` | 本專案已知的工作規範、文件維護方式與交付要求 |
 | `TODO.md` | 依優先順序排列的已完成與待辦事項清單 |
 | `PROGRESS.md` | 目前進度、重要決策、阻礙與下一步建議 |

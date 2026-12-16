@@ -11,6 +11,8 @@
 - [x] 通過 TypeScript 型別檢查、建置與自動化回歸測試（`tests/plus-verify.cjs`：`PLUS_VERIFY_PASS`）及 PGlite 全新／v0.6 升級 SQL 驗證。
 - [x] 在真實 Supabase 專案完成「一鍵升級」部署，並以 20 位虛擬學生＋實機完成入班、離開畫面人數變化、兩輪彈幕、點圖、手繪、搶先加分與下課退場全閉環驗證（0 失敗）。
 - [x] 實作全自動背景 Gemini 回答品質參考給分（簡答／文字雲收題或換題自動盲評 `+0/+1/+3`，免老師處理）並重新打包 `SOIL-Class-Plus-Portable-0.7.0.exe`。
+- [x] 製作「三大版本亮點介紹（真實軟體截圖）」：`docs/EDITIONS-HIGHLIGHTS.md`、單檔離線 `docs/SOIL-Class-三大版本亮點介紹.html`、8 張全新 `v0.7.0` 實機截圖（`docs/screenshots/plus/`）與 6 張新版 F3 Logo 16:9 亮點圖卡（`docs/editions-cards/`），明確宣示三版定案並附上 AI Agent 自主改裝指引。
+- [x] 製作「加分版 `v0.7.0` 獨立亮點套組」（對齊小班版與大班版格式）：5 張實機截圖亮點圖卡（`docs/plus-cards/`）、五頁介紹 PDF（`docs/plus-cards/SOIL-Class-Plus-070.pdf`）、ZIP 打包檔（`docs/plus-cards/SOIL-Class-Plus-070.zip`）與獨立系統架構圖（`assets/cards/card-3-plus-architecture.png`），並已同步串接至 `README.md`。
 - [ ] 實機以實體簡答／文字雲驗證 Gemini 背景品質加分於 Excel 明細之呈現，並持續觀察正式授課體驗。
 
 ## v0.6.2 大班修復與 v0.4.7 小班強化

@@ -1,6 +1,12 @@
 # PROGRESS
 
-- **更新日期**　2026-12-15
+- **更新日期**　2026-12-16
+- **三大版本正式定案與真實截圖亮點介紹完成（2026-12-16）**：確立專案專心維護 **小班本機版 `v0.4.7`**、**大班雲端版 `v0.6.2`**、**加分版 `v0.7.0`** 三個官方版本，其餘專屬需求由教師透過 AI Agent 依開源 GitHub 自主客製改裝。實機擷取 8 張全新 `v0.7.0` 畫面（`docs/screenshots/plus/`，涵蓋 Supabase 一鍵部署、主畫面防呆補下載、8 軌道匿名彈幕、完整彈幕牆、低調計分與獎章、在線檢視離開畫面偵測、下課雙檔封存、以及加分版學生手機端，均已隱私脫敏與視覺驗收），並產出：
+  - GitHub 圖文指南 [docs/EDITIONS-HIGHLIGHTS.md](docs/EDITIONS-HIGHLIGHTS.md)（17 張真實截圖連結全數驗證）
+  - 單檔離線網頁 [docs/SOIL-Class-三大版本亮點介紹.html](docs/SOIL-Class-三大版本亮點介紹.html)（內嵌 Base64 WebP 圖片與 PDF 列印排版）
+  - 6 張新版 F3 向量 Logo 16:9 高解析度（2400×1350）亮點圖卡 [docs/editions-cards/](docs/editions-cards/index.html)（全數逐張視覺驗收完成）
+  - **加分版 `v0.7.0` 獨立亮點套組**（完全對齊小班版與大班版風格與 README 下載列）：5 張 16:9 高解析亮點圖卡與預覽頁 [docs/plus-cards/](docs/plus-cards/index.html)、5 頁簡報級 PDF（`docs/plus-cards/SOIL-Class-Plus-070.pdf`）、圖卡＋PDF 打包檔（`docs/plus-cards/SOIL-Class-Plus-070.zip`）與獨立架構圖 [assets/cards/card-3-plus-architecture.png](assets/cards/card-3-plus-architecture.png)
+  - 已同步更新 `README.md`、`TODO.md` 與 `PROGRESS.md`。
 - **公開學生頁全面轉移至 GitHub Pages**：已於 `gh-pages` 分支啟用並驗證 [https://chunyifish.github.io/SOIL-Class/](https://chunyifish.github.io/SOIL-Class/)（`/` 與 `/v6/` 為 `v0.6.2` 最新抗爆量重連＋鎖屏喚醒版；`/plus/` 為 `v0.7.0` 加分版專用學生頁），後續不再回傳舊 `chatgpt.site`。
 - **SOIL Class 加分版 `v0.7.0`（保留 `v0.4.7` 小班版與 `v0.6.2` 大班版）**：專注 Supabase 雲端模式並向下相容既有 `v0.6.x` 專案（可透過一鍵部署無痛升級），新增：
   1. **下課雙格式落地封存＋雲端自清**：下課一鍵於 `文件\SOIL-Class-紀錄\` 產出 `互動與成績明細.xlsx`（6 大分頁含名冊出席比對）與單檔離線 `課堂精華回顧.html`（內嵌所有截圖與手繪、點圖疊加、匿名展示模式與 PDF 列印）；確認寫檔成功後自動清空本次雲端資料庫與 Storage 圖片，主畫面另提供未清理雲端課堂的防呆補下載／清除列表。
