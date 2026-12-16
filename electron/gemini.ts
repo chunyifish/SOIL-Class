@@ -742,3 +742,72 @@ export async function evaluateTextResponsesQuality(params: {
 
   return results;
 }
+
+/**
+ * 將 16kHz WAV 音訊片段轉錄為自然標點的臺灣繁體中文課堂逐字稿（低成本分段靜默模式）。
+ * 若片段為純靜音或無可辨識人聲，嚴格回傳空字串，避免模型編造幻覺句子。
+ */
+export async function transcribeAudioChunk(params: {
+  apiKey: string;
+  wavBase64: string;
+  terms?: string;
+  recentContext?: string;
+  model?: GeminiModelId;
+}): Promise<string> {
+  const key = params.apiKey.trim();
+  if (!key || !params.wavBase64) return '';
+
+  const ai = getAiClient(key);
+  const model: GeminiModelId = params.model || 'gemini-3.5-flash-lite';
+  const cleanTerms = (params.terms || '').trim().slice(0, 500);
+  const cleanContext = (params.recentContext || '').trim().slice(-200);
+
+  const promptParts = [
+    '你是臺灣大專與中學課堂的逐字稿速記員。請將以下這段課堂錄音忠實轉錄為流暢、附自然標點符號的臺灣繁體中文（保留課堂中自然夾雜的英文、專有名詞與數字）。',
+    '嚴格規則：',
+    '1. 僅輸出實際聽到的講者口述逐字稿純文字，不要加任何時間戳、前言、說明、講者標籤或引號。',
+    '2. 輕微去除明顯無意義口語卡頓（如重複的「呃、那個」），但不可摘要、不可改寫原意、不可補寫沒說的話。',
+    '3. 若錄音只有靜音、環境雜音、翻頁聲或聽不出任何實質人聲，請直接輸出 [SILENCE] 三個字（含中括號），絕對不要編造「謝謝觀看」「字幕由…提供」等任何幻覺文字。',
+  ];
+  if (cleanTerms) {
+    promptParts.push(`課堂專有名詞與常用術語參考（僅在聽到相近發音時校正拼字）：${cleanTerms}`);
+  }
+  if (cleanContext) {
+    promptParts.push(`前一段剛講完的結尾語境（僅供銜接參考，切勿重複輸出）：${cleanContext}`);
+  }
+
+  const response = await ai.interactions.create({
+    model,
+    input: [
+      {
+        type: 'user_input',
+        content: [
+          { type: 'text', text: promptParts.join('\n') },
+          {
+            type: 'audio',
+            data: params.wavBase64,
+            mime_type: 'audio/wav',
+          },
+        ],
+      },
+    ],
+    generation_config: {
+      thinking_level: getFastThinkingLevel(model),
+    },
+    store: false,
+  });
+
+  const text = (response.output_text || '').trim();
+  if (!text || /\[?\s*SILENCE\s*\]?/i.test(text)) {
+    return '';
+  }
+  // 過濾常見靜音幻覺句
+  const stripped = text.replace(/[。！!.?\s]/g, '');
+  if (
+    stripped.length <= 12 &&
+    /^(謝謝觀看|感謝觀看|謝謝收看|感謝收看|字幕由|請訂閱|Thankyouforwatching)$/i.test(stripped)
+  ) {
+    return '';
+  }
+  return text.slice(0, 2000);
+}

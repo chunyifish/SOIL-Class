@@ -9,29 +9,31 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   size = 'md',
   showClassLabel = true,
 }) => {
-  const heightClass = size === 'sm' ? 'h-6' : size === 'lg' ? 'h-12' : 'h-8';
-  const labelClass =
-    size === 'sm'
-      ? 'text-[11px] tracking-[0.18em]'
-      : size === 'lg'
-      ? 'text-sm tracking-[0.26em]'
-      : 'text-xs tracking-[0.22em]';
+  if (!showClassLabel) {
+    const iconSize =
+      size === 'sm' ? 'h-6 w-6' : size === 'lg' ? 'h-14 w-14' : 'h-8 w-8';
+    return (
+      <div className="inline-flex items-center select-none">
+        <img
+          src="./soil-class-icon.svg"
+          alt="SOIL Class"
+          draggable={false}
+          className={`${iconSize} object-contain pointer-events-none`}
+        />
+      </div>
+    );
+  }
+
+  const heightClass = size === 'sm' ? 'h-6' : size === 'lg' ? 'h-11' : 'h-8';
 
   return (
-    <div className="inline-flex items-center gap-2 select-none">
+    <div className="inline-flex items-center select-none">
       <img
-        src="./soil-logo.jpg"
-        alt="SOIL"
+        src="./soil-class-logo-horizontal.svg"
+        alt="SOIL Class"
         draggable={false}
-        className={`${heightClass} w-auto object-contain mix-blend-multiply pointer-events-none`}
+        className={`${heightClass} w-auto object-contain pointer-events-none`}
       />
-      {showClassLabel && (
-        <span
-          className={`${labelClass} font-semibold uppercase text-[#6e6258] border-l border-[#e6e3d8] pl-2.5 leading-none`}
-        >
-          Class
-        </span>
-      )}
     </div>
   );
 };

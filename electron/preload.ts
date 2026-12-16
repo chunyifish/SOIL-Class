@@ -4,15 +4,21 @@ import {
   AiGeneratedQuestionDraft,
   AiSummaryResult,
   AppSettings,
+  CaptionLanguageCode,
+  CaptionStartOptions,
+  CaptionUpdateEvent,
   DisplayInfo,
   ExportSessionResult,
   GeminiModelId,
+  OverlaySafeInsets,
   PendingCloudSession,
   Question,
   QuestionType,
   SessionSnapshot,
   SetupProject,
   SetupResult,
+  TranscriptStartOptions,
+  TranscriptStatusSnapshot,
 } from '../src/shared/types';
 
 export type OverlayCommand =
@@ -23,7 +29,9 @@ export type OverlayCommand =
   | 'toggle-picker'
   | 'toggle-qr'
   | 'toggle-danmaku'
-  | 'toggle-leaderboard';
+  | 'toggle-leaderboard'
+  | 'toggle-caption'
+  | 'toggle-transcript';
 
 export interface SoilAPI {
   openTokens: () => Promise<void>;
@@ -68,6 +76,8 @@ export interface SoilAPI {
   setUrlMode: (mode: 'public' | 'lan') => Promise<SessionSnapshot>;
   restartTunnel: () => Promise<void>;
   setOverlayInteractive: (interactive: boolean) => void;
+  getOverlaySafeInsets: () => Promise<OverlaySafeInsets>;
+  onOverlaySafeInsets: (cb: (insets: OverlaySafeInsets) => void) => () => void;
   openDashboard: () => void;
   generateQrDataUrl: (text: string) => Promise<string>;
   getSettings: () => Promise<AppSettings>;
@@ -88,6 +98,16 @@ export interface SoilAPI {
     customHint?: string;
   }) => Promise<AiGeneratedQuestionDraft>;
   summarizeActiveShortAnswers: () => Promise<AiSummaryResult>;
+  startLiveCaption: (opts: CaptionStartOptions) => Promise<{ ok: boolean; error?: string }>;
+  startSilentTranscript: (opts?: TranscriptStartOptions) => Promise<{ ok: boolean; error?: string }>;
+  changeCaptionLanguage: (language: CaptionLanguageCode) => Promise<{ ok: boolean; error?: string }>;
+  sendCaptionAudio: (chunk: Uint8Array) => void;
+  sendVoiceAudio: (chunk: Uint8Array) => void;
+  stopLiveCaption: () => void;
+  stopVoiceRecording: () => void;
+  getTranscriptStatus: () => Promise<TranscriptStatusSnapshot>;
+  onCaptionUpdate: (cb: (event: CaptionUpdateEvent) => void) => () => void;
+  onTranscriptStatus: (cb: (status: TranscriptStatusSnapshot) => void) => () => void;
   onSessionUpdate: (cb: (snapshot: SessionSnapshot) => void) => () => void;
   onOverlayCommand: (cb: (cmd: OverlayCommand) => void) => () => void;
   onExportCompleted: (cb: (result: ExportSessionResult) => void) => () => void;
@@ -123,6 +143,12 @@ const api: SoilAPI = {
   setUrlMode: (mode) => ipcRenderer.invoke('session:setUrlMode', mode),
   restartTunnel: () => ipcRenderer.invoke('session:restartTunnel'),
   setOverlayInteractive: (interactive) => ipcRenderer.send('overlay:setInteractive', interactive),
+  getOverlaySafeInsets: () => ipcRenderer.invoke('overlay:getSafeInsets'),
+  onOverlaySafeInsets: (cb) => {
+    const handler = (_event: Electron.IpcRendererEvent, insets: OverlaySafeInsets) => cb(insets);
+    ipcRenderer.on('overlay:safeInsets', handler);
+    return () => ipcRenderer.removeListener('overlay:safeInsets', handler);
+  },
   openDashboard: () => ipcRenderer.send('dashboard:show'),
   generateQrDataUrl: (text) => ipcRenderer.invoke('qr:generate', text),
   getSettings: () => ipcRenderer.invoke('settings:get'),
@@ -133,6 +159,24 @@ const api: SoilAPI = {
     ipcRenderer.invoke('ai:autoDetectFromImage', params),
   generateAiQuestionFromImage: (params) => ipcRenderer.invoke('ai:generateFromImage', params),
   summarizeActiveShortAnswers: () => ipcRenderer.invoke('ai:summarizeActive'),
+  startLiveCaption: (opts) => ipcRenderer.invoke('caption:start', opts),
+  startSilentTranscript: (opts) => ipcRenderer.invoke('transcript:start', opts || {}),
+  changeCaptionLanguage: (language) => ipcRenderer.invoke('caption:changeLanguage', language),
+  sendCaptionAudio: (chunk) => ipcRenderer.send('voice:audio', chunk),
+  sendVoiceAudio: (chunk) => ipcRenderer.send('voice:audio', chunk),
+  stopLiveCaption: () => ipcRenderer.send('voice:stop'),
+  stopVoiceRecording: () => ipcRenderer.send('voice:stop'),
+  getTranscriptStatus: () => ipcRenderer.invoke('transcript:status'),
+  onCaptionUpdate: (cb) => {
+    const handler = (_event: Electron.IpcRendererEvent, update: CaptionUpdateEvent) => cb(update);
+    ipcRenderer.on('caption:update', handler);
+    return () => ipcRenderer.removeListener('caption:update', handler);
+  },
+  onTranscriptStatus: (cb) => {
+    const handler = (_event: Electron.IpcRendererEvent, status: TranscriptStatusSnapshot) => cb(status);
+    ipcRenderer.on('transcript:status', handler);
+    return () => ipcRenderer.removeListener('transcript:status', handler);
+  },
   onSessionUpdate: (cb) => {
     const handler = (_event: Electron.IpcRendererEvent, snapshot: SessionSnapshot) => cb(snapshot);
     ipcRenderer.on('session:updated', handler);

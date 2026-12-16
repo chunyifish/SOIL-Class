@@ -1,7 +1,19 @@
 # PROGRESS
 
 - **更新日期**　2026-12-16
-- **三大版本正式定案與真實截圖亮點介紹完成（2026-12-16）**：確立專案專心維護 **小班本機版 `v0.4.7`**、**大班雲端版 `v0.6.2`**、**雲端加分版 `v0.7.0`** 三個官方版本，其餘專屬需求由教師透過 AI Agent 依開源 GitHub 自主客製改裝。實機擷取 8 張全新 `v0.7.0` 畫面（`docs/screenshots/plus/`，涵蓋 Supabase 一鍵部署、主畫面防呆補下載、8 軌道匿名彈幕、完整彈幕牆、低調計分與獎章、在線檢視離開畫面偵測、下課雙檔封存、以及雲端加分版學生手機端，均已隱私脫敏與視覺驗收），並產出：
+- **SOIL Class 雲端加分版 `v0.7.1` ＋ 三大版本全面換標 F3 純向量 Logo（2026-12-16）**：
+  1. **雙引擎課堂語音記錄（共用 Gemini API Key、資料全留本機不上傳 Supabase）**：
+     - **`Alt+N` 背景靜默逐字稿**（[electron/transcriptRecorder.ts](electron/transcriptRecorder.ts)、[electron/gemini.ts](electron/gemini.ts)）：平時中文授課螢幕零字幕干擾；內建 16kHz PCM 能量偵測（靜音略過不浪費額度）＋智慧換氣切段，序列送輕量 `gemini-3.5-flash-lite`（帶課堂詞表與前段語境＋斷線重試 2 次＋本機防當機備援檔），亦支援於主畫面設定開課自動啟動。
+     - **`Alt+C` 單列即時翻譯字幕**（[electron/liveCaption.ts](electron/liveCaption.ts)、[src/components/overlay/LiveCaptionBar.tsx](src/components/overlay/LiveCaptionBar.tsx)）：有外國學生時開啟 5 語（繁中／英／日／越／泰）單列貼底翻譯字幕，開啟時自動將工具列收合至右下角並動態計算安全寬度與單行滾動裁切舊句（[src/shared/captionFormat.ts](src/shared/captionFormat.ts)），語言切換固定於右下角迷你條不浮動干擾；兩模式切換不斷麥克風且共用同一條教學歷程時間軸。
+  2. **下課三檔教學歷程封存**（[electron/reportExporter.ts](electron/reportExporter.ts)）：有錄音時下課自動結算最後一段尾音，同步輸出 **`課堂逐字稿.md`**（依時間軸穿插老師口述與出題節點）、`課堂精華回顧.html` 內建教學歷程區塊，以及 `互動與成績明細.xlsx` 第 7 分頁「課堂逐字稿」（無錄音維持原 6 分頁不變）。
+  3. **開課自動短網址（方案 1A）＋極簡 QR 卡片**（[electron/shortUrl.ts](electron/shortUrl.ts)、[src/components/overlay/QrJoinCard.tsx](src/components/overlay/QrJoinCard.tsx)）：開課背景自動產生 `is.gd`（主）／`tinyurl.com`（備援）免註冊短網址顯示於單一底塊 QR 小卡與放大視窗方便筆電手打，QR 預設走最穩定的 GitHub 原址（放大視窗底部可一鍵切換短址大格）。
+  4. **macOS Dock 風格極簡純圖示工具列＋「課堂看板（`Alt+L`）」＋修復工具列間歇性失靈**：根治 [OverlayPage.tsx](src/pages/OverlayPage.tsx) 在無出題期間每 1.75 秒背景輪詢把滑鼠穿透重置導致按鈕偶發無反應的 Bug；展開工具列大幅瘦身為純圖示膠囊配 2–4 字即時提示標籤，原「彈幕牆／計分」統一更名為「**課堂看板**」。
+  5. **三大版本介面與 `gh-pages` 學生頁全面換上新版 F3 雙色太極嫩芽純向量 Logo**：
+     - 雲端加分版 `v0.7.1`：`outputs/SOIL-Class-Plus-Portable-0.7.1.exe`（`103,477,722 bytes`，SHA-256：`D48BF9635B6543D757DC3A62A740A8246CE594C57D67B4E95CB363B86D4A9528`）與教師包 `outputs/SOIL-Class-Plus-Teacher-Kit-0.7.1.zip`（`103,746,913 bytes`，SHA-256：`684D915B4727FE09FA881EE0FBB62CDAE2749581ABF001CE984683F1DCA08842`）。
+     - 大班雲端版 `v0.6.2`（隔離 worktree 僅換新 F3 向量 Logo 重包）：`outputs/SOIL-Class-Portable-0.6.2.exe`（`101,457,641 bytes`，SHA-256：`1763F9B928BFBC4AEAB6EE10AD3AAA4B6896B1D116ABC1E8BEBBA05B29780CCA`）與教師包 `outputs/SOIL-Class-Teacher-Kit-0.6.2.zip`（`101,486,876 bytes`，SHA-256：`F5269A2BFA5C27E71555037FDF47CDFD9BB62C0E59D62924D384591FF6239652`）。
+     - 小班本機版 `v0.4.7`（保留原版編譯產物與 `cloudflared.exe`，無損替換 F3 新標重包）：`outputs/SOIL-Class-Portable-0.4.7.exe`（`101,456,543 bytes`，SHA-256：`1A347B4E9ACCBF797751B9959E4247415854BA619C0048FEDC370861A51DFCB0`）。
+     - 全部通過 `typecheck`、`build`、4 項自動化測試（`transcript-recorder`、`live-caption`、`short-url`、`plus-verify`）與實機操作驗證；`gh-pages` 公開學生頁（`/`、`/v6/`、`/plus/`）亦同步換上新版 F3 向量 Logo。
+- **三大版本正式定案與真實截圖亮點介紹完成（2026-12-16）**：確立專案專心維護 **小班本機版 `v0.4.7`**、**大班雲端版 `v0.6.2`**、**雲端加分版 `v0.7.1`** 三個官方版本，其餘專屬需求由教師透過 AI Agent 依開源 GitHub 自主客製改裝。實機擷取 8 張全新 `v0.7.0` 畫面（`docs/screenshots/plus/`，涵蓋 Supabase 一鍵部署、主畫面防呆補下載、8 軌道匿名彈幕、完整彈幕牆、低調計分與獎章、在線檢視離開畫面偵測、下課雙檔封存、以及雲端加分版學生手機端，均已隱私脫敏與視覺驗收），並產出：
   - GitHub 圖文指南 [docs/EDITIONS-HIGHLIGHTS.md](docs/EDITIONS-HIGHLIGHTS.md)（17 張真實截圖連結全數驗證）
   - 單檔離線網頁 [docs/SOIL-Class-三大版本亮點介紹.html](docs/SOIL-Class-三大版本亮點介紹.html)（內嵌 Base64 WebP 圖片與 PDF 列印排版）
   - 6 張新版 F3 向量 Logo 16:9 高解析度（2400×1350）亮點圖卡 [docs/editions-cards/](docs/editions-cards/index.html)（全數逐張視覺驗收完成）
@@ -20,14 +32,14 @@
 - **教師實作講義**　新增 [大班版 v0.6.2 Supabase 設定圖解](docs/SOIL-Class-大班版-Supabase設定圖解-v0.6.2.html)。已核對 Supabase 權限預覽及教師端設定元件，檢查 7 節、16 處圖片載入、章節跳轉、放大與窄螢幕排版。本次未產生權杖或重新部署。下次試教可觀察教師能否獨立完成三項權限設定及手機交卷。
 - **目前狀態**　雙版本皆已完成實戰缺陷修復與百人／三百人混合彩排驗證：
   - **小班本機版 `v0.4.7`**：免資料庫本機架構，根治選題期間偶發重跑 Gemini 判讀，新增底圖瘦身（`960px / JPEG 70`）、手機載圖 `0～1.8 秒` 錯峰與 2 次自動重試，以及主畫面／QR 卡片「**自動 / Cloudflare / Pinggy**」公開通道手動切換。
-  - **大班雲端版 `v0.6.2`（預發行）**：根治雲端 1.75 秒輪詢導致截圖自動判讀無限跳動 Bug、強化 `CloudStudent` 抗爆量重連與鎖屏喚醒同步（已編進本機 `dist/cloud-student.html`，待同步部署至公開託管學生頁），並補齊大／小班混合彩排腳本與 10 分鐘單人真機驗收清單（[docs/class-v6-self-check.md](docs/class-v6-self-check.md)）。
+  - **大班雲端版 `v0.6.2`（預發行）**：根治雲端 1.75 秒輪詢導致截圖自動判讀無限跳動 Bug、強化 `CloudStudent` 抗爆量重連與鎖屏喚醒同步（已部署至 GitHub Pages `/` 與 `/v6/`），並補齊大／小班混合彩排腳本與 10 分鐘單人真機驗收清單（[docs/class-v6-self-check.md](docs/class-v6-self-check.md)）。
 - **最新混合彩排實測摘要（2026-12-13）**：
   - **大班版 `v0.6.2`（Supabase）100 人同秒爆量（`burst`）**：入班 100/100（`p95 225ms`）、底圖 200/200 零失敗、手繪 100/100（`p95 2.16s`、最慢 `2.31s`）、文字雲 100/100（`p95 539ms`）、背景輪詢 5,446 次零失敗（`p95 120ms`）；估算僅佔免費月額度 Edge Functions `0.07%`、下載 `0.46%`（[紀錄](outputs/rehearsal-100-burst-2026-12-13T12-18-37.log)）。
   - **大班版 `v0.6.2`（Supabase）300 人自然課堂（`natural`）**：入班 300/300（`p95 169ms`）、底圖 300/300 零失敗、手繪 300/300（`p95 549ms`、最慢 `848ms`）、背景輪詢 16,056 次零失敗（`p95 110ms`）；估算佔免費月額度 Edge Functions `0.12%`、下載 `0.65%`（[紀錄](outputs/rehearsal-300-natural-2026-12-13T12-31-51.log)）。
   - **小班版 `v0.4.7`（Cloudflare 主通道）100 人自然課堂（`natural`）**：入班 100/100（WS 100、0 斷線、`p95 508ms`）、底圖 200/200 零重試零失敗（平均約 `44 KB`/張）、手繪 100/100（`p95 26ms`、最慢 `31ms`）、文字雲 100/100（`p95 47ms`）（[紀錄](outputs/rehearsal-local-100-natural-2026-12-13T14-07-56.log)）。
   - **小班版 `v0.4.7`（Pinggy 443 免費備援）100 人對照**：底圖瘦身與錯峰重試將 `burst` 底圖失敗率由 `39.6%`（57/144）降至 `14.4%`（19/132），但免費單條 SSH 隧道同時轉發連線上限約 65–95 條，故 Pinggy 明確定位為 **40 人內小班救火備援**（[紀錄1](outputs/rehearsal-local-100-burst-2026-12-13T13-41-35.log)、[紀錄2](outputs/rehearsal-local-100-natural-2026-12-13T14-14-19.log)、[紀錄3](outputs/rehearsal-local-100-burst-2026-12-13T14-24-46.log)）。
 - **本輪 GitHub 發布（2026-12-13）**　已推送至 `origin/main`（`6955100`）並發布 [v0.4.7 小班本機版](https://github.com/chunyifish/SOIL-Class/releases/tag/v0.4.7)（`outputs/SOIL-Class-Portable-0.4.7.exe`）與 [v0.6.2 大班雲端版預發行](https://github.com/chunyifish/SOIL-Class/releases/tag/v0.6.2)（`outputs/SOIL-Class-Teacher-Kit-0.6.2.zip`、`outputs/SOIL-Class-Portable-0.6.2.exe`）；`README.md` 首頁下載連結已同步更新。
-- **下次開工第一步**　先將已編譯的新版雲端學生頁（`dist/cloud-student.html` 及對應資源）部署至公開固定託管網站，再於本機點開 `SOIL-Class-Portable-0.4.7.exe` 實機確認主畫面與 QR 卡片的「自動 / Cloudflare / Pinggy」通道切換正常；隨後以 `v0.6.2` 教師包在第二台 Windows 電腦（USB 便攜情境）搭配實體手機（4G/5G 行動網路）完成跨機連線、手繪合成與鎖屏喚醒驗收。
+- **下次開工第一步**　於第二台 Windows 電腦實測 `SOIL-Class-Plus-Portable-0.7.1.exe` 跨機免重部署開課、背景逐字稿與簡答／文字雲 Gemini 背景品質加分於 `.xlsx`／`.html`／`.md` 之呈現；並持續觀察正式教室使用體驗。
 
 ## 已完成
 

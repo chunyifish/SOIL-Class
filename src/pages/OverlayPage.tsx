@@ -1,5 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { SessionSnapshot } from '../shared/types';
+import {
+  CaptionLanguageCode,
+  SessionSnapshot,
+  TranscriptStatusSnapshot,
+  VoiceMode,
+} from '../shared/types';
 import { DrawingCanvas } from '../components/overlay/DrawingCanvas';
 import { FloatingDock } from '../components/overlay/FloatingDock';
 import { NamePickerModal } from '../components/overlay/NamePickerModal';
@@ -11,6 +16,7 @@ import { ScreenSnipOverlay } from '../components/overlay/ScreenSnipOverlay';
 import { DanmakuLayer } from '../components/overlay/DanmakuLayer';
 import { LeaderboardPanel } from '../components/overlay/LeaderboardPanel';
 import { EndClassModal } from '../components/overlay/EndClassModal';
+import { CaptionStatus, LiveCaptionBar } from '../components/overlay/LiveCaptionBar';
 
 export const OverlayPage: React.FC = () => {
   useEffect(() => {
@@ -25,7 +31,47 @@ export const OverlayPage: React.FC = () => {
   const [showPicker, setShowPicker] = useState(false);
   const [showQr, setShowQr] = useState(true);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
+  const [voiceMode, setVoiceMode] = useState<VoiceMode>('off');
+  const [captionLanguage, setCaptionLanguage] = useState<CaptionLanguageCode>('zh-Hant');
+  const [captionStatus, setCaptionStatus] = useState<CaptionStatus>('idle');
+  const [transcriptStatus, setTranscriptStatus] = useState<TranscriptStatusSnapshot>({
+    mode: 'off',
+    segmentCount: 0,
+    pendingChunks: 0,
+  });
+  const [showCaptionSettings, setShowCaptionSettings] = useState(false);
+  const [collapsedDockWidth, setCollapsedDockWidth] = useState(230);
   const [showEndModal, setShowEndModal] = useState(false);
+
+  const toggleTranscript = useCallback(() => {
+    setVoiceMode((prev) => {
+      const next: VoiceMode = prev === 'transcript' ? 'off' : 'transcript';
+      if (next === 'off') setShowCaptionSettings(false);
+      return next;
+    });
+  }, []);
+
+  const toggleCaption = useCallback(() => {
+    setVoiceMode((prev) => {
+      const next: VoiceMode = prev === 'caption' ? 'off' : 'caption';
+      if (next === 'caption') {
+        // 開啟即時字幕時自動將工具列收合至右下角，將螢幕正下方中央完整讓給純淨字幕
+        setDockCollapsed(true);
+      } else {
+        setShowCaptionSettings(false);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleVoiceModeChange = useCallback((next: VoiceMode) => {
+    setVoiceMode(next);
+    if (next === 'caption') {
+      setDockCollapsed(true);
+    } else if (next === 'off') {
+      setShowCaptionSettings(false);
+    }
+  }, []);
   const sessionRef = useRef<SessionSnapshot | null>(null);
   sessionRef.current = session;
 
@@ -53,8 +99,13 @@ export const OverlayPage: React.FC = () => {
 
   const recomputeInteractivity = useCallback(
     (isDrawing: boolean, blocking: boolean) => {
+      const hasFocusedSelect = document.activeElement?.tagName === 'SELECT';
       const shouldBeInteractive =
-        isDrawing || blocking || isDraggingRef.current || pointerOverInteractiveRef.current;
+        isDrawing ||
+        blocking ||
+        isDraggingRef.current ||
+        pointerOverInteractiveRef.current ||
+        hasFocusedSelect;
       pushInteractive(shouldBeInteractive);
     },
     [pushInteractive]
@@ -120,9 +171,29 @@ export const OverlayPage: React.FC = () => {
       checkPointInteractive(e.clientX, e.clientY, drawingMode, isBlockingModal);
     };
 
+    const onFocusOut = () => {
+      if (isDraggingRef.current || drawingMode || isBlockingModal) return;
+      if (lastMouseRef.current) {
+        checkPointInteractive(
+          lastMouseRef.current.x,
+          lastMouseRef.current.y,
+          drawingMode,
+          isBlockingModal
+        );
+      } else {
+        recomputeInteractivity(drawingMode, isBlockingModal);
+      }
+    };
+
     window.addEventListener('mousemove', onMouseMove, true);
-    return () => window.removeEventListener('mousemove', onMouseMove, true);
-  }, [drawingMode, isBlockingModal, pushInteractive, checkPointInteractive]);
+    window.addEventListener('pointermove', onMouseMove, true);
+    window.addEventListener('focusout', onFocusOut, true);
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove, true);
+      window.removeEventListener('pointermove', onMouseMove, true);
+      window.removeEventListener('focusout', onFocusOut, true);
+    };
+  }, [drawingMode, isBlockingModal, pushInteractive, checkPointInteractive, recomputeInteractivity]);
 
   useEffect(() => {
     recomputeInteractivity(drawingMode, isBlockingModal);
@@ -143,6 +214,14 @@ export const OverlayPage: React.FC = () => {
     if (!api) return;
 
     api.getSession().then(setSession);
+    api.getTranscriptStatus?.().then(setTranscriptStatus).catch(() => {});
+    api.getSettings?.().then((s) => {
+      if (s.captionLanguage) setCaptionLanguage(s.captionLanguage);
+      if (s.autoStartTranscript && s.geminiApiKey?.trim()) {
+        setVoiceMode('transcript');
+      }
+    }).catch(() => {});
+    const unsubTranscript = api.onTranscriptStatus?.(setTranscriptStatus);
     const unsubSession = api.onSessionUpdate((snap) => {
       setSession(snap);
       const activeId = snap.activeQuestion?.question.id || null;
@@ -150,16 +229,18 @@ export const OverlayPage: React.FC = () => {
         lastQuestionIdRef.current = activeId;
         // 送出題目時先不自動彈出結果視窗，避免擋到投影片畫面；由老師按下方工具列再展開
         setShowResults(false);
-      } else if (!activeId) {
+      } else if (!activeId && lastQuestionIdRef.current !== null) {
+        // 僅在題目從「有」變「無」的那一次關閉結果面板；絕不在每 1.75 秒背景輪詢時把滑鼠互動重置為穿透！
         lastQuestionIdRef.current = null;
         setShowResults(false);
-        pointerOverInteractiveRef.current = false;
-        recomputeInteractivity(false, false);
       }
     });
 
-    return () => unsubSession();
-  }, [recomputeInteractivity]);
+    return () => {
+      unsubSession();
+      unsubTranscript?.();
+    };
+  }, []);
 
   useEffect(() => {
     const api = window.soilAPI;
@@ -183,10 +264,14 @@ export const OverlayPage: React.FC = () => {
         void window.soilAPI?.toggleDanmaku({ enabled: !cur });
       } else if (cmd === 'toggle-leaderboard') {
         setShowLeaderboard((v) => !v);
+      } else if (cmd === 'toggle-caption') {
+        toggleCaption();
+      } else if (cmd === 'toggle-transcript') {
+        toggleTranscript();
       }
     });
     return () => unsubCmd();
-  }, [startSnipCapture]);
+  }, [startSnipCapture, toggleCaption, toggleTranscript]);
 
   const handleCloseAiModal = useCallback(() => {
     setCroppedUrl(null);
@@ -315,6 +400,8 @@ export const OverlayPage: React.FC = () => {
           participantCount={session.participants.length}
           questionCount={session.historyCount}
           danmakuCount={(session.danmakuMessages || []).length}
+          transcriptCount={transcriptStatus.segmentCount}
+          isRecordingVoice={voiceMode !== 'off'}
           onCancel={() => {
             pointerOverInteractiveRef.current = false;
             setShowEndModal(false);
@@ -332,16 +419,44 @@ export const OverlayPage: React.FC = () => {
           onHoverChange={handleHoverChange}
         />
 
+        <LiveCaptionBar
+          mode={voiceMode}
+          dockCollapsed={dockCollapsed}
+          collapsedDockWidth={collapsedDockWidth}
+          language={captionLanguage}
+          transcriptStatus={transcriptStatus}
+          showSettings={showCaptionSettings}
+          onCloseSettings={() => {
+            pointerOverInteractiveRef.current = false;
+            setShowCaptionSettings(false);
+          }}
+          onModeChange={handleVoiceModeChange}
+          onLanguageChange={setCaptionLanguage}
+          onStatusChange={setCaptionStatus}
+          onClose={() => {
+            pointerOverInteractiveRef.current = false;
+            setShowCaptionSettings(false);
+            setVoiceMode('off');
+          }}
+          onHoverChange={handleHoverChange}
+        />
+
         <FloatingDock
           session={session}
           collapsed={dockCollapsed}
           onCollapsedChange={setDockCollapsed}
+          onCollapsedWidthChange={setCollapsedDockWidth}
           drawingMode={drawingMode}
           showResults={showResults}
           showTimer={showTimer}
           showPicker={showPicker}
           showQr={showQr}
           showLeaderboard={showLeaderboard}
+          voiceMode={voiceMode}
+          captionLanguage={captionLanguage}
+          captionStatus={captionStatus}
+          transcriptStatus={transcriptStatus}
+          showCaptionSettings={showCaptionSettings}
           isSnipFlowActive={Boolean(croppedUrl)}
           onStartSnip={startSnipCapture}
           onToggleDraw={() => setDrawingMode((v) => !v)}
@@ -353,6 +468,10 @@ export const OverlayPage: React.FC = () => {
             void window.soilAPI?.toggleDanmaku({ enabled: !session.danmakuEnabled });
           }}
           onToggleLeaderboard={() => setShowLeaderboard((v) => !v)}
+          onToggleTranscript={toggleTranscript}
+          onToggleCaption={toggleCaption}
+          onCaptionLanguageChange={setCaptionLanguage}
+          onToggleCaptionSettings={() => setShowCaptionSettings((v) => !v)}
           onStopSession={() => setShowEndModal(true)}
           onHoverChange={handleHoverChange}
           onDragStateChange={handleDragStateChange}

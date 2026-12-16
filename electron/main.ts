@@ -9,16 +9,23 @@ import {
   ipcMain,
   nativeImage,
   screen,
+  session as electronSession,
   shell,
 } from 'electron';
 import QRCode from 'qrcode';
 import {
   AppSettings,
+  CaptionLanguageCode,
+  CaptionStartOptions,
+  CaptionUpdateEvent,
   DisplayInfo,
   GeminiModelId,
+  OverlaySafeInsets,
   Question,
   QuestionType,
   SessionSnapshot,
+  TranscriptStartOptions,
+  TranscriptStatusSnapshot,
 } from '../src/shared/types';
 import { pathToFileURL } from 'node:url';
 import { deployClass, listProjects } from './deploy';
@@ -26,6 +33,8 @@ import { CloudClass } from './cloudClass';
 import { exportSessionToFiles } from './reportExporter';
 import { SettingsStore } from './settings';
 import { registerDrawingKey } from './drawingKey';
+import { LiveCaptionService } from './liveCaption';
+import { TranscriptRecorder } from './transcriptRecorder';
 import {
   analyzeSlideForAutoQuestion,
   evaluateTextResponsesQuality,
@@ -66,6 +75,9 @@ let overlayWin: BrowserWindow | null = null;
 let activeDisplayId: number | null = null;
 let settingsStore: SettingsStore;
 let classroomServer: CloudClass;
+let liveCaptionService: LiveCaptionService;
+let transcriptRecorder: TranscriptRecorder;
+let transcriptSessionId = '';
 
 function getDistDir(): string {
   return path.resolve(__dirname, '../../dist');
@@ -93,6 +105,40 @@ function broadcastSnapshotToWindows(snapshot: SessionSnapshot): void {
   }
   if (overlayWin && !overlayWin.isDestroyed()) {
     overlayWin.webContents.send('session:updated', snapshot);
+  }
+}
+
+function broadcastCaptionUpdate(update: CaptionUpdateEvent): void {
+  if (overlayWin && !overlayWin.isDestroyed()) {
+    overlayWin.webContents.send('caption:update', update);
+  }
+}
+
+function broadcastTranscriptStatus(status: TranscriptStatusSnapshot): void {
+  if (overlayWin && !overlayWin.isDestroyed()) {
+    overlayWin.webContents.send('transcript:status', status);
+  }
+  if (dashboardWin && !dashboardWin.isDestroyed()) {
+    dashboardWin.webContents.send('transcript:status', status);
+  }
+}
+
+function getOverlaySafeInsets(displayId = activeDisplayId): OverlaySafeInsets {
+  const displays = screen.getAllDisplays();
+  const target = displays.find((d) => d.id === displayId) || screen.getPrimaryDisplay();
+  const b = target.bounds;
+  const w = target.workArea;
+  return {
+    top: Math.max(0, w.y - b.y),
+    bottom: Math.max(0, b.y + b.height - (w.y + w.height)),
+    left: Math.max(0, w.x - b.x),
+    right: Math.max(0, b.x + b.width - (w.x + w.width)),
+  };
+}
+
+function broadcastOverlaySafeInsets(): void {
+  if (overlayWin && !overlayWin.isDestroyed()) {
+    overlayWin.webContents.send('overlay:safeInsets', getOverlaySafeInsets());
   }
 }
 
@@ -158,6 +204,7 @@ function createOverlayWindow(displayId: number): void {
   if (overlayWin && !overlayWin.isDestroyed()) {
     overlayWin.setBounds(target.bounds);
     overlayWin.show();
+    broadcastOverlaySafeInsets();
     return;
   }
 
@@ -185,6 +232,7 @@ function createOverlayWindow(displayId: number): void {
       preload: getPreloadPath(),
       contextIsolation: true,
       nodeIntegration: false,
+      backgroundThrottling: false,
     },
   });
 
@@ -200,6 +248,8 @@ function createOverlayWindow(displayId: number): void {
 
   overlayWin.on('closed', () => {
     overlayWin = null;
+    liveCaptionService?.stop(true);
+    transcriptRecorder?.setMode('off');
     unregisterHotkeys();
   });
 
@@ -207,6 +257,8 @@ function createOverlayWindow(displayId: number): void {
 }
 
 function closeOverlayWindow(): void {
+  liveCaptionService?.stop(true);
+  transcriptRecorder?.setMode('off');
   unregisterHotkeys();
   if (overlayWin && !overlayWin.isDestroyed()) {
     overlayWin.close();
@@ -231,6 +283,8 @@ function registerHotkeys(): void {
     ['Alt+Q', 'toggle-qr'],
     ['Alt+B', 'toggle-danmaku'],
     ['Alt+L', 'toggle-leaderboard'],
+    ['Alt+C', 'toggle-caption'],
+    ['Alt+N', 'toggle-transcript'],
   ];
   for (const [accel, cmd] of bindings) {
     try {
@@ -395,6 +449,8 @@ function setupIpcHandlers(): void {
       });
       autoScoredRounds.clear();
       const snapshot = await classroomServer.startSession(className, roster, profile);
+      transcriptSessionId = snapshot.sessionId || classroomServer.getActiveContext()?.roomId || '';
+      transcriptRecorder.resetForSession(transcriptSessionId, className);
       createOverlayWindow(displayId);
 
       // 單螢幕時自動將主視窗縮小讓出簡報畫面
@@ -407,6 +463,8 @@ function setupIpcHandlers(): void {
 
   ipcMain.handle('session:stop', async () => {
     const keepWarm = Boolean(dashboardWin && !dashboardWin.isDestroyed());
+    liveCaptionService?.stop(true);
+    await transcriptRecorder?.flushAndStop(6000);
     const snapshot = await classroomServer.stopSession();
     closeOverlayWindow();
     if (keepWarm && dashboardWin && !dashboardWin.isDestroyed()) {
@@ -501,19 +559,31 @@ function setupIpcHandlers(): void {
           baseDir = picked.filePaths[0];
         }
 
-        // 若正在上課並要求下課，先觸發最後一題的自動背景評分並短暫等候入帳，再結束課堂
+        // 若正在上課並要求下課，先結算背景逐字稿尾段＋觸發最後一題的自動背景評分並等候入帳，再結束課堂
         if (opts.stopActive && classroomServer.hasActiveResources()) {
+          liveCaptionService?.stop(true);
           scheduleSilentQualityScoring(classroomServer.getSnapshot());
-          await waitPendingAutoScores(8000);
+          await Promise.all([
+            waitPendingAutoScores(8000),
+            transcriptRecorder ? transcriptRecorder.flushAndStop(15000) : Promise.resolve([]),
+          ]);
           await classroomServer.stopSession();
           closeOverlayWindow();
           if (dashboardWin && !dashboardWin.isDestroyed()) {
             dashboardWin.restore();
             dashboardWin.focus();
           }
+        } else if (transcriptSessionId && targetRoomId === transcriptSessionId) {
+          await transcriptRecorder?.flushAndStop(10000);
         }
 
         const payload = await classroomServer.fetchExportPayload(targetProfile, targetRoomId);
+        if (transcriptSessionId && targetRoomId === transcriptSessionId && transcriptRecorder) {
+          const transcripts = transcriptRecorder.getSegments();
+          if (transcripts.length > 0) {
+            payload.transcripts = transcripts;
+          }
+        }
         const exported = await exportSessionToFiles(payload, baseDir);
 
         let purgedCloud = false;
@@ -537,6 +607,8 @@ function setupIpcHandlers(): void {
           folderPath: exported.folderPath,
           xlsxPath: exported.xlsxPath,
           htmlPath: exported.htmlPath,
+          transcriptPath: exported.transcriptPath,
+          transcriptCount: exported.transcriptCount,
           purgedCloud,
           warning,
         };
@@ -564,6 +636,8 @@ function setupIpcHandlers(): void {
       overlayWin.setIgnoreMouseEvents(true, { forward: true });
     }
   });
+
+  ipcMain.handle('overlay:getSafeInsets', () => getOverlaySafeInsets());
 
   ipcMain.on('dashboard:show', () => {
     createDashboardWindow();
@@ -667,6 +741,59 @@ function setupIpcHandlers(): void {
       responses: aq.textResponses,
     });
   });
+
+  ipcMain.handle('caption:start', (_event, opts: CaptionStartOptions) => {
+    const settings = settingsStore.get();
+    transcriptRecorder.setMode('caption');
+    const res = liveCaptionService.start({
+      apiKey: settings.geminiApiKey,
+      language: opts.language,
+      terms: opts.terms ?? settings.captionTerms,
+      fast: opts.fast ?? settings.captionFastMode,
+      polish: opts.polish ?? settings.captionPolishZh,
+    });
+    if (!res.ok) {
+      transcriptRecorder.setMode('off');
+    }
+    return res;
+  });
+
+  ipcMain.handle('transcript:start', (_event, opts: TranscriptStartOptions) => {
+    const settings = settingsStore.get();
+    liveCaptionService.stop(true);
+    return transcriptRecorder.startSilent({
+      apiKey: settings.geminiApiKey,
+      terms: opts?.terms ?? settings.captionTerms,
+    });
+  });
+
+  ipcMain.handle('transcript:status', () => transcriptRecorder.getStatus());
+
+  ipcMain.handle('caption:changeLanguage', (_event, language: CaptionLanguageCode) => {
+    const res = liveCaptionService.changeLanguage(language);
+    if (res.ok) {
+      settingsStore.update({ captionLanguage: language });
+    }
+    return res;
+  });
+
+  const handleVoiceAudio = (_event: Electron.IpcMainEvent, chunk: Uint8Array | ArrayBuffer) => {
+    if (!chunk) return;
+    if (liveCaptionService.isRunning()) {
+      liveCaptionService.sendAudio(chunk);
+    } else {
+      transcriptRecorder.pushPcm(chunk);
+    }
+  };
+  ipcMain.on('voice:audio', handleVoiceAudio);
+  ipcMain.on('caption:audio', handleVoiceAudio);
+
+  const handleVoiceStop = () => {
+    liveCaptionService.stop();
+    transcriptRecorder.setMode('off');
+  };
+  ipcMain.on('voice:stop', handleVoiceStop);
+  ipcMain.on('caption:stop', handleVoiceStop);
 }
 
 app.setName('SOIL Class');
@@ -676,9 +803,58 @@ app.whenReady().then(() => {
   settingsStore = new SettingsStore(dataDir);
   registerDrawingKey(() => dashboardWin, getIndexHtmlPath(), dataDir);
   classroomServer = new CloudClass(broadcastSnapshotToWindows);
+  transcriptRecorder = new TranscriptRecorder(broadcastTranscriptStatus, { dataDir });
+  liveCaptionService = new LiveCaptionService(broadcastCaptionUpdate, {
+    onCompletedSegment: (seg) => transcriptRecorder.appendLiveSegment(seg),
+  });
+
+  const isLocalAudioPermission = (
+    contents: Electron.WebContents | null,
+    permission: string,
+    mediaTypes?: string[]
+  ): boolean => {
+    if (!contents || permission !== 'media') return false;
+    const isAppWindow =
+      contents === overlayWin?.webContents || contents === dashboardWin?.webContents;
+    if (!isAppWindow) return false;
+    if (!mediaTypes || mediaTypes.length === 0) return true;
+    return mediaTypes.every((t) => t === 'audio');
+  };
+
+  electronSession.defaultSession.setPermissionRequestHandler(
+    (contents, permission, callback, details) => {
+      const mediaTypes = (details as { mediaTypes?: string[] })?.mediaTypes;
+      if (permission === 'media') {
+        callback(isLocalAudioPermission(contents, permission, mediaTypes));
+        return;
+      }
+      callback(
+        permission === 'clipboard-sanitized-write' || permission === 'clipboard-read'
+      );
+    }
+  );
+  electronSession.defaultSession.setPermissionCheckHandler(
+    (contents, permission, _origin, details) => {
+      if (permission === 'media') {
+        const mediaType = (details as { mediaType?: string })?.mediaType;
+        return isLocalAudioPermission(contents, permission, mediaType ? [mediaType] : undefined);
+      }
+      return permission === 'clipboard-sanitized-write' || permission === 'clipboard-read';
+    }
+  );
 
   setupIpcHandlers();
   createDashboardWindow();
+  const syncOverlayDisplayMetrics = () => {
+    if (overlayWin && !overlayWin.isDestroyed()) {
+      const displays = screen.getAllDisplays();
+      const target = displays.find((d) => d.id === activeDisplayId) || screen.getPrimaryDisplay();
+      overlayWin.setBounds(target.bounds);
+      broadcastOverlaySafeInsets();
+    }
+  };
+  screen.on('display-metrics-changed', syncOverlayDisplayMetrics);
+  screen.on('display-removed', syncOverlayDisplayMetrics);
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {
       createDashboardWindow();
@@ -693,6 +869,8 @@ let isQuitting = false;
 app.on('before-quit', (event) => {
   if (isQuitting) return;
   isQuitting = true;
+  liveCaptionService?.stop(true);
+  transcriptRecorder?.setMode('off');
   unregisterHotkeys();
 
   if (classroomServer && classroomServer.hasActiveResources()) {

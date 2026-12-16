@@ -489,9 +489,9 @@ export const StudentPage: React.FC<{cloud:{api:string;room:string}}> = ({cloud})
         <div className="flex justify-between items-center w-full max-w-md mx-auto px-4 py-3 gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <img
-              src="./soil-logo.jpg"
-              alt="SOIL"
-              className="h-5 w-auto object-contain mix-blend-multiply shrink-0"
+              src="./soil-class-icon.svg"
+              alt="SOIL Class"
+              className="h-6 w-6 object-contain shrink-0"
             />
             <h1 className="font-headline text-sm font-bold tracking-tight text-primary truncate">
               {state.courseName}

@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Captions,
   Check,
   ChevronDown,
   ChevronUp,
   Copy,
   Download,
   ExternalLink,
+  FileText,
   FolderOpen,
   Loader2,
   Monitor,
@@ -20,6 +22,8 @@ import {
 } from 'lucide-react';
 import {
   AppSettings,
+  CAPTION_LANGUAGES,
+  CaptionLanguageCode,
   DisplayInfo,
   ExportSessionResult,
   PendingCloudSession,
@@ -45,6 +49,8 @@ export const DashboardPage: React.FC = () => {
   const [className, setClassName] = useState('SOIL 互動課堂');
   const [rosterText, setRosterText] = useState('');
   const [showRoster, setShowRoster] = useState(false);
+  const [showCaptionPrefs, setShowCaptionPrefs] = useState(false);
+  const [captionMics, setCaptionMics] = useState<Array<{ deviceId: string; label: string }>>([]);
   const [displays, setDisplays] = useState<DisplayInfo[]>([]);
   const [selectedDisplayId, setSelectedDisplayId] = useState<number>(0);
   const [session, setSession] = useState<SessionSnapshot | null>(null);
@@ -57,6 +63,12 @@ export const DashboardPage: React.FC = () => {
     autoAiQualityScoring: true,
     defaultClassName: 'SOIL 互動課堂',
     defaultRoster: [],
+    captionLanguage: 'zh-Hant',
+    captionMicDeviceId: '',
+    captionTerms: '',
+    captionFastMode: false,
+    captionPolishZh: false,
+    autoStartTranscript: false,
   });
   const [showAiSettings, setShowAiSettings] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
@@ -123,6 +135,20 @@ export const DashboardPage: React.FC = () => {
       unsubExport();
     };
   }, []);
+
+  useEffect(() => {
+    if (!showCaptionPrefs || !navigator.mediaDevices?.enumerateDevices) return;
+    navigator.mediaDevices
+      .enumerateDevices()
+      .then((devices) => {
+        setCaptionMics(
+          devices
+            .filter((d) => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default')
+            .map((d, idx) => ({ deviceId: d.deviceId, label: d.label || `麥克風 ${idx + 1}` }))
+        );
+      })
+      .catch(() => {});
+  }, [showCaptionPrefs]);
 
   const parsedRoster = rosterText
     .split(/\r?\n/)
@@ -213,7 +239,8 @@ export const DashboardPage: React.FC = () => {
     }
   };
 
-  const activeJoinUrl = session?.connection.publicUrl || '';
+  const activeShortUrl = session?.connection.shortUrl || '';
+  const activeJoinUrl = activeShortUrl || session?.connection.publicUrl || '';
   const connectedCount = session?.participants.filter((p) => p.connected).length || 0;
   const totalJoinedCount = session?.participants.length || 0;
 
@@ -269,6 +296,11 @@ export const DashboardPage: React.FC = () => {
                 <Users className="w-3.5 h-3.5 text-primary" />
                 畫面內 {connectedCount} / 入班 {totalJoinedCount} 人
               </span>
+              {activeShortUrl && (
+                <span className="font-mono font-bold text-primary bg-surface-lowest border border-primary/25 rounded-full px-2.5 py-0.5">
+                  {activeShortUrl.replace(/^https?:\/\//i, '')}
+                </span>
+              )}
             </div>
 
             {activeJoinUrl && (
@@ -282,7 +314,7 @@ export const DashboardPage: React.FC = () => {
                 className="inline-flex items-center gap-1 rounded-full bg-surface-lowest hover:bg-surface border border-outline-variant/80 px-3 py-1 text-primary font-medium transition"
               >
                 {copiedUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                複製學生連結
+                {copiedUrl ? '已複製' : activeShortUrl ? '複製短網址' : '複製學生連結'}
               </button>
             )}
           </div>
@@ -295,7 +327,10 @@ export const DashboardPage: React.FC = () => {
               <div className="space-y-0.5">
                 <div className="font-bold text-primary flex items-center gap-1.5">
                   <Check className="w-4 h-4 text-secondary" />
-                  <span>本堂互動紀錄已安全存至本機（.xlsx ＋ 離線 .html）</span>
+                  <span>
+                    本堂互動紀錄已安全存至本機（.xlsx ＋ 離線 .html
+                    {lastExport.transcriptPath ? ` ＋ 逐字稿 .md（${lastExport.transcriptCount || 0} 段）` : ''}）
+                  </span>
                 </div>
                 <div className="text-[11px] text-on-surface-variant break-all">
                   {lastExport.folderPath}
@@ -336,6 +371,16 @@ export const DashboardPage: React.FC = () => {
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   開啟離線 HTML 精華報告
+                </button>
+              )}
+              {lastExport.transcriptPath && (
+                <button
+                  type="button"
+                  onClick={() => window.soilAPI?.openLocalPath(lastExport.transcriptPath!)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-surface-lowest hover:bg-surface border border-outline-variant/80 text-primary px-3.5 py-1.5 font-semibold transition"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  開啟課堂逐字稿（.md）
                 </button>
               )}
             </div>
@@ -508,6 +553,141 @@ export const DashboardPage: React.FC = () => {
             )}
           </div>
 
+          {/* Optional Live Caption Preferences Drawer */}
+          <div className="rounded-xl border border-outline-variant/60 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowCaptionPrefs((v) => !v)}
+              className="w-full px-4 py-2.5 bg-surface-low/50 hover:bg-surface-low flex items-center justify-between text-xs font-medium text-on-surface-variant transition"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Captions className="w-3.5 h-3.5 text-primary" />
+                課堂逐字稿與即時翻譯字幕設定（選配・Alt+N 逐字稿／Alt+C 字幕）
+              </span>
+              {showCaptionPrefs ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
+            {showCaptionPrefs && (
+              <div className="p-4 bg-surface-lowest border-t border-outline-variant/40 space-y-3 text-xs">
+                <p className="text-[11px] text-outline leading-relaxed">
+                  雙引擎分工：平時中文課按 <strong>Alt+N</strong> 開啟「背景靜默逐字稿」（不顯示字幕、分段走輕量模型更省額度，下課自動存成教學歷程）；有外國學生按 <strong>Alt+C</strong> 開啟單列即時翻譯字幕並同步留稿。全程僅留存本機、不上傳 Supabase。
+                </p>
+
+                <label className="flex items-center gap-2 text-xs text-on-surface cursor-pointer rounded-lg bg-primary/[0.05] border border-primary/20 px-3 py-2">
+                  <input
+                    type="checkbox"
+                    checked={settings.autoStartTranscript}
+                    onChange={async (e) => {
+                      const next = await window.soilAPI?.saveSettings({
+                        autoStartTranscript: e.target.checked,
+                      });
+                      if (next) setSettings(next);
+                    }}
+                    className="accent-primary"
+                  />
+                  <span>
+                    <strong>開課時自動於背景靜默記錄逐字稿</strong>（不顯示螢幕字幕，下課自動併入教學歷程檔）
+                  </span>
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-on-surface-variant mb-1">
+                      預設目標語言
+                    </label>
+                    <select
+                      value={settings.captionLanguage}
+                      onChange={async (e) => {
+                        const next = await window.soilAPI?.saveSettings({
+                          captionLanguage: e.target.value as CaptionLanguageCode,
+                        });
+                        if (next) setSettings(next);
+                      }}
+                      className="w-full rounded-lg bg-surface-low/60 border border-outline-variant/70 focus:border-primary focus:outline-none px-2.5 py-2 text-xs text-on-surface"
+                    >
+                      {CAPTION_LANGUAGES.map((l) => (
+                        <option key={l.code} value={l.code}>
+                          {l.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-on-surface-variant mb-1">
+                      麥克風裝置
+                    </label>
+                    <select
+                      value={settings.captionMicDeviceId}
+                      onChange={async (e) => {
+                        const next = await window.soilAPI?.saveSettings({
+                          captionMicDeviceId: e.target.value,
+                        });
+                        if (next) setSettings(next);
+                      }}
+                      className="w-full rounded-lg bg-surface-low/60 border border-outline-variant/70 focus:border-primary focus:outline-none px-2.5 py-2 text-xs text-on-surface"
+                    >
+                      <option value="">系統預設麥克風</option>
+                      {captionMics.map((m) => (
+                        <option key={m.deviceId} value={m.deviceId}>
+                          {m.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-on-surface-variant mb-1">
+                    課堂用語與專有名詞（選填，最多 500 字）
+                  </label>
+                  <textarea
+                    rows={2}
+                    maxLength={500}
+                    value={settings.captionTerms}
+                    onChange={(e) => setSettings((prev) => ({ ...prev, captionTerms: e.target.value }))}
+                    onBlur={async () => {
+                      const next = await window.soilAPI?.saveSettings({
+                        captionTerms: settings.captionTerms.trim().slice(0, 500),
+                      });
+                      if (next) setSettings(next);
+                    }}
+                    placeholder="例如：SOIL Class、可視化與可識化、李俊儀、心智圖"
+                    className="w-full rounded-lg bg-surface-low/60 border border-outline-variant/70 focus:border-primary focus:outline-none p-2.5 text-xs text-on-surface"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="flex items-center gap-2 text-xs text-on-surface-variant cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={settings.captionFastMode}
+                      onChange={async (e) => {
+                        const next = await window.soilAPI?.saveSettings({
+                          captionFastMode: e.target.checked,
+                        });
+                        if (next) setSettings(next);
+                      }}
+                      className="accent-primary"
+                    />
+                    <span>講華語時啟用「中英快速字幕」（先顯示暫稿／英文暫譯，Live 譯文抵達時自動覆蓋）</span>
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-on-surface-variant cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={settings.captionPolishZh}
+                      onChange={async (e) => {
+                        const next = await window.soilAPI?.saveSettings({
+                          captionPolishZh: e.target.checked,
+                        });
+                        if (next) setSettings(next);
+                      }}
+                      className="accent-primary"
+                    />
+                    <span>潤飾繁中字幕（段落完成後輕度修整標點與贅詞，保留原意與數字）</span>
+                  </label>
+                </div>
+              </div>
+            )}
+          </div>
+
           {!session?.isRunning && (
             <details open={!configured || !!error} className="rounded-xl border border-outline-variant p-3 text-sm">
               <summary className="cursor-pointer">Supabase 雲端設定</summary>
@@ -664,7 +844,13 @@ export const DashboardPage: React.FC = () => {
           <kbd className="px-1.5 py-0.5 rounded bg-surface-container">Alt+B</kbd> 彈幕
         </span>
         <span>
-          <kbd className="px-1.5 py-0.5 rounded bg-surface-container">Alt+L</kbd> 彈幕牆／計分
+          <kbd className="px-1.5 py-0.5 rounded bg-surface-container">Alt+N</kbd> 背景逐字稿
+        </span>
+        <span>
+          <kbd className="px-1.5 py-0.5 rounded bg-surface-container">Alt+C</kbd> 即時字幕
+        </span>
+        <span>
+          <kbd className="px-1.5 py-0.5 rounded bg-surface-container">Alt+L</kbd> 課堂看板
         </span>
       </footer>
 

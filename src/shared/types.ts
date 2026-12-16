@@ -130,6 +130,8 @@ export interface ExportedSessionPayload {
   messages: DanmakuMessage[];
   teacherPoints: TeacherPointEntry[];
   standings: StudentScoreSummary[];
+  /** 選填：本堂課透過背景逐字稿或即時翻譯字幕記錄的教學歷程 */
+  transcripts?: TranscriptSegment[];
 }
 
 export interface ExportSessionResult {
@@ -137,6 +139,8 @@ export interface ExportSessionResult {
   folderPath?: string;
   xlsxPath?: string;
   htmlPath?: string;
+  transcriptPath?: string;
+  transcriptCount?: number;
   purgedCloud?: boolean;
   error?: string;
   warning?: string;
@@ -209,6 +213,9 @@ export interface ConnectionInfo {
   roomCode: string;
   lanUrl: string;
   publicUrl: string | null;
+  /** 開課後背景自動產生的免註冊短網址（is.gd / tinyurl.com），失敗為 null 不影響原網址掃碼 */
+  shortUrl?: string | null;
+  shortUrlStatus?: 'idle' | 'creating' | 'ready' | 'error';
   tunnelStatus: TunnelStatus;
   tunnelError?: string;
   activeUrlMode: 'public' | 'lan';
@@ -220,6 +227,13 @@ export interface DisplayInfo {
   width: number;
   height: number;
   isPrimary: boolean;
+}
+
+export interface OverlaySafeInsets {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
 }
 
 export interface SessionSnapshot {
@@ -268,6 +282,62 @@ export interface StudentViewState {
 
 export type GeminiModelId = 'gemini-4-hydrogen' | 'gemini-3.5-flash-lite';
 
+export type CaptionLanguageCode = 'zh-Hant' | 'en' | 'ja' | 'vi' | 'th';
+
+export type VoiceMode = 'off' | 'transcript' | 'caption';
+
+export interface TranscriptSegment {
+  id: string;
+  startedAt: string;
+  endedAt: string;
+  source: 'silent_chunk' | 'live_caption';
+  language: CaptionLanguageCode;
+  /** 老師口述原語（靜默逐字稿為繁中整理稿；即時翻譯字幕優先記原語或譯文） */
+  text: string;
+  /** 若即時翻譯字幕為外語（非繁中），保留對應譯文對照 */
+  translatedText?: string;
+}
+
+export interface TranscriptStatusSnapshot {
+  mode: VoiceMode;
+  segmentCount: number;
+  pendingChunks: number;
+  lastPreview?: string;
+  error?: string;
+}
+
+export const CAPTION_LANGUAGES: ReadonlyArray<{ code: CaptionLanguageCode; label: string }> = [
+  { code: 'zh-Hant', label: '繁體中文' },
+  { code: 'en', label: '英文' },
+  { code: 'ja', label: '日文' },
+  { code: 'vi', label: '越南文' },
+  { code: 'th', label: '泰文' },
+];
+
+export interface CaptionStartOptions {
+  language: CaptionLanguageCode;
+  terms?: string;
+  fast?: boolean;
+  polish?: boolean;
+}
+
+export interface TranscriptStartOptions {
+  terms?: string;
+}
+
+export type CaptionUpdateEvent =
+  | { type: 'connecting'; language: CaptionLanguageCode }
+  | { type: 'ready'; language: CaptionLanguageCode }
+  | { type: 'reconnecting'; language: CaptionLanguageCode }
+  | { type: 'stopped' }
+  | { type: 'error'; message: string; language?: CaptionLanguageCode }
+  | { type: 'caption'; id?: number; text: string; end: boolean; language: CaptionLanguageCode }
+  | { type: 'caption-preview'; text: string; language: CaptionLanguageCode }
+  | { type: 'caption-polished'; id: number; original: string; text: string; language: CaptionLanguageCode }
+  | { type: 'boundary' }
+  | { type: 'speech-start' }
+  | { type: 'clear' };
+
 export type DetectedQuestionMode =
   | 'true_false'
   | 'mcq_single'
@@ -292,6 +362,18 @@ export interface AppSettings {
   defaultClassName: string;
   /** 選填抽籤名單 */
   defaultRoster: string[];
+  /** 即時螢幕字幕：預設目標語言 */
+  captionLanguage: CaptionLanguageCode;
+  /** 即時螢幕字幕：麥克風裝置 ID（空字串代表系統預設） */
+  captionMicDeviceId: string;
+  /** 即時螢幕字幕：課堂專有名詞與慣用譯法詞表 */
+  captionTerms: string;
+  /** 即時螢幕字幕：講華語時啟用中英快速字幕（暫稿／暫譯） */
+  captionFastMode: boolean;
+  /** 即時螢幕字幕：繁體中文輕度潤飾 */
+  captionPolishZh: boolean;
+  /** 開課時是否自動於背景啟動靜默逐字稿記錄（不顯示螢幕字幕，預設關閉） */
+  autoStartTranscript: boolean;
 }
 
 export interface AiGeneratedQuestionDraft {

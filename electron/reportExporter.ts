@@ -2,11 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import ExcelJS from 'exceljs';
 import {
+  CAPTION_LANGUAGES,
   ExportedQuestionRecord,
   ExportedSessionPayload,
   Question,
   StudentParticipant,
   StudentScoreSummary,
+  TranscriptSegment,
 } from '../src/shared/types';
 import { isMcqSelectionCorrect } from '../src/shared/scoring';
 
@@ -29,6 +31,72 @@ function formatDateTime(iso: string | null | undefined): string {
   if (Number.isNaN(d.getTime())) return '';
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function formatTimeOnly(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function captionLanguageLabel(code: string): string {
+  return CAPTION_LANGUAGES.find((l) => l.code === code)?.label || code;
+}
+
+type TimelineItem =
+  | { kind: 'transcript'; timeIso: string; segment: TranscriptSegment }
+  | { kind: 'question'; timeIso: string; question: ExportedQuestionRecord };
+
+function buildTeachingTimeline(payload: ExportedSessionPayload): TimelineItem[] {
+  const items: TimelineItem[] = [];
+  for (const seg of payload.transcripts || []) {
+    items.push({ kind: 'transcript', timeIso: seg.startedAt, segment: seg });
+  }
+  for (const q of payload.questions) {
+    items.push({ kind: 'question', timeIso: q.startedAt, question: q });
+  }
+  items.sort((a, b) => a.timeIso.localeCompare(b.timeIso));
+  return items;
+}
+
+function buildTranscriptMarkdown(payload: ExportedSessionPayload): string {
+  const transcripts = payload.transcripts || [];
+  const timeline = buildTeachingTimeline(payload);
+  const lines: string[] = [
+    `# ${payload.session.title} — 課堂逐字稿與教學歷程`,
+    '',
+    `- **課堂代碼**：${payload.session.code}`,
+    `- **開始時間**：${formatDateTime(payload.session.createdAt)}`,
+    `- **結束時間**：${formatDateTime(payload.session.endedAt || new Date().toISOString())}`,
+    `- **參與學生**：${payload.participants.length} 人 ｜ **互動題數**：${payload.questions.length} 題 ｜ **逐字稿段落**：${transcripts.length} 段`,
+    '',
+    '---',
+    '',
+  ];
+
+  for (const item of timeline) {
+    const t = formatTimeOnly(item.timeIso);
+    if (item.kind === 'question') {
+      const q = item.question;
+      lines.push(`> 📌 **[${t}] 派發第 ${q.order} 題【${questionTypeLabel(q.question)}】**：${q.question.title}`);
+      lines.push('');
+    } else {
+      const seg = item.segment;
+      const modeTag =
+        seg.source === 'live_caption'
+          ? `（即時字幕・${captionLanguageLabel(seg.language)}）`
+          : '';
+      lines.push(`**[${t}]**${modeTag} ${seg.text}`);
+      if (seg.translatedText) {
+        lines.push(`> 譯文（${captionLanguageLabel(seg.language)}）：${seg.translatedText}`);
+      }
+      lines.push('');
+    }
+  }
+
+  return lines.join('\n');
 }
 
 function formatFolderTimestamp(iso: string | null | undefined): string {
@@ -502,6 +570,30 @@ async function buildExcelFile(payload: ExportedSessionPayload, destPath: string)
   danmakuSheet.getColumn('createdAt').numFmt = 'yyyy-mm-dd hh:mm:ss';
   styleTableSheet(danmakuSheet);
 
+  // 7. 課堂逐字稿分頁（僅在有記錄逐字稿或即時字幕時新增，維持未錄音場次為原本 6 分頁）
+  const transcripts = payload.transcripts || [];
+  if (transcripts.length > 0) {
+    const trSheet = wb.addWorksheet('課堂逐字稿');
+    trSheet.columns = [
+      { header: '開始時間', key: 'startedAt', width: 20 },
+      { header: '記錄模式', key: 'source', width: 14 },
+      { header: '字幕語言', key: 'language', width: 12 },
+      { header: '老師口述逐字稿', key: 'text', width: 72 },
+      { header: '即時譯文（若有）', key: 'translatedText', width: 52 },
+    ];
+    for (const seg of transcripts) {
+      trSheet.addRow({
+        startedAt: toExcelDate(seg.startedAt),
+        source: seg.source === 'live_caption' ? '即時翻譯字幕' : '背景靜默逐字稿',
+        language: captionLanguageLabel(seg.language),
+        text: seg.text,
+        translatedText: seg.translatedText || '',
+      });
+    }
+    trSheet.getColumn('startedAt').numFmt = 'yyyy-mm-dd hh:mm:ss';
+    styleTableSheet(trSheet);
+  }
+
   await wb.xlsx.writeFile(destPath);
 }
 
@@ -746,6 +838,10 @@ function buildOfflineHtml(payload: ExportedSessionPayload): string {
   .dm-row { display: grid; grid-template-columns: 72px 140px 1fr; gap: 10px; font-size: 13px; padding: 6px 10px; border-radius: 8px; background: #f8faf7; }
   .dm-time { color: var(--muted); font-variant-numeric: tabular-nums; }
   .dm-name { font-weight: 700; color: var(--primary); }
+  .tr-list { display: flex; flex-direction: column; gap: 8px; }
+  .tr-row { padding: 10px 12px; border-radius: 10px; background: #f8faf7; border-left: 3px solid #7cb33b; font-size: 14px; line-height: 1.65; }
+  .tr-q { padding: 8px 12px; border-radius: 10px; background: #eef6ee; border-left: 3px solid var(--primary); font-size: 13px; font-weight: 700; color: var(--primary); }
+  .tr-trans { margin-top: 4px; font-size: 13px; color: var(--muted); }
   .lightbox { position: fixed; inset: 0; z-index: 99; background: rgba(10,20,14,.85); display: none; align-items: center; justify-content: center; padding: 24px; cursor: zoom-out; }
   .lightbox.open { display: flex; }
   .lightbox-inner { position: relative; max-width: 92vw; max-height: 88vh; aspect-ratio: 16/9; width: min(92vw, 1120px); background: #fff; border-radius: 12px; overflow: hidden; }
@@ -779,6 +875,11 @@ function buildOfflineHtml(payload: ExportedSessionPayload): string {
       <div class="kpi"><div class="k">互動題數</div><div class="v">${payload.questions.length} 題</div></div>
       <div class="kpi"><div class="k">總作答筆數</div><div class="v">${totalAnswers} 筆</div></div>
       <div class="kpi"><div class="k">課堂彈幕</div><div class="v">${payload.messages.length} 則</div></div>
+      ${
+        (payload.transcripts?.length || 0) > 0
+          ? `<div class="kpi"><div class="k">口述逐字稿</div><div class="v">${payload.transcripts!.length} 段</div></div>`
+          : ''
+      }
     </div>
   </section>
 
@@ -804,6 +905,33 @@ function buildOfflineHtml(payload: ExportedSessionPayload): string {
     <h2>💬 課堂彈幕紀錄（共 ${payload.messages.length} 則）</h2>
     <div class="dm-list">${danmakuHtml || '<p class="muted">本堂課無彈幕紀錄</p>'}</div>
   </section>
+
+  ${
+    (payload.transcripts?.length || 0) > 0
+      ? `<section class="card">
+          <h2>🎙️ 課堂教學歷程（老師口述逐字稿與出題時間軸・共 ${payload.transcripts!.length} 段）</h2>
+          <div class="tr-list">
+            ${buildTeachingTimeline(payload)
+              .map((item) => {
+                const t = escapeHtml(formatTimeOnly(item.timeIso));
+                if (item.kind === 'question') {
+                  return `<div class="tr-q"><span class="dm-time">[${t}]</span> 📌 派發第 ${item.question.order} 題【${escapeHtml(questionTypeLabel(item.question.question))}】：${escapeHtml(item.question.question.title)}</div>`;
+                }
+                const seg = item.segment;
+                return `<div class="tr-row">
+                  <div><span class="dm-time">[${t}]</span> ${escapeHtml(seg.text)}</div>
+                  ${
+                    seg.translatedText
+                      ? `<div class="tr-trans">${escapeHtml(captionLanguageLabel(seg.language))}譯文：${escapeHtml(seg.translatedText)}</div>`
+                      : ''
+                  }
+                </div>`;
+              })
+              .join('')}
+          </div>
+        </section>`
+      : ''
+  }
 </main>
 
 <div class="lightbox" id="lightbox"><div class="lightbox-inner" id="lightboxInner"></div></div>
@@ -854,6 +982,8 @@ export async function exportSessionToFiles(
   folderPath: string;
   xlsxPath: string;
   htmlPath: string;
+  transcriptPath?: string;
+  transcriptCount: number;
   imageFailures: number;
 }> {
   const imageFailures = await hydrateImages(payload);
@@ -864,10 +994,17 @@ export async function exportSessionToFiles(
 
   const xlsxPath = path.join(folderPath, '互動與成績明細.xlsx');
   const htmlPath = path.join(folderPath, '課堂精華回顧.html');
+  const transcripts = payload.transcripts || [];
+  let transcriptPath: string | undefined;
 
   await buildExcelFile(payload, xlsxPath);
   const htmlContent = buildOfflineHtml(payload);
   fs.writeFileSync(htmlPath, htmlContent, 'utf-8');
+
+  if (transcripts.length > 0) {
+    transcriptPath = path.join(folderPath, '課堂逐字稿.md');
+    fs.writeFileSync(transcriptPath, buildTranscriptMarkdown(payload), 'utf-8');
+  }
 
   const xlsxStat = fs.statSync(xlsxPath);
   const htmlStat = fs.statSync(htmlPath);
@@ -875,5 +1012,12 @@ export async function exportSessionToFiles(
     throw new Error('匯出檔案驗證失敗，請確認磁碟空間與權限。');
   }
 
-  return { folderPath, xlsxPath, htmlPath, imageFailures };
+  return {
+    folderPath,
+    xlsxPath,
+    htmlPath,
+    transcriptPath,
+    transcriptCount: transcripts.length,
+    imageFailures,
+  };
 }

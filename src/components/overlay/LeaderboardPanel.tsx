@@ -163,7 +163,7 @@ export const LeaderboardPanel: React.FC<LeaderboardPanelProps> = ({
           <div className="flex items-center gap-1.5 font-bold text-sm text-primary">
             <GripVertical className="w-4 h-4 text-outline" />
             <Sparkles className="w-4 h-4 text-secondary" />
-            <span>彈幕牆・低調計分</span>
+            <span>課堂看板</span>
           </div>
           <div className="flex items-center gap-1.5">
             {flashMsg && (

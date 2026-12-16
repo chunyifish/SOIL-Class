@@ -6,7 +6,7 @@
 
 > **作者**：李俊儀 ｜ **授權**：學校教學、個人講師演講研習與開箱介紹免費開放（詳見 [LICENSE](../LICENSE)）  
 > **開源儲存庫**：https://github.com/chunyifish/SOIL-Class ｜ **下載頁**：https://github.com/chunyifish/SOIL-Class/releases  
-> **產品定位宣言**：SOIL Class 正式定案為 **小班本機版（v0.4.7）**、**大班雲端版（v0.6.2）** 與 **雲端加分版（v0.7.0）** 三個分工明確的版本，維持每一版的純粹與穩定；若有其他客製化需求（例如 Mac 版、調整加分規則、客製報表欄位等），歡迎直接交給您手邊的 **AI Agent** 讀取本公開儲存庫原始碼協助修改！
+> **產品定位宣言**：SOIL Class 正式定案為 **小班本機版（v0.4.7）**、**大班雲端版（v0.6.2）** 與 **雲端加分版（v0.7.1）** 三個分工明確的版本（三版均已全面換上新版 F3 品牌標誌），維持每一版的純粹與穩定；若有其他客製化需求（例如 Mac 版、調整加分規則、客製報表欄位等），歡迎直接交給您手邊的 **AI Agent** 讀取本公開儲存庫原始碼協助修改！
 
 ---
 
@@ -14,17 +14,18 @@
 
 三個版本共享同一套核心體驗——**不挑簡報軟體（PPT／Word／PDF／Canva／網頁）、按 `Alt+A` 截圖即出題、Gemini AI 自動判讀原題與口頭標章直發、7 大互動題型、學生手機免裝 App 掃碼作答，並附贈 Windows PowerPoint 純向量 SVG 標章外掛**。您只需依班級規模與是否需要紀錄／彈幕／計分挑選：
 
-| 比較項目 | 🟢 小班本機版 `v0.4.7` | 🔵 大班雲端版 `v0.6.2` | 🟣 雲端加分版 `v0.7.0` |
+| 比較項目 | 🟢 小班本機版 `v0.4.7` | 🔵 大班雲端版 `v0.6.2` | 🟣 雲端加分版 `v0.7.1` |
 | --- | --- | --- | --- |
-| **一句話定位** | **免資料庫，點兩下即開講** | **300 人大教室，純粹即時互動** | **全功能教學：彈幕＋低調計分＋課後存檔** |
+| **一句話定位** | **免資料庫，點兩下即開講** | **300 人大教室，純粹即時互動** | **全功能教學：彈幕＋低調計分＋逐字稿／字幕＋課後封存** |
 | **建議人數** | 100 人以內（Cloudflare 主通道） | 100 ～ 300 人（實測 300 人 0 失敗） | 100 ～ 300 人（學期課程與互動計分） |
 | **後端架構** | 教師筆電本機＋免費公網通道（無資料庫） | 教師自有免費 Supabase 專案（一鍵部署） | 教師自有免費 Supabase 專案（支援 v0.6 無痛升級） |
-| **學生手機頁** | 經通道直連老師電腦（4G/5G 或區網） | GitHub Pages 託管（`/v6/`） | GitHub Pages 託管（`/plus/`） |
+| **學生手機頁** | 經通道直連老師電腦（4G/5G 或區網） | GitHub Pages 託管（`/v6/`） | GitHub Pages 託管（`/plus/`）＋自動手打短網址 |
 | **七大題型＋AI 判題／歸納** | ✅ 完整支援（含文字雲 3 詞防重複） | ✅ 完整支援 | ✅ 完整支援（＋背景 AI 回答品質盲評加分） |
-| **全螢幕匿名彈幕＋彈幕牆** | — | — | ✅ 8 軌道防追撞（`Alt+B`）／彈幕牆（`Alt+L`） |
+| **全螢幕匿名彈幕＋課堂看板** | — | — | ✅ 8 軌道防追撞（`Alt+B`）／課堂看板（`Alt+L`） |
 | **低調計分＋獎章＋離開偵測** | — | — | ✅ 不列排名、4 枚獎章、離開畫面不扣分 |
-| **下課匯出紀錄與雲端自清** | 下課記憶體清空（無紀錄留存） | 雲端不主動封存匯出 | ✅ 一鍵輸出 `.xlsx`（6 分頁）＋離線 `.html` 並自清雲端 |
-| **最新版下載** | [下載 v0.4.7 `.exe`](https://github.com/chunyifish/SOIL-Class/releases/download/v0.4.7/SOIL-Class-Portable-0.4.7.exe) | [下載 v0.6.2 教師包](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Teacher-Kit-0.6.2.zip) | [下載 v0.7.0 教師包](https://github.com/chunyifish/SOIL-Class/releases/download/v0.7.0/SOIL-Class-Plus-Teacher-Kit-0.7.0.zip) ｜ [單獨 `.exe`](https://github.com/chunyifish/SOIL-Class/releases/download/v0.7.0/SOIL-Class-Plus-Portable-0.7.0.exe) |
+| **課堂逐字稿與單列翻譯字幕** | — | — | ✅ 背景靜默逐字稿（`Alt+N`）＋5 語單列翻譯字幕（`Alt+C`） |
+| **下課匯出紀錄與雲端自清** | 下課記憶體清空（無紀錄留存） | 雲端不主動封存匯出 | ✅ 一鍵輸出 `.xlsx`（含逐字稿 7 分頁）＋離線 `.html`＋`.md` 並自清雲端 |
+| **最新版下載** | [下載 v0.4.7 `.exe`](https://github.com/chunyifish/SOIL-Class/releases/download/v0.4.7/SOIL-Class-Portable-0.4.7.exe) | [下載 v0.6.2 教師包](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Teacher-Kit-0.6.2.zip) | [下載 v0.7.1 教師包](https://github.com/chunyifish/SOIL-Class/releases/download/v0.7.1/SOIL-Class-Plus-Teacher-Kit-0.7.1.zip) ｜ [單獨 `.exe`](https://github.com/chunyifish/SOIL-Class/releases/download/v0.7.1/SOIL-Class-Plus-Portable-0.7.1.exe) |
 
 ---
 

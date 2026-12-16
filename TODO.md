@@ -1,5 +1,15 @@
 # TODO
 
+## v0.7.1 雲端加分版（雙引擎逐字稿／單列翻譯字幕、自動短網址、極簡 Dock 與三版全面換標 F3 Logo）
+
+- [x] 實作「雙引擎課堂語音記錄」（`electron/transcriptRecorder.ts`、`electron/liveCaption.ts`）：平時中文課可按 `Alt+N` 開啟低成本背景靜默逐字稿（不顯示字幕、VAD 靜音略過、分段送 `gemini-3.5-flash-lite` 附課堂詞表與重試）；有外國學生按 `Alt+C` 開啟螢幕最底中央純淨單列 5 語翻譯字幕（自動收合工具列避讓＋滾動裁切舊句），兩模式無縫切換並共用同一條教學歷程時間軸。
+- [x] 升級下課封存（`electron/reportExporter.ts`）：有錄音時於課堂資料夾同步輸出 `課堂逐字稿.md`（穿插老師口述與出題節點）、離線 `課堂精華回顧.html` 教學歷程區塊與 Excel 第 7 分頁「課堂逐字稿」（無錄音維持原 6 分頁不變）。
+- [x] 實作開課自動免註冊短網址（方案 1A，`electron/shortUrl.ts`：`is.gd` 主／`tinyurl.com` 備援）與極簡單底塊 QR 卡片（預設最穩原址 QR，放大視窗可一鍵切短址大格）。
+- [x] 根治大班／加分版每 1.75 秒背景輪詢誤將工具列重置為滑鼠穿透的隱藏 Bug（`OverlayPage.tsx`），並將展開工具列瘦身為 macOS Dock 風格純圖示極簡膠囊（2–4 字即時短提示），原「彈幕牆／計分」統一更名為「課堂看板（`Alt+L`）」。
+- [x] 將軟體介面（`BrandLogo.tsx`、`StudentPage.tsx`、`index.html`、`cloud-student.html`）全面換上新版 F3 雙色太極嫩芽純向量 SVG Logo，並同步重包三大版本（`v0.7.1` 加分版與教師包、`v0.6.2` 大班版與教師包、`v0.4.7` 小班版）與更新 `gh-pages` 公開學生頁。
+- [x] 通過 `typecheck`、`build` 與全套 4 項自動化測試（`transcript-recorder.test.cjs`、`live-caption.test.cjs`、`short-url.test.cjs`、`plus-verify.cjs`）及實機試用驗證。
+- [ ] 於第二台 Windows 電腦實測 `v0.7.1` 免重部署跨機開課，並驗證簡答／文字雲 Gemini 背景品質加分於 Excel 明細之呈現。
+
 ## v0.7.0 雲端加分版（Plus・Supabase 雲端互動紀錄、計分與彈幕）
 
 - [x] 啟用 GitHub Pages（`gh-pages` 分支），部署 `v0.6.2` 學生頁至 `/` 與 `/v6/`，並將加分版學生頁部署至 `/plus/`（不再使用舊 `chatgpt.site`）。
@@ -128,7 +138,7 @@
 
 ## 選做擴充（低優先・後續考慮）
 
-- [ ] 視需要將軟體介面內的 `src/components/BrandLogo.tsx` 與 `public/` 圖示同步換為新版 F3 Logo
-- [ ] 新增課後作答紀錄匯出（CSV / Excel）
-- [ ] 新增積分／星星排行榜
+- [x] 視需要將軟體介面內的 `src/components/BrandLogo.tsx` 與 `public/` 圖示同步換為新版 F3 Logo（已於 `v0.7.1` 及 `v0.6.2`/`v0.4.7` 三版同步完成）
+- [x] 新增課後作答紀錄匯出（CSV / Excel，已於 `v0.7.0`/`v0.7.1` 實作 `.xlsx`＋`.html`＋`.md`）
+- [x] 新增低調積分與獎章系統（已於 `v0.7.0` 完成）
 - [ ] 評估手機講師遙控頁

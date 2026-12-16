@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Copy, GripVertical, Maximize2, RefreshCw, Wifi, X } from 'lucide-react';
+import { Check, Copy, GripVertical, Link2, Maximize2, RefreshCw, Wifi, X } from 'lucide-react';
 import { ConnectionInfo } from '../../shared/types';
 import { BrandLogo } from '../BrandLogo';
 import { useDraggable } from '../../hooks/useDraggable';
@@ -25,6 +25,7 @@ export const QrJoinCard: React.FC<QrJoinCardProps> = ({
   const [qr, setQr] = useState<{ joinUrl: string; dataUrl: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [expandedQr, setExpandedQr] = useState(false);
+  const [useShortQr, setUseShortQr] = useState(false);
   const [waitingSec, setWaitingSec] = useState(0);
   const { dragHandleProps, transformStyle, isDragging } = useDraggable(visible, onDragStateChange);
 
@@ -43,24 +44,34 @@ export const QrJoinCard: React.FC<QrJoinCardProps> = ({
     return () => clearInterval(timer);
   }, [isVerifyingPublic]);
 
-  const joinUrl = connection.publicUrl || '';
-  const qrDataUrl = qr?.joinUrl === joinUrl ? qr.dataUrl : '';
+  const fullJoinUrl = connection.publicUrl || '';
+  const shortUrl = connection.shortUrl || '';
+  const displayShortUrl = shortUrl.replace(/^https?:\/\//i, '');
+  // 方案 1A：QR Code 預設走最穩原網址（不怕防火牆封鎖短網址站），老師可一鍵切換為短網址大格 QR
+  const qrTargetUrl = useShortQr && shortUrl ? shortUrl : fullJoinUrl;
+  const copyTargetUrl = shortUrl || fullJoinUrl;
+  const qrDataUrl = qr?.joinUrl === qrTargetUrl ? qr.dataUrl : '';
+
+  // 換新課堂時重置為預設原址 QR
+  useEffect(() => {
+    setUseShortQr(false);
+  }, [fullJoinUrl]);
 
   useEffect(() => {
-    if (!visible || !joinUrl || isVerifyingPublic || !window.soilAPI) return;
+    if (!visible || !qrTargetUrl || isVerifyingPublic || !window.soilAPI) return;
     let cancelled = false;
-    window.soilAPI.generateQrDataUrl(joinUrl).then((dataUrl) => {
-      if (!cancelled) setQr({ joinUrl, dataUrl });
+    window.soilAPI.generateQrDataUrl(qrTargetUrl).then((dataUrl) => {
+      if (!cancelled) setQr({ joinUrl: qrTargetUrl, dataUrl });
     }).catch(() => {});
     return () => { cancelled = true; };
-  }, [visible, joinUrl, isVerifyingPublic]);
+  }, [visible, qrTargetUrl, isVerifyingPublic]);
 
   if (!visible) return null;
 
-  const copyUrl = async () => {
-    if (!joinUrl) return;
+  const copyUrl = async (target = copyTargetUrl) => {
+    if (!target) return;
     try {
-      await navigator.clipboard.writeText(joinUrl);
+      await navigator.clipboard.writeText(target);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -113,12 +124,12 @@ export const QrJoinCard: React.FC<QrJoinCardProps> = ({
           </div>
         </div>
 
-        {/* HERO Full-Width QR Code (~70% of card area!) */}
+        {/* HERO Full-Width QR Code (clean, no duplicate floating zoom badge) */}
         <button
           type="button"
           disabled={isPublic && connection.tunnelStatus === 'starting'}
           onClick={() => setExpandedQr(true)}
-          className="relative group w-full aspect-square rounded-xl bg-white border border-outline-variant/50 p-2 flex items-center justify-center shadow-xs mb-2.5 cursor-pointer disabled:cursor-default"
+          className="relative w-full aspect-square rounded-xl bg-white border border-outline-variant/45 p-2 flex items-center justify-center mb-2 cursor-pointer disabled:cursor-default hover:border-primary/40 transition"
           title={
             isPublic && connection.tunnelStatus === 'starting'
               ? '正在驗證 4G/5G 公開網址，完成後即可掃描'
@@ -138,53 +149,72 @@ export const QrJoinCard: React.FC<QrJoinCardProps> = ({
               </span>
             </div>
           ) : qrDataUrl ? (
-            <>
-              <img
-                src={qrDataUrl}
-                alt="QR Code"
-                draggable={false}
-                className="w-full h-full object-contain pointer-events-none"
-              />
-              <span className="absolute bottom-2 right-2 rounded-full bg-surface-lowest/90 border border-outline-variant/60 p-1.5 text-primary opacity-0 group-hover:opacity-100 shadow transition">
-                <Maximize2 className="w-3.5 h-3.5" />
-              </span>
-            </>
+            <img
+              src={qrDataUrl}
+              alt="QR Code"
+              draggable={false}
+              className="w-full h-full object-contain pointer-events-none"
+            />
           ) : (
             <span className="text-xs text-outline">產生中...</span>
           )}
         </button>
 
-        {/* Compact Single-Line Room Code */}
-        <div className="rounded-xl bg-surface-low border border-outline-variant/45 px-3 py-1.5 flex items-center justify-between gap-2 mb-2">
-          <span className="text-[11px] font-medium text-on-surface-variant">課堂代碼</span>
-          <span className="text-2xl font-bold font-mono tracking-[0.16em] text-primary leading-none">
-            {connection.roomCode}
-          </span>
-        </div>
+        {/* Single Unified Info Footer: Room Code + Short URL (clean & zero clutter) */}
+        <div className="rounded-xl bg-surface-low border border-outline-variant/45 overflow-hidden">
+          <div className="px-3 py-1.5 flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium text-on-surface-variant">課堂代碼</span>
+            <span className="text-2xl font-bold font-mono tracking-[0.16em] text-primary leading-none">
+              {connection.roomCode}
+            </span>
+          </div>
 
-        {/* Ultra-Slim Bottom Utility Row: Network Toggle + Copy Link */}
-        <div className="flex items-center justify-between gap-1.5 text-[11px]">
-          <span className="inline-flex items-center gap-1"><Wifi className="w-3 h-3" />4G/5G</span>
-          <div className="flex items-center gap-1">
-            {joinUrl && !(isPublic && connection.tunnelStatus === 'starting') && (
+          <div className="border-t border-outline-variant/35 px-2.5 py-1.5 flex items-center justify-between gap-1.5">
+            {shortUrl ? (
               <button
                 type="button"
-                onClick={copyUrl}
-                className="inline-flex items-center gap-1 rounded-full bg-surface-low hover:bg-surface-container border border-outline-variant/50 px-2.5 py-1 text-on-surface-variant hover:text-primary transition whitespace-nowrap"
-                title={`複製加入連結：${joinUrl}`}
+                onClick={() => void copyUrl(shortUrl)}
+                className="w-full flex items-center justify-between gap-1.5 text-left hover:text-primary transition group"
+                title={`點擊複製短網址：${shortUrl}`}
               >
-                {copied ? (
-                  <>
-                    <Check className="w-3 h-3 text-primary shrink-0" />
-                    <span className="text-primary font-semibold">已複製</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3 h-3 text-primary shrink-0" />
-                    <span>複製連結</span>
-                  </>
-                )}
+                <span className="inline-flex items-center gap-1 min-w-0">
+                  <Link2 className="w-3 h-3 text-primary shrink-0" />
+                  <span className="font-mono text-xs font-bold text-primary truncate">
+                    {displayShortUrl}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-on-surface-variant group-hover:text-primary shrink-0">
+                  {copied ? <Check className="w-3 h-3 text-primary" /> : <Copy className="w-3 h-3" />}
+                  <span>{copied ? '已複製' : '複製'}</span>
+                </span>
               </button>
+            ) : (
+              <div className="w-full flex items-center justify-between gap-1.5 text-[11px]">
+                <span className="inline-flex items-center gap-1 text-outline">
+                  {connection.shortUrlStatus === 'creating' ? (
+                    <>
+                      <RefreshCw className="w-3 h-3 animate-spin" />
+                      <span>短網址產生中…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Wifi className="w-3 h-3" />
+                      <span>4G/5G</span>
+                    </>
+                  )}
+                </span>
+                {fullJoinUrl && !(isPublic && connection.tunnelStatus === 'starting') && (
+                  <button
+                    type="button"
+                    onClick={() => void copyUrl(fullJoinUrl)}
+                    className="inline-flex items-center gap-1 text-on-surface-variant hover:text-primary font-medium transition whitespace-nowrap"
+                    title={`複製加入連結：${fullJoinUrl}`}
+                  >
+                    {copied ? <Check className="w-3 h-3 text-primary" /> : <Copy className="w-3 h-3" />}
+                    <span>{copied ? '已複製' : '複製連結'}</span>
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </div>
@@ -234,12 +264,52 @@ export const QrJoinCard: React.FC<QrJoinCardProps> = ({
                 className="w-80 h-80 mx-auto object-contain"
               />
             </div>
-            <div>
-              <div className="text-xs text-on-surface-variant">手機掃碼或輸入課堂代碼加入</div>
-              <div className="text-5xl font-bold font-mono tracking-[0.22em] text-primary mt-1">
+            <div className="space-y-2.5">
+              <div className="text-xs text-on-surface-variant">
+                {shortUrl ? '手機掃碼或直接輸入下方短網址加入' : '手機掃碼或輸入課堂代碼加入'}
+              </div>
+              <div className="text-5xl font-bold font-mono tracking-[0.22em] text-primary">
                 {connection.roomCode}
               </div>
-              <div className="text-xs font-mono text-outline mt-1.5 truncate">{joinUrl && new URL(joinUrl).origin}</div>
+              {shortUrl ? (
+                <div className="space-y-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => void copyUrl(shortUrl)}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-primary/[0.08] hover:bg-primary/[0.14] border border-primary/25 px-4 py-2.5 text-lg font-bold font-mono text-primary transition"
+                    title="點擊複製短網址"
+                  >
+                    <Link2 className="w-4 h-4 shrink-0" />
+                    <span>{displayShortUrl}</span>
+                    {copied ? (
+                      <Check className="w-4 h-4 shrink-0 text-secondary" />
+                    ) : (
+                      <Copy className="w-4 h-4 shrink-0 opacity-65" />
+                    )}
+                  </button>
+                  <div className="flex items-center justify-center gap-3 text-[11px] text-outline">
+                    <button
+                      type="button"
+                      onClick={() => setUseShortQr((v) => !v)}
+                      className="hover:text-primary underline underline-offset-2 transition"
+                    >
+                      {useShortQr ? '切換為原址 QR（最穩）' : '切換為短址大格 QR'}
+                    </button>
+                    <span>·</span>
+                    <button
+                      type="button"
+                      onClick={() => void copyUrl(fullJoinUrl)}
+                      className="hover:text-primary underline underline-offset-2 transition"
+                    >
+                      複製原網址
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="text-xs font-mono text-outline truncate">
+                  {fullJoinUrl && new URL(fullJoinUrl).origin}
+                </div>
+              )}
             </div>
           </div>
         </div>

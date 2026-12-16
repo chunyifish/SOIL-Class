@@ -1,4 +1,5 @@
 import { randomInt, randomUUID } from 'node:crypto';
+import { shortenJoinUrl } from './shortUrl';
 import {
   ActiveQuestionState,
   DanmakuMessage,
@@ -32,6 +33,8 @@ const empty = (): SessionSnapshot => ({
     roomCode: '',
     lanUrl: '',
     publicUrl: null,
+    shortUrl: null,
+    shortUrlStatus: 'idle',
     tunnelStatus: 'idle',
     activeUrlMode: 'public',
   },
@@ -122,14 +125,30 @@ export class CloudClass {
       ...empty().connection,
       roomCode: code,
       publicUrl: link.href,
+      shortUrl: null,
+      shortUrlStatus: 'creating',
       tunnelStatus: 'ready',
     };
+    const roomIdForShort = this.room;
     try {
-      const snap = await this.command('start', { title, roster, code });
+      let snap = await this.command('start', { title, roster, code });
       // 確保彈幕預設不顯示同學姓名（就算既有的資料庫欄位預設值尚未更新也立即生效）
       if (snap.isRunning && !snap.needsBackendUpgrade && snap.danmakuAnonymous === false) {
-        return await this.command('danmaku_toggle', { anonymous: true });
+        snap = await this.command('danmaku_toggle', { anonymous: true });
       }
+      // 背景產生免註冊短網址（逾時或失敗自動靜默退回原網址，絕不阻擋開課）
+      void shortenJoinUrl(link.href).then((shortUrl) => {
+        if (this.room !== roomIdForShort || !this.snapshot.isRunning) return;
+        this.snapshot = {
+          ...this.snapshot,
+          connection: {
+            ...this.snapshot.connection,
+            shortUrl,
+            shortUrlStatus: shortUrl ? 'ready' : 'error',
+          },
+        };
+        this.broadcast(this.snapshot);
+      });
       return snap;
     } catch (e) {
       this.reset();

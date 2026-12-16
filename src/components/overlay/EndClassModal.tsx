@@ -8,6 +8,8 @@ interface EndClassModalProps {
   participantCount: number;
   questionCount: number;
   danmakuCount: number;
+  transcriptCount?: number;
+  isRecordingVoice?: boolean;
   onCancel: () => void;
   onEndWithExport: (purgeAfterExport: boolean) => Promise<ExportSessionResult>;
   onEndOnly: () => Promise<void>;
@@ -20,6 +22,8 @@ export const EndClassModal: React.FC<EndClassModalProps> = ({
   participantCount,
   questionCount,
   danmakuCount,
+  transcriptCount = 0,
+  isRecordingVoice = false,
   onCancel,
   onEndWithExport,
   onEndOnly,
@@ -31,11 +35,21 @@ export const EndClassModal: React.FC<EndClassModalProps> = ({
 
   if (!visible) return null;
 
+  const hasVoiceNotes = transcriptCount > 0 || isRecordingVoice;
+
   const runExport = async (purge: boolean) => {
     if (busy) return;
     setBusy(true);
     setErrorMsg('');
-    setStatusText(purge ? '正在下載紀錄（.xlsx + .html）並清理雲端暫存…' : '正在下載紀錄（.xlsx + .html）…');
+    setStatusText(
+      hasVoiceNotes
+        ? purge
+          ? '正在整理最後一段逐字稿、匯出紀錄（.xlsx + .html + .md）並清理雲端暫存…'
+          : '正在整理最後一段逐字稿並匯出紀錄（.xlsx + .html + .md）…'
+        : purge
+        ? '正在下載紀錄（.xlsx + .html）並清理雲端暫存…'
+        : '正在下載紀錄（.xlsx + .html）…'
+    );
     try {
       const res = await onEndWithExport(purge);
       if (!res.ok) {
@@ -77,6 +91,7 @@ export const EndClassModal: React.FC<EndClassModalProps> = ({
             <h2 className="font-headline text-lg font-bold text-primary">結束課堂並保存互動紀錄？</h2>
             <p className="text-xs text-on-surface-variant mt-1">
               {courseName}・共 {participantCount} 人入班・{questionCount} 題・{danmakuCount} 則彈幕
+              {transcriptCount > 0 ? `・${transcriptCount} 段逐字稿` : ''}
             </p>
           </div>
           {!busy && (
@@ -97,7 +112,13 @@ export const EndClassModal: React.FC<EndClassModalProps> = ({
           </div>
           <p className="leading-relaxed">
             會於「<span className="font-mono">文件\SOIL-Class-紀錄\</span>」建立本堂資料夾，一次存出{' '}
-            <strong>互動與成績明細.xlsx</strong> 與 <strong>課堂精華回顧.html</strong>（含內嵌截圖與手繪）。確認寫檔成功後才會清除雲端暫存。
+            <strong>互動與成績明細.xlsx</strong>、<strong>課堂精華回顧.html</strong>（含內嵌截圖與手繪）
+            {hasVoiceNotes ? (
+              <>
+                {' '}與 <strong>課堂逐字稿.md</strong>（完整教學歷程時間軸）
+              </>
+            ) : null}
+            。確認寫檔成功後才會清除雲端暫存。
           </p>
         </div>
 
