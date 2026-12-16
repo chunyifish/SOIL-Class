@@ -24,7 +24,7 @@
 | **全螢幕匿名彈幕＋彈幕牆** | — | — | ✅ 8 軌道防追撞（`Alt+B`）／彈幕牆（`Alt+L`） |
 | **低調計分＋獎章＋離開偵測** | — | — | ✅ 不列排名、4 枚獎章、離開畫面不扣分 |
 | **下課匯出紀錄與雲端自清** | 下課記憶體清空（無紀錄留存） | 雲端不主動封存匯出 | ✅ 一鍵輸出 `.xlsx`（6 分頁）＋離線 `.html` 並自清雲端 |
-| **最新版下載** | [下載 v0.4.7 `.exe`](https://github.com/chunyifish/SOIL-Class/releases/download/v0.4.7/SOIL-Class-Portable-0.4.7.exe) | [下載 v0.6.2 教師包](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Teacher-Kit-0.6.2.zip) | [下載 v0.7.0 雲端加分版 `.exe`](https://github.com/chunyifish/SOIL-Class/releases/download/v0.7.0/SOIL-Class-Plus-Portable-0.7.0.exe) |
+| **最新版下載** | [下載 v0.4.7 `.exe`](https://github.com/chunyifish/SOIL-Class/releases/download/v0.4.7/SOIL-Class-Portable-0.4.7.exe) | [下載 v0.6.2 教師包](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Teacher-Kit-0.6.2.zip) | [下載 v0.7.0 教師包](https://github.com/chunyifish/SOIL-Class/releases/download/v0.7.0/SOIL-Class-Plus-Teacher-Kit-0.7.0.zip) ｜ [單獨 `.exe`](https://github.com/chunyifish/SOIL-Class/releases/download/v0.7.0/SOIL-Class-Plus-Portable-0.7.0.exe) |
 
 ---
 

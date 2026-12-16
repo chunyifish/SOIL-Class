@@ -6,6 +6,7 @@
   - 單檔離線網頁 [docs/SOIL-Class-三大版本亮點介紹.html](docs/SOIL-Class-三大版本亮點介紹.html)（內嵌 Base64 WebP 圖片與 PDF 列印排版）
   - 6 張新版 F3 向量 Logo 16:9 高解析度（2400×1350）亮點圖卡 [docs/editions-cards/](docs/editions-cards/index.html)（全數逐張視覺驗收完成）
   - **雲端加分版 `v0.7.0` 獨立亮點套組**（完全對齊小班本機版與大班雲端版風格與 README 下載列）：5 張 16:9 高解析亮點圖卡與預覽頁 [docs/plus-cards/](docs/plus-cards/index.html)、5 頁簡報級 PDF（`docs/plus-cards/SOIL-Class-Plus-070.pdf`）、圖卡＋PDF 打包檔（`docs/plus-cards/SOIL-Class-Plus-070.zip`）與獨立架構圖 [assets/cards/card-3-plus-architecture.png](assets/cards/card-3-plus-architecture.png)
+  - **雲端加分版 `v0.7.0` 首次安裝教師包**：打包 `outputs/SOIL-Class-Plus-Teacher-Kit-0.7.0.zip`（內含正式 `.exe`、專屬 `一鍵部署說明.txt`、離線 7 步驟設定圖解 HTML 與 `LICENSE`），已通過 CRC 驗證並上傳至 GitHub Release `v0.7.0`，讓首次直接選用雲端加分版的教師也能完整依步驟開通空白 Supabase 專案。
   - 已同步更新 `README.md`、`TODO.md` 與 `PROGRESS.md`。
 - **公開學生頁全面轉移至 GitHub Pages**：已於 `gh-pages` 分支啟用並驗證 [https://chunyifish.github.io/SOIL-Class/](https://chunyifish.github.io/SOIL-Class/)（`/` 與 `/v6/` 為 `v0.6.2` 最新抗爆量重連＋鎖屏喚醒版；`/plus/` 為 `v0.7.0` 加分版專用學生頁），後續不再回傳舊 `chatgpt.site`。
 - **SOIL Class 加分版 `v0.7.0`（保留 `v0.4.7` 小班版與 `v0.6.2` 大班版）**：專注 Supabase 雲端模式並向下相容既有 `v0.6.x` 專案（可透過一鍵部署無痛升級），新增：

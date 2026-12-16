@@ -13,6 +13,7 @@
 - [x] 實作全自動背景 Gemini 回答品質參考給分（簡答／文字雲收題或換題自動盲評 `+0/+1/+3`，免老師處理）並重新打包 `SOIL-Class-Plus-Portable-0.7.0.exe`。
 - [x] 製作「三大版本亮點介紹（真實軟體截圖）」：`docs/EDITIONS-HIGHLIGHTS.md`、單檔離線 `docs/SOIL-Class-三大版本亮點介紹.html`、8 張全新 `v0.7.0` 實機截圖（`docs/screenshots/plus/`）與 6 張新版 F3 Logo 16:9 亮點圖卡（`docs/editions-cards/`），明確宣示三版定案並附上 AI Agent 自主改裝指引。
 - [x] 製作「雲端加分版 `v0.7.0` 獨立亮點套組」（對齊小班本機版與大班雲端版格式）：5 張實機截圖亮點圖卡（`docs/plus-cards/`）、五頁介紹 PDF（`docs/plus-cards/SOIL-Class-Plus-070.pdf`）、ZIP 打包檔（`docs/plus-cards/SOIL-Class-Plus-070.zip`）與獨立系統架構圖（`assets/cards/card-3-plus-architecture.png`），並已同步串接至 `README.md`。
+- [x] 打包並發布「雲端加分版 `v0.7.0` 首次安裝教師包」（`SOIL-Class-Plus-Teacher-Kit-0.7.0.zip`，含免安裝 `.exe`、專屬一鍵部署說明、離線 Supabase 7 步驟設定圖解與 `LICENSE`）至 GitHub Release `v0.7.0`，並同步更新 `README.md` 下載列。
 - [ ] 實機以實體簡答／文字雲驗證 Gemini 背景品質加分於 Excel 明細之呈現，並持續觀察正式授課體驗。
 
 ## v0.6.2 大班修復與 v0.4.7 小班強化
