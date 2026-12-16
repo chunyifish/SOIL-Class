@@ -260,7 +260,7 @@ def build() -> None:
       <a href="#compare">總覽：三版怎麼選？</a>
       <a href="#ed-small">1. 小班本機版 v0.4.7</a>
       <a href="#ed-large">2. 大班雲端版 v0.6.2</a>
-      <a href="#ed-plus">3. 加分版 v0.7.0（旗艦）</a>
+      <a href="#ed-plus">3. 雲端加分版 v0.7.0（旗艦）</a>
       <a href="#ppt-addin">附贈：PowerPoint 標章外掛</a>
       <a href="#agent-diy">AI Agent 自主改裝指南</a>
     </nav>
@@ -300,7 +300,7 @@ def build() -> None:
         </div>
         <div class="trio-card featured">
           <span class="trio-badge">版本三｜旗艦完整版</span>
-          <h3>加分版 v0.7.0</h3>
+          <h3>雲端加分版 v0.7.0</h3>
           <p>課堂互動＋彈幕氣氛＋低調計分＋課後雙檔封存一次搞定。</p>
           <ul>
             <li>全螢幕匿名彈幕＋完整彈幕牆</li>
@@ -317,7 +317,7 @@ def build() -> None:
       <p>三版皆內建：7 大互動題型（是非／單選／多選／點圖／手繪／文字雲限 3 詞防重複／簡答＋AI 歸納）、貼標章口頭直發、貼底零遮擋工具列、畫筆／計時／抽籤與 PowerPoint SVG 標章外掛。</p>
       <table>
         <thead>
-          <tr><th>比較維度</th><th>小班本機版 v0.4.7</th><th>大班雲端版 v0.6.2</th><th>加分版 v0.7.0</th></tr>
+          <tr><th>比較維度</th><th>小班本機版 v0.4.7</th><th>大班雲端版 v0.6.2</th><th>雲端加分版 v0.7.0</th></tr>
         </thead>
         <tbody>
           <tr><td><strong>適合對象</strong></td><td>100 人內課堂、演講、研習</td><td>100–300 人大班純互動</td><td>需要彈幕、計分與課後紀錄的課程</td></tr>
@@ -379,7 +379,7 @@ def build() -> None:
     <!-- Edition 3 -->
     <section class="block" id="ed-plus">
       <span class="sec-tag dark">版本三｜旗艦完整版（v0.7.0）</span>
-      <h2>加分版 v0.7.0：匿名彈幕 × 低調計分 × AI 品質盲評 × 下課雙檔自清</h2>
+      <h2>雲端加分版 v0.7.0：匿名彈幕 × 低調計分 × AI 品質盲評 × 下課雙檔自清</h2>
       <p>保留前兩版所有優點，全面升級為適合整學期經營的課堂互動紀錄系統（既有 v0.6 專案可直接按一次一鍵部署無痛升級）：</p>
       <ul>
         <li><strong>全螢幕匿名彈幕（<kbd>Alt+B</kbd>）＋彈幕牆（<kbd>Alt+L</kbd>）</strong>：8 軌道防追撞、預設匿名讓學生敢發問、4 秒防洗版；彈幕牆支援搜尋、一鍵大字投影討論、默默加分與單人靜音。</li>
@@ -401,8 +401,8 @@ def build() -> None:
       </div>
 
       <div class="shot-grid asymmetric">
-        <figure class="shot"><img src="{img['p01']}" alt="加分版主畫面" /><figcaption>加分版主視窗：內建背景 AI 回答品質加分開關，與防呆「雲端暫存課堂」補下載清理清單</figcaption></figure>
-        <figure class="shot phone"><img src="{img['p07']}" alt="加分版學生手機畫面" /><figcaption>學生手機端：頂部低調顯示個人積分與獎章（不排名），底部隨時發匿名彈幕</figcaption></figure>
+        <figure class="shot"><img src="{img['p01']}" alt="雲端加分版主畫面" /><figcaption>雲端加分版主視窗：內建背景 AI 回答品質加分開關，與防呆「雲端暫存課堂」補下載清理清單</figcaption></figure>
+        <figure class="shot phone"><img src="{img['p07']}" alt="雲端加分版學生手機畫面" /><figcaption>學生手機端：頂部低調顯示個人積分與獎章（不排名），底部隨時發匿名彈幕</figcaption></figure>
       </div>
     </section>
 
@@ -423,7 +423,7 @@ def build() -> None:
       <h2>目前就定案這三個版本——其餘專屬需求，交給 AI Agent 幫您改！</h2>
       <div class="agent-banner">
         <h3>為什麼只做這三個版本？</h3>
-        <p>為了讓每一版都保持乾淨、穩定、在教室裡零出錯，SOIL Class 正式聚焦維護「小班本機版」、「大班雲端版」與「加分版」。因為完整原始碼與測試腳本皆已開源於 GitHub（學校教學與個人講師免費授權），任何老師只要把儲存庫交給自己的 AI Agent（Antigravity、Codex、Claude Code、Cursor 等），幾分鐘內就能改出最貼合自己課程的客製版本！</p>
+        <p>為了讓每一版都保持乾淨、穩定、在教室裡零出錯，SOIL Class 正式聚焦維護「小班本機版」、「大班雲端版」與「雲端加分版」。因為完整原始碼與測試腳本皆已開源於 GitHub（學校教學與個人講師免費授權），任何老師只要把儲存庫交給自己的 AI Agent（Antigravity、Codex、Claude Code、Cursor 等），幾分鐘內就能改出最貼合自己課程的客製版本！</p>
       </div>
       <div class="prompt-grid">
         <div class="prompt-card">

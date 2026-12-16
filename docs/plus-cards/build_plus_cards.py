@@ -536,12 +536,12 @@ def build_slides_html(logo_uri: str, shots: dict[str, str]) -> list[tuple[str, s
         <section class="slide {extra_cls}">
           <header class="s-head">
             <img class="logo" src="{logo_uri}" alt="SOIL Class" />
-            <span class="ver-label">加分版 Plus　 /　 v0.7.0</span>
+            <span class="ver-label">雲端加分版　 /　 v0.7.0</span>
           </header>
           {inner_html}
           <footer class="s-foot">
             <b>0{idx}　 /　 {label}</b>
-            <a href="https://github.com/chunyifish/SOIL-Class/releases/tag/v0.7.0">下載加分版免安裝執行檔　 ↗　 github.com/chunyifish/SOIL-Class</a>
+            <a href="https://github.com/chunyifish/SOIL-Class/releases/tag/v0.7.0">下載雲端加分版免安裝執行檔　 ↗　 github.com/chunyifish/SOIL-Class</a>
           </footer>
         </section>
         """
@@ -549,7 +549,7 @@ def build_slides_html(logo_uri: str, shots: dict[str, str]) -> list[tuple[str, s
     # 01 Hero
     s1 = make_section(
         1,
-        "加分版總覽",
+        "雲端加分版總覽",
         f"""
         <div class="hero-body">
           <div>
@@ -567,7 +567,7 @@ def build_slides_html(logo_uri: str, shots: dict[str, str]) -> list[tuple[str, s
           </div>
           <div class="hero-visual">
             <div class="orbit-ring"></div>
-            <div class="hero-phone"><img src="{shots['p07']}" alt="加分版學生手機端畫面" /></div>
+            <div class="hero-phone"><img src="{shots['p07']}" alt="雲端加分版學生手機端畫面" /></div>
             <div class="float-chip fc-1">🏅 全勤・⚡ 手快・🎯 神準</div>
             <div class="float-chip fc-2">💬 匿名彈幕即時發問</div>
             <div class="float-chip fc-3">個人積分僅自己可見</div>
@@ -577,7 +577,7 @@ def build_slides_html(logo_uri: str, shots: dict[str, str]) -> list[tuple[str, s
         """,
         extra_cls="hero",
     )
-    slides.append(("01-加分版總覽.png", s1))
+    slides.append(("01-雲端加分版總覽.png", s1))
 
     # 02 Danmaku & Danmaku Wall
     s2 = make_section(
@@ -701,7 +701,7 @@ def build_slides_html(logo_uri: str, shots: dict[str, str]) -> list[tuple[str, s
     arrow_svg = '<svg width="114" height="26"><path d="M4 13H110 M16 3L4 13L16 23 M98 3L110 13L98 23" fill="none" stroke="#458650" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
     s5 = make_section(
         5,
-        "加分版系統架構",
+        "雲端加分版系統架構",
         f"""
         <h1 class="s-title">雲端即時互動，下課自動落地封存並清雲端</h1>
         <div class="arch-map">
@@ -759,12 +759,12 @@ def build_slides_html(logo_uri: str, shots: dict[str, str]) -> list[tuple[str, s
         </p>
         """,
     )
-    slides.append(("05-加分版系統架構.png", s5))
+    slides.append(("05-雲端加分版系統架構.png", s5))
 
     return slides
 
 
-def wrap_doc(body_sections: str, title: str = "SOIL Class 加分版 v0.7.0 亮點介紹") -> str:
+def wrap_doc(body_sections: str, title: str = "SOIL Class 雲端加分版 v0.7.0 亮點介紹") -> str:
     return f"""<!doctype html>
 <html lang="zh-Hant">
 <head>
@@ -780,11 +780,11 @@ def wrap_doc(body_sections: str, title: str = "SOIL Class 加分版 v0.7.0 亮�
 
 def build_gallery_html(card_files: list[str], logo_uri: str) -> str:
     titles = [
-        "01｜加分版總覽（課堂升溫，不靠排榜）",
+        "01｜雲端加分版總覽（課堂升溫，不靠排榜）",
         "02｜全螢幕 8 軌道匿名彈幕 × 完整彈幕牆",
         "03｜低調計分、4 成就獎章、Gemini 背景盲評與離開畫面偵測",
         "04｜下課一鍵雙檔封存、自動清雲端與 v0.6.x 一鍵升級",
-        "05｜加分版系統架構與資料生命週期閉環",
+        "05｜雲端加分版系統架構與資料生命週期閉環",
     ]
     items = "\n".join(
         f'<figure><img src="{fname}" alt="{titles[i]}" /><figcaption>{titles[i]}（{fname}）</figcaption></figure>'
@@ -795,7 +795,7 @@ def build_gallery_html(card_files: list[str], logo_uri: str) -> str:
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>SOIL Class 加分版 v0.7.0 亮點圖卡總覽（5 張）</title>
+<title>SOIL Class 雲端加分版 v0.7.0 亮點圖卡總覽（5 張）</title>
 <style>
   body {{ margin: 0; padding: 36px 24px 64px; background: #faf8ee; color: #163f34; font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; }}
   .wrap {{ max-width: 1160px; margin: 0 auto; }}
@@ -815,9 +815,9 @@ def build_gallery_html(card_files: list[str], logo_uri: str) -> str:
 <div class="wrap">
   <div class="hdr">
     <img src="{logo_uri}" alt="SOIL Class Logo" />
-    <h1>加分版 v0.7.0 亮點圖卡總覽（5 張圖卡 ＋ 5 頁 PDF）</h1>
+    <h1>雲端加分版 v0.7.0 亮點圖卡總覽（5 張圖卡 ＋ 5 頁 PDF）</h1>
   </div>
-  <p class="lead">專為 SOIL Class 加分版（Plus v0.7.0）打造的 5 頁亮點簡報與系統架構圖，全數採用實機截圖與官方 F3 向量 Logo。</p>
+  <p class="lead">專為 SOIL Class 雲端加分版（v0.7.0）打造的 5 頁亮點簡報與系統架構圖，全數採用實機截圖與官方 F3 向量 Logo。</p>
   <div class="dl-row">
     <a class="dl-btn" href="SOIL-Class-Plus-070.pdf">下載五頁介紹 PDF</a>
     <a class="dl-btn soft" href="SOIL-Class-Plus-070.zip">下載五張圖卡與 PDF（ZIP）</a>
@@ -864,7 +864,7 @@ def main() -> None:
             filenames.append(fname)
 
         # Copy standalone architecture card to assets/cards/card-3-plus-architecture.png
-        arch_src = OUT_DIR / "05-加分版系統架構.png"
+        arch_src = OUT_DIR / "05-雲端加分版系統架構.png"
         arch_dst = ASSETS_CARDS / "card-3-plus-architecture.png"
         shutil.copy2(arch_src, arch_dst)
         print(f"Copied {arch_dst.relative_to(ROOT)} ({arch_dst.stat().st_size / 1024:.1f} KB)")

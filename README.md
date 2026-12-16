@@ -13,33 +13,33 @@
 
 | 版本 | 適用方式 | 最新下載 |
 | --- | --- | --- |
-| **小班版 v0.4.7** | 本機執行，不需資料庫 | [下載 Windows 免安裝版](https://github.com/chunyifish/SOIL-Class/releases/download/v0.4.7/SOIL-Class-Portable-0.4.7.exe) |
-| **大班版 v0.6.2** | 連接教師自己的 Supabase 專案（純粹即時互動） | [下載教師包與操作說明](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Teacher-Kit-0.6.2.zip) ｜ [單獨下載免安裝執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Portable-0.6.2.exe) |
-| **加分版 v0.7.0** | 連接教師自己的 Supabase 專案（含彈幕、低調計分、離開畫面偵測與下課雙檔匯出） | [下載加分版 Windows 免安裝執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.7.0/SOIL-Class-Plus-Portable-0.7.0.exe) |
+| **小班本機版 v0.4.7** | 本機執行，不需資料庫 | [下載 Windows 免安裝版](https://github.com/chunyifish/SOIL-Class/releases/download/v0.4.7/SOIL-Class-Portable-0.4.7.exe) |
+| **大班雲端版 v0.6.2** | 連接教師自己的 Supabase 專案（純粹即時互動） | [下載教師包與操作說明](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Teacher-Kit-0.6.2.zip) ｜ [單獨下載免安裝執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Portable-0.6.2.exe) |
+| **雲端加分版 v0.7.0** | 連接教師自己的 Supabase 專案（含彈幕、低調計分、離開畫面偵測與下課雙檔匯出） | [下載雲端加分版 Windows 免安裝執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.7.0/SOIL-Class-Plus-Portable-0.7.0.exe) |
 
 **三大版本亮點介紹（三版正式定案）**　[三大版本真實截圖亮點指南（Markdown）](docs/EDITIONS-HIGHLIGHTS.md) ｜ [單檔離線網頁版（含列印 PDF 排版）](docs/SOIL-Class-三大版本亮點介紹.html) ｜ [6 張 16:9 亮點圖卡總覽](docs/editions-cards/index.html)
-> 本專案目前正式定案並維護 **小班本機版 `v0.4.7`**、**大班雲端版 `v0.6.2`**、**加分版 `v0.7.0`** 三個版本；若有其他專屬需求（如 macOS 編譯、自訂計分權重、對接學校 Excel 欄位或新增題型），歡迎直接帶著本開源儲存庫請自己的 **AI Agent** 協助客製改裝。
+> 本專案目前正式定案並維護 **小班本機版 `v0.4.7`**、**大班雲端版 `v0.6.2`**、**雲端加分版 `v0.7.0`** 三個版本；若有其他專屬需求（如 macOS 編譯、自訂計分權重、對接學校 Excel 欄位或新增題型），歡迎直接帶著本開源儲存庫請自己的 **AI Agent** 協助客製改裝。
 
-| 三大版本總覽 | 加分版彈幕×低調計分 | 三版定案×AI Agent 改裝 |
+| 三大版本總覽 | 雲端加分版彈幕×低調計分 | 三版定案×AI Agent 改裝 |
 | --- | --- | --- |
-| ![三大版本總覽](docs/editions-cards/editions-01-overview.png) | ![加分版彈幕與低調計分](docs/editions-cards/editions-04-plus-danmaku-score.png) | ![三版定案與 AI Agent 改裝](docs/editions-cards/editions-06-agent-diy.png) |
+| ![三大版本總覽](docs/editions-cards/editions-01-overview.png) | ![雲端加分版彈幕與低調計分](docs/editions-cards/editions-04-plus-danmaku-score.png) | ![三版定案與 AI Agent 改裝](docs/editions-cards/editions-06-agent-diy.png) |
 
-**小班版亮點**　[九頁介紹 PDF](docs/promo-cards/SOIL-Class-046.pdf?raw=true) ｜ [下載九張圖卡與 PDF（ZIP）](docs/promo-cards/SOIL-Class-046.zip?raw=true) ｜ [小班本機版架構圖](assets/cards/card-3-local-architecture.png)
+**小班本機版亮點**　[九頁介紹 PDF](docs/promo-cards/SOIL-Class-046.pdf?raw=true) ｜ [下載九張圖卡與 PDF（ZIP）](docs/promo-cards/SOIL-Class-046.zip?raw=true) ｜ [小班本機版架構圖](assets/cards/card-3-local-architecture.png)
 
-**大班版亮點**　[四頁介紹 PDF](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-061-highlights.pdf) ｜ [下載四張圖卡與 PDF（ZIP）](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-061-cards.zip) ｜ [大班雲端版架構圖](assets/cards/card-3-cloud-architecture.png)
+**大班雲端版亮點**　[四頁介紹 PDF](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-061-highlights.pdf) ｜ [下載四張圖卡與 PDF（ZIP）](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-061-cards.zip) ｜ [大班雲端版架構圖](assets/cards/card-3-cloud-architecture.png)
 
-**加分版亮點**　[五頁介紹 PDF](docs/plus-cards/SOIL-Class-Plus-070.pdf?raw=true) ｜ [下載五張圖卡與 PDF（ZIP）](docs/plus-cards/SOIL-Class-Plus-070.zip?raw=true) ｜ [加分版雲端架構圖](assets/cards/card-3-plus-architecture.png)
+**雲端加分版亮點**　[五頁介紹 PDF](docs/plus-cards/SOIL-Class-Plus-070.pdf?raw=true) ｜ [下載五張圖卡與 PDF（ZIP）](docs/plus-cards/SOIL-Class-Plus-070.zip?raw=true) ｜ [雲端加分版架構圖](assets/cards/card-3-plus-architecture.png)
 
 ![小班版與大班版怎麼選](assets/cards/edition-guide.png)
 
 ### 近期介面與操作更新
 
-- **加分版 v0.7.0（獨立進階版，保留前兩版）**：專注 Supabase 雲端模式並向下相容既有 `v0.6.x` 專案（於「Supabase 雲端設定」按「一鍵部署」即可無痛升級，沿用原教師授權碼），公開學生頁全面託管於 GitHub Pages（`/plus/`）。新增四大教學能力：
+- **雲端加分版 v0.7.0（獨立進階版，保留前兩版）**：專注 Supabase 雲端模式並向下相容既有 `v0.6.x` 專案（於「Supabase 雲端設定」按「一鍵部署」即可無痛升級，沿用原教師授權碼），公開學生頁全面託管於 GitHub Pages（`/plus/`）。新增四大教學能力：
   1. **下課雙檔落地封存＋雲端自清**：下課一鍵於 `文件\SOIL-Class-紀錄\` 產出 `互動與成績明細.xlsx`（6 分頁含名冊出席比對）與單檔離線 `課堂精華回顧.html`（內嵌截圖、手繪畫廊、點圖疊加與一鍵匿名展示模式）；確認寫檔成功後自動清除該堂課之 Supabase 資料列與 Storage 圖片，避免免費空間爆量，主畫面亦附防呆補下載／清理清單。
   2. **低調計分與獎章（不顯示名次）＋全自動 Gemini 品質參考加分**：自動計算作答（+10）、答對（+5）、前 3 名搶先（+5）、彈幕（+2，上限 20）與 4 枚獎章（🏅全勤、⚡手快、🎯神準、💬熱烈，每枚 +15）；學生手機端僅低調顯示個人積分與獎章、不列排名。簡答／文字雲收題後，若已設定 Gemini API Key 則於背景靜默盲評依品質自動加參考分（+0/+1/+3，免老師手動處理，內建反字數偏誤與防提示詞注入護欄）。
   3. **離開畫面偵測（不加減分）**：學生切 App 或鎖屏時即時回報背景狀態，老師端線上人數立即反映變化，並可於「在線檢視」查看。
   4. **全螢幕零遮擋彈幕（`Alt+B`）＋完整彈幕牆（`Alt+L`）**：8 條防追撞軌道、預設匿名不顯示學生姓名、4 秒冷卻防洗版；老師可於「彈幕牆／計分」檢視整堂課全部彈幕、搜尋、一鍵大字聚焦討論，並默默對發問同學加分或靜音。
-  直接下載[加分版最新版執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.7.0/SOIL-Class-Plus-Portable-0.7.0.exe)。
+  直接下載[雲端加分版最新版執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.7.0/SOIL-Class-Plus-Portable-0.7.0.exe)。
 - **小班版 v0.4.7**：維持免資料庫本機課堂流程，新增主畫面與 QR 卡片之 **「自動 / Cloudflare / Pinggy」公開通道手動切換**；將發送給學生的題目底圖壓縮為 `960px / JPEG 70`（流量減半）並於手機端加上 `0～1.8 秒` 錯峰載圖與 2 次自動重試；同時根治選題期間遇學生入班偶發重跑 Gemini 判讀。實測 Cloudflare 主通道 100 人含手繪全數成功（0 失敗、手繪 `p95 26ms`）；Pinggy 備援通道建議用於 40 人內小班。直接下載[小班版最新版](https://github.com/chunyifish/SOIL-Class/releases/download/v0.4.7/SOIL-Class-Portable-0.4.7.exe)。
 - **大班版 v0.6.2**：修復大班雲端同步造成截圖自動判讀每 1.75 秒重複跳動的問題，強化雲端學生端抗爆量重連與鎖屏喚醒同步，並新增大／小班混合彩排腳本（`npm.cmd run rehearsal` / `rehearsal:local`）與單人真機驗收清單（[docs/class-v6-self-check.md](docs/class-v6-self-check.md)）。以真實教師端完成 100 人同秒爆量與 300 人自然課堂手繪實測，全數 0 失敗。首次使用請下載[大班版教師包](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Teacher-Kit-0.6.2.zip)，既有專案可直接下載[大班版最新版執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Portable-0.6.2.exe)。
 
@@ -75,15 +75,15 @@
 | --- | --- |
 | ![手機作答](docs/promo-cards/promo-05-student-mobile.png) | ![增益集](docs/promo-cards/promo-06-ppt-addin.png) |
 
-### 3. 三大版本系統架構與加分版亮點圖卡
+### 3. 三大版本系統架構與雲端加分版亮點圖卡
 
-**加分版 v0.7.0｜全螢幕彈幕、低調計分與下課雙檔自動清雲端**
+**雲端加分版 v0.7.0｜全螢幕彈幕、低調計分與下課雙檔自動清雲端**
 
-| 加分版總覽 | 匿名彈幕與彈幕牆 | 低調計分與在線檢視 | 下課雙檔封存 |
+| 雲端加分版總覽 | 匿名彈幕與彈幕牆 | 低調計分與在線檢視 | 下課雙檔封存 |
 | --- | --- | --- | --- |
-| ![加分版總覽](docs/plus-cards/01-加分版總覽.png) | ![匿名彈幕與彈幕牆](docs/plus-cards/02-匿名彈幕與彈幕牆.png) | ![低調計分與在線檢視](docs/plus-cards/03-低調計分與在線檢視.png) | ![下課雙檔封存與清雲端](docs/plus-cards/04-下課雙檔封存與清雲端.png) |
+| ![雲端加分版總覽](docs/plus-cards/01-雲端加分版總覽.png) | ![匿名彈幕與彈幕牆](docs/plus-cards/02-匿名彈幕與彈幕牆.png) | ![低調計分與在線檢視](docs/plus-cards/03-低調計分與在線檢視.png) | ![下課雙檔封存與清雲端](docs/plus-cards/04-下課雙檔封存與清雲端.png) |
 
-![SOIL Class 加分版系統架構](assets/cards/card-3-plus-architecture.png)
+![SOIL Class 雲端加分版系統架構](assets/cards/card-3-plus-architecture.png)
 
 **大班版 v0.6.1｜教師與學生透過 Supabase 交換題目和答案**
 
@@ -130,7 +130,7 @@
 | 路徑 | 用途說明 |
 | --- | --- |
 | `README.md` | 專案概覽、目錄用途與啟動方式 |
-| `docs/` | 三大版本亮點介紹（`docs/EDITIONS-HIGHLIGHTS.md`、單檔離線 `docs/SOIL-Class-三大版本亮點介紹.html`、6 張 16:9 總覽圖卡 `docs/editions-cards/`）、加分版 `v0.7.0` 亮點套組（5 張圖卡、5 頁 PDF 與 ZIP 於 `docs/plus-cards/`）、完整真實截圖使用說明書（`docs/USER-GUIDE.md`、`docs/screenshots/`、單檔離線 `docs/SOIL-Class-使用說明書.html`）與產品推廣圖卡（`docs/promo-cards/`） |
+| `docs/` | 三大版本亮點介紹（`docs/EDITIONS-HIGHLIGHTS.md`、單檔離線 `docs/SOIL-Class-三大版本亮點介紹.html`、6 張 16:9 總覽圖卡 `docs/editions-cards/`）、雲端加分版 `v0.7.0` 亮點套組（5 張圖卡、5 頁 PDF 與 ZIP 於 `docs/plus-cards/`）、完整真實截圖使用說明書（`docs/USER-GUIDE.md`、`docs/screenshots/`、單檔離線 `docs/SOIL-Class-使用說明書.html`）與產品推廣圖卡（`docs/promo-cards/`） |
 | `AGENTS.md` | 本專案已知的工作規範、文件維護方式與交付要求 |
 | `TODO.md` | 依優先順序排列的已完成與待辦事項清單 |
 | `PROGRESS.md` | 目前進度、重要決策、阻礙與下一步建議 |
@@ -147,14 +147,14 @@
 > Windows PowerShell 若因執行原則限制無法直接執行 `npm`，請使用 `npm.cmd`。
 
 1. **直接執行免安裝便攜版（推薦直接帶進教室使用）**：
-   - 小班版點兩下 `outputs/SOIL-Class-Portable-0.4.7.exe`（免安裝 Node.js 與資料庫，內含 `cloudflared.exe` 與 `ssh2` Pinggy 備援並支援手動切換）；大班版點兩下 `outputs/SOIL-Class-Portable-0.6.2.exe`；加分版點兩下 `outputs/SOIL-Class-Plus-Portable-0.7.0.exe`。
+   - 小班本機版點兩下 `outputs/SOIL-Class-Portable-0.4.7.exe`（免安裝 Node.js 與資料庫，內含 `cloudflared.exe` 與 `ssh2` Pinggy 備援並支援手動切換）；大班雲端版點兩下 `outputs/SOIL-Class-Portable-0.6.2.exe`；雲端加分版點兩下 `outputs/SOIL-Class-Plus-Portable-0.7.0.exe`。
 2. **開發環境啟動**：
    - 點兩下專案根目錄的 `啟動 SOIL Class.bat`，或執行 `npm.cmd start`（修改程式碼後執行 `npm.cmd run dev`）。
 3. **重新打包 Windows 免安裝便攜版 `.exe`**：
    ```powershell
    npm.cmd run pack:portable
    ```
-4. **上課全域快捷鍵**：`Alt+A` 框選截圖出題｜`Alt+S` 停止作答｜`Alt+D` 螢幕畫筆｜`Alt+T` 計時｜`Alt+R` 抽籤｜`Alt+Q` QR Code｜`Alt+B` 彈幕（加分版）｜`Alt+L` 彈幕牆／計分（加分版）。
+4. **上課全域快捷鍵**：`Alt+A` 框選截圖出題｜`Alt+S` 停止作答｜`Alt+D` 螢幕畫筆｜`Alt+T` 計時｜`Alt+R` 抽籤｜`Alt+Q` QR Code｜`Alt+B` 彈幕（雲端加分版）｜`Alt+L` 彈幕牆／計分（雲端加分版）。
 
 ## 作者與授權條款
 

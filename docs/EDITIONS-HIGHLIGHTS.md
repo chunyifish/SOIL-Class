@@ -6,7 +6,7 @@
 
 > **作者**：李俊儀 ｜ **授權**：學校教學、個人講師演講研習與開箱介紹免費開放（詳見 [LICENSE](../LICENSE)）  
 > **開源儲存庫**：https://github.com/chunyifish/SOIL-Class ｜ **下載頁**：https://github.com/chunyifish/SOIL-Class/releases  
-> **產品定位宣言**：SOIL Class 正式定案為 **小班版（v0.4.7）**、**大班版（v0.6.2）** 與 **加分版（v0.7.0）** 三個分工明確的版本，維持每一版的純粹與穩定；若有其他客製化需求（例如 Mac 版、調整加分規則、客製報表欄位等），歡迎直接交給您手邊的 **AI Agent** 讀取本公開儲存庫原始碼協助修改！
+> **產品定位宣言**：SOIL Class 正式定案為 **小班本機版（v0.4.7）**、**大班雲端版（v0.6.2）** 與 **雲端加分版（v0.7.0）** 三個分工明確的版本，維持每一版的純粹與穩定；若有其他客製化需求（例如 Mac 版、調整加分規則、客製報表欄位等），歡迎直接交給您手邊的 **AI Agent** 讀取本公開儲存庫原始碼協助修改！
 
 ---
 
@@ -14,7 +14,7 @@
 
 三個版本共享同一套核心體驗——**不挑簡報軟體（PPT／Word／PDF／Canva／網頁）、按 `Alt+A` 截圖即出題、Gemini AI 自動判讀原題與口頭標章直發、7 大互動題型、學生手機免裝 App 掃碼作答，並附贈 Windows PowerPoint 純向量 SVG 標章外掛**。您只需依班級規模與是否需要紀錄／彈幕／計分挑選：
 
-| 比較項目 | 🟢 小班版 `v0.4.7` | 🔵 大班版 `v0.6.2` | 🟣 加分版 `v0.7.0` |
+| 比較項目 | 🟢 小班本機版 `v0.4.7` | 🔵 大班雲端版 `v0.6.2` | 🟣 雲端加分版 `v0.7.0` |
 | --- | --- | --- | --- |
 | **一句話定位** | **免資料庫，點兩下即開講** | **300 人大教室，純粹即時互動** | **全功能教學：彈幕＋低調計分＋課後存檔** |
 | **建議人數** | 100 人以內（Cloudflare 主通道） | 100 ～ 300 人（實測 300 人 0 失敗） | 100 ～ 300 人（學期課程與互動計分） |
@@ -24,7 +24,7 @@
 | **全螢幕匿名彈幕＋彈幕牆** | — | — | ✅ 8 軌道防追撞（`Alt+B`）／彈幕牆（`Alt+L`） |
 | **低調計分＋獎章＋離開偵測** | — | — | ✅ 不列排名、4 枚獎章、離開畫面不扣分 |
 | **下課匯出紀錄與雲端自清** | 下課記憶體清空（無紀錄留存） | 雲端不主動封存匯出 | ✅ 一鍵輸出 `.xlsx`（6 分頁）＋離線 `.html` 並自清雲端 |
-| **最新版下載** | [下載 v0.4.7 `.exe`](https://github.com/chunyifish/SOIL-Class/releases/download/v0.4.7/SOIL-Class-Portable-0.4.7.exe) | [下載 v0.6.2 教師包](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Teacher-Kit-0.6.2.zip) | [下載 v0.7.0 加分版 `.exe`](https://github.com/chunyifish/SOIL-Class/releases/download/v0.7.0/SOIL-Class-Plus-Portable-0.7.0.exe) |
+| **最新版下載** | [下載 v0.4.7 `.exe`](https://github.com/chunyifish/SOIL-Class/releases/download/v0.4.7/SOIL-Class-Portable-0.4.7.exe) | [下載 v0.6.2 教師包](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Teacher-Kit-0.6.2.zip) | [下載 v0.7.0 雲端加分版 `.exe`](https://github.com/chunyifish/SOIL-Class/releases/download/v0.7.0/SOIL-Class-Plus-Portable-0.7.0.exe) |
 
 ---
 
@@ -76,9 +76,9 @@
 
 ---
 
-## 版本三｜加分版 `v0.7.0`（旗艦完整版：彈幕 × 低調計分 × AI 盲評 × 課後雙檔封存）
+## 版本三｜雲端加分版 `v0.7.0`（旗艦完整版：彈幕 × 低調計分 × AI 盲評 × 課後雙檔封存）
 
-如果您需要把「**課堂互動直接變成學期平時表現與課後教材回顧**」，同時希望課堂熱絡又不造成排名焦慮，**加分版 `v0.7.0`** 是最完整的選擇！既有 `v0.6.x` Supabase 專案可沿用原授權碼按一次「一鍵部署」無痛升級。
+如果您需要把「**課堂互動直接變成學期平時表現與課後教材回顧**」，同時希望課堂熱絡又不造成排名焦慮，**雲端加分版 `v0.7.0`** 是最完整的選擇！既有 `v0.6.x` Supabase 專案可沿用原授權碼按一次「一鍵部署」無痛升級。
 
 ### 核心亮點
 1. **全螢幕零遮擋匿名彈幕（`Alt+B`）＋ 完整彈幕牆（`Alt+L`）**：
@@ -103,9 +103,9 @@
 | **在線檢視（離開畫面偵測，不扣分）** | **下課雙檔封存（`.xlsx`＋`.html`）並自動清雲端** |
 | ![在線檢視離開畫面偵測](screenshots/plus/plus-05-presence-away.png) | ![下課雙檔封存視窗](screenshots/plus/plus-06-end-class-export.png) |
 
-| 加分版主視窗（AI 品質加分開關＋防呆補下載） | 加分版學生手機端（個人積分＋獎章＋匿名彈幕列） |
+| 雲端加分版主視窗（AI 品質加分開關＋防呆補下載） | 雲端加分版學生手機端（個人積分＋獎章＋匿名彈幕列） |
 | :---: | :---: |
-| ![加分版主視窗](screenshots/plus/plus-01-dashboard.png) | ![加分版學生手機畫面](screenshots/plus/plus-07-student-plus.png) |
+| ![雲端加分版主視窗](screenshots/plus/plus-01-dashboard.png) | ![雲端加分版學生手機畫面](screenshots/plus/plus-07-student-plus.png) |
 
 ---
 
@@ -119,7 +119,7 @@
 
 ## 為什麼目前就定案這三個版本？其他需求交給 AI Agent！
 
-SOIL Class 刻意將官方維護聚焦在 **小班本機版（v0.4.7）**、**大班雲端版（v0.6.2）** 與 **加分版（v0.7.0）** 三個界線清晰的正式版本，確保介面始終清爽、教室現場零負擔、不會為了少數特殊需求把軟體越做越臃腫。
+SOIL Class 刻意將官方維護聚焦在 **小班本機版（v0.4.7）**、**大班雲端版（v0.6.2）** 與 **雲端加分版（v0.7.0）** 三個界線清晰的正式版本，確保介面始終清爽、教室現場零負擔、不會為了少數特殊需求把軟體越做越臃腫。
 
 同時，本專案完整開源於 **GitHub（教學與個人講師免費授權）**，程式碼結構乾淨、文件與測試齊全。如果您有個人化的進階需求，**完全不需要等官方排程——只要把 GitHub 網址貼給您手邊的 AI Agent（如 Antigravity、Codex、Claude Code、Cursor），就能在幾分鐘內客製出專屬版本！**
 

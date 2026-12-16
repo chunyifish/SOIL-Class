@@ -406,9 +406,9 @@ def build_cards_html(logo: str, shots: dict[str, str], svgs: list[tuple[str, str
             <span class="ed-num">版本三・完全體</span>
             <span class="ed-ver">v0.7.0</span>
           </div>
-          <div class="ed-title">加分版（Plus）</div>
+          <div class="ed-title">雲端加分版</div>
           <div class="ed-sub">匿名彈幕 × 低調計分 × 下課雙檔封存</div>
-          <div class="ed-shot"><img src="{shots['p02']}" alt="加分版全螢幕匿名彈幕畫面" /></div>
+          <div class="ed-shot"><img src="{shots['p02']}" alt="雲端加分版全螢幕匿名彈幕畫面" /></div>
           <div class="ed-scale">
             <span class="tag dark">8 軌道匿名彈幕</span>
             <span class="tag">低調計分無排行</span>
@@ -853,7 +853,7 @@ def build_cards_html(logo: str, shots: dict[str, str], svgs: list[tuple[str, str
           <img src="{logo}" alt="SOIL Class" />
           <span class="brand-meta">三大版本亮點指南 04 / 06</span>
         </div>
-        <span class="top-pill accent">版本三｜加分版 v0.7.0（課堂互動與計分）</span>
+        <span class="top-pill accent">版本三｜雲端加分版 v0.7.0（課堂互動與計分）</span>
       </div>
       <div class="header-block">
         <h1 class="title">全螢幕匿名彈幕 × 低調計分獎章 × 離開畫面溫和提醒</h1>
@@ -1014,7 +1014,7 @@ def build_cards_html(logo: str, shots: dict[str, str], svgs: list[tuple[str, str
           <img src="{logo}" alt="SOIL Class" />
           <span class="brand-meta">三大版本亮點指南 05 / 06</span>
         </div>
-        <span class="top-pill accent">版本三｜加分版 v0.7.0（下課封存與學生端）</span>
+        <span class="top-pill accent">版本三｜雲端加分版 v0.7.0（下課封存與學生端）</span>
       </div>
       <div class="header-block">
         <h1 class="title">下課雙檔落地封存自動清雲端 × 學生手機即時看個人獎章</h1>
@@ -1050,7 +1050,7 @@ def build_cards_html(logo: str, shots: dict[str, str], svgs: list[tuple[str, str
 
         <div class="right-phone-col">
           <div class="phone-frame phone-wrap">
-            <img src="{shots['p07']}" alt="加分版學生手機端實機畫面" />
+            <img src="{shots['p07']}" alt="雲端加分版學生手機端實機畫面" />
           </div>
           <div class="phone-notes">
             <span>個人積分與獎章僅學生自己可見</span>
@@ -1271,8 +1271,8 @@ def build_gallery_html(card_files: list[str], logo_uri: str) -> str:
         "01｜三大版本總覽與一秒選版指南",
         "02｜版本一：小班本機版 v0.4.7（免資料庫點兩下開講）",
         "03｜版本二：大班雲端版 v0.6.2（300 人純互動零失敗）",
-        "04｜版本三：加分版 v0.7.0（上）全螢幕匿名彈幕 × 低調計分 × 離開畫面偵測",
-        "05｜版本三：加分版 v0.7.0（下）下課雙檔封存自動清雲端 × 學生手機端",
+        "04｜版本三：雲端加分版 v0.7.0（上）全螢幕匿名彈幕 × 低調計分 × 離開畫面偵測",
+        "05｜版本三：雲端加分版 v0.7.0（下）下課雙檔封存自動清雲端 × 學生手機端",
         "06｜三版正式定案 × PowerPoint 標章外掛 × AI Agent 自主改裝指南",
     ]
     items = "\n".join(
@@ -1303,7 +1303,7 @@ def build_gallery_html(card_files: list[str], logo_uri: str) -> str:
     <img src="{logo_uri}" alt="SOIL Class Logo" />
     <h1>三大版本亮點圖卡總覽（共 6 張 2400×1350 高解析度 PNG）</h1>
   </div>
-  <p class="lead">涵蓋小班本機版 v0.4.7、大班雲端版 v0.6.2、加分版 v0.7.0 全數真實軟體截圖，搭配新版 F3 向量 Logo 與 AI Agent 客製指引，可直接貼入簡報、Facebook / LINE 教師社群或工作坊海報。</p>
+  <p class="lead">涵蓋小班本機版 v0.4.7、大班雲端版 v0.6.2、雲端加分版 v0.7.0 全數真實軟體截圖，搭配新版 F3 向量 Logo 與 AI Agent 客製指引，可直接貼入簡報、Facebook / LINE 教師社群或工作坊海報。</p>
   {items}
 </div>
 </body>
