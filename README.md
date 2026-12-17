@@ -30,7 +30,7 @@
 
 **雲端加分版亮點**　[五頁介紹 PDF](docs/plus-cards/SOIL-Class-Plus-070.pdf?raw=true) ｜ [下載五張圖卡與 PDF（ZIP）](docs/plus-cards/SOIL-Class-Plus-070.zip?raw=true) ｜ [雲端加分版架構圖](assets/cards/card-3-plus-architecture.png)
 
-![小班版與大班版怎麼選](assets/cards/edition-guide.png)
+![三大版本怎麼選（小班本機版 v0.4.7、大班雲端版 v0.6.2、雲端加分版 v0.7.1）](assets/cards/edition-guide.png)
 
 ### 近期介面與操作更新
 
@@ -43,11 +43,11 @@
 - **小班版 v0.4.7**：維持免資料庫本機課堂流程，新增主畫面與 QR 卡片之 **「自動 / Cloudflare / Pinggy」公開通道手動切換**；將發送給學生的題目底圖壓縮為 `960px / JPEG 70`（流量減半）並於手機端加上 `0～1.8 秒` 錯峰載圖與 2 次自動重試；同時根治選題期間遇學生入班偶發重跑 Gemini 判讀。實測 Cloudflare 主通道 100 人含手繪全數成功（0 失敗、手繪 `p95 26ms`）；Pinggy 備援通道建議用於 40 人內小班。直接下載[小班版最新版](https://github.com/chunyifish/SOIL-Class/releases/download/v0.4.7/SOIL-Class-Portable-0.4.7.exe)。
 - **大班版 v0.6.2**：修復大班雲端同步造成截圖自動判讀每 1.75 秒重複跳動的問題，強化雲端學生端抗爆量重連與鎖屏喚醒同步，並新增大／小班混合彩排腳本（`npm.cmd run rehearsal` / `rehearsal:local`）與單人真機驗收清單（[docs/class-v6-self-check.md](docs/class-v6-self-check.md)）。以真實教師端完成 100 人同秒爆量與 300 人自然課堂手繪實測，全數 0 失敗。首次使用請下載[大班版教師包](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Teacher-Kit-0.6.2.zip)，既有專案可直接下載[大班版最新版執行檔](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.2/SOIL-Class-Portable-0.6.2.exe)。
 
-## 大班版 v0.6.1 一鍵部署（預發行）
+## 雲端版一鍵部署與實測說明（v0.6.2 ／ v0.7.1 通用）
 
-2026-12-13 已在專用 Supabase 專案完成真實權杖部署與手機掃碼入班。另以合成資料完成 300 人七種題型分批模擬，交卷、重開、再答全數通過，手繪圖檔 300/300 相符；300 人背景查詢 3,437 次、零失敗。測試每批最多 24 人、批次起點至少間隔 830 毫秒，不代表 300 支手機同秒湧入或真實教室網路結果。
+`v0.6.2`（大班雲端版）與 `v0.7.1`（雲端加分版）皆採用相同的 Supabase 一鍵部署架構，並已完成真實教師端 100 人同秒爆量與 300 人自然課堂手繪實測（全數 0 失敗、免費方案月額度不到 1%）。前期（2026-12-13）亦已於專用 Supabase 專案完成真實權杖部署、手機掃碼入班，以及 300 人七種題型分批模擬（手繪圖檔 300/300 相符、3,437 次背景查詢零失敗）。
 
-首次使用請下載教師包並閱讀「一鍵部署說明」。在「Supabase 雲端設定」使用短效權杖選取專用專案，按「一鍵部署」。完成後備份教師授權碼並撤銷短效權杖；既有 v0.6.0 專案可沿用原設定。詳見[安裝、升級與重試](docs/class-v6-deploy.md)。
+首次使用請下載教師包並閱讀「一鍵部署說明」。在「Supabase 雲端設定」使用短效權杖選取專用專案，按「一鍵部署」。完成後備份教師授權碼並撤銷短效權杖；既有 `v0.6.x`／`v0.7.0` 專案皆可沿用原授權碼直接升級。詳見[安裝、升級與重試](docs/class-v6-deploy.md)。
 
 建置時由 `docs/class-setup.cjs` 從資料庫腳本及課堂函式產生隨程式打包的部署內容，權杖不會寫入設定檔。完整驗證方式、延遲與限制見[大班版驗證紀錄](docs/class-v6.md)，後續待測項目見[進度紀錄](PROGRESS.md)。
 
@@ -65,7 +65,7 @@
 
 ![校園地圖的七種問法](assets/cards/card-2-features.png)
 
-點選圖卡可放大。操作畫面沿用 v0.4.4 教學截圖，說明已更新至 v0.4.6。
+點選圖卡可放大。小班本機版操作畫面沿用教學截圖，三版本比較與系統架構圖已同步更新至 v0.4.7 ／ v0.6.2 ／ v0.7.1。
 
 | 小班版亮點 | AI 截圖出題 | 懸浮教學工具 |
 | --- | --- | --- |
@@ -77,27 +77,29 @@
 
 ### 3. 三大版本系統架構與雲端加分版亮點圖卡
 
-**雲端加分版 v0.7.0｜全螢幕彈幕、低調計分與下課雙檔自動清雲端**
+**雲端加分版 v0.7.1｜匿名彈幕、課堂看板、逐字稿／翻譯字幕與下課三檔自動清雲端**
 
-| 雲端加分版總覽 | 匿名彈幕與彈幕牆 | 低調計分與在線檢視 | 下課雙檔封存 |
+| 雲端加分版總覽 | 匿名彈幕與課堂看板 | 低調計分與在線檢視 | 下課封存與清雲端 |
 | --- | --- | --- | --- |
 | ![雲端加分版總覽](docs/plus-cards/01-雲端加分版總覽.png) | ![匿名彈幕與彈幕牆](docs/plus-cards/02-匿名彈幕與彈幕牆.png) | ![低調計分與在線檢視](docs/plus-cards/03-低調計分與在線檢視.png) | ![下課雙檔封存與清雲端](docs/plus-cards/04-下課雙檔封存與清雲端.png) |
 
+> `v0.7.1` 於上述基礎上再升級：雙引擎背景逐字稿（`Alt+N`）與單列 5 語翻譯字幕（`Alt+C`）、開課自動短網址、極簡純圖示 Dock＋「課堂看板（`Alt+L`）」，以及下課三檔封存（`.xlsx` 含逐字稿＋離線 `.html`＋純文字 `.md`）。
+
 ![SOIL Class 雲端加分版系統架構](assets/cards/card-3-plus-architecture.png)
 
-**大班版 v0.6.1｜教師與學生透過 Supabase 交換題目和答案**
+**大班雲端版 v0.6.2｜教師與學生透過 Supabase 交換題目和答案**
 
 | 課堂互動 | 七種題型 | 首次設定 |
 | --- | --- | --- |
 | ![課堂互動](docs/promo-cards/01-課堂互動.png) | ![七種題型](docs/promo-cards/02-七種題型.png) | ![首次設定](docs/promo-cards/03-首次設定.png) |
 
-![SOIL Class 大班版雲端架構](assets/cards/card-3-cloud-architecture.png)
+![SOIL Class 大班雲端版架構](assets/cards/card-3-cloud-architecture.png)
 
-**小班版 v0.4.6｜教師電腦提供課堂服務**
+**小班本機版 v0.4.7｜教師電腦提供課堂服務**
 
-[下載小班版架構圖（PNG）](assets/cards/card-3-local-architecture.png?raw=true) ｜ [下載 PDF](assets/cards/SOIL-Class-046-architecture.pdf?raw=true)
+[下載小班本機版架構圖（PNG）](assets/cards/card-3-local-architecture.png?raw=true) ｜ [下載 PDF](assets/cards/SOIL-Class-046-architecture.pdf?raw=true)
 
-![SOIL Class 小班版本機架構](assets/cards/card-3-local-architecture.png)
+![SOIL Class 小班本機版架構](assets/cards/card-3-local-architecture.png)
 
 ### 4. 七大題型簡報專用去背標章（可直接貼入簡報）
 ![SOIL Class 七大題型簡報去背標章總覽](assets/badges/preview-all-badges.png)
@@ -111,7 +113,7 @@
 
 > 完整品牌檔案位於 `assets/logo/`（含純圖示版、直式／橫式字標版、暖象牙白圓角方塊 App 圖示版之純向量 `.svg`、透明去背高解析 `.png` 與 7 尺寸 `.ico`），文字均已轉為向量外框、雙眼與葉脈皆採真鏤空透明去背，可直接貼入簡報或用於教學推廣。
 
-### 小班版介面與功能（v0.4.6）
+### 小班本機版介面與功能（v0.4.7）
 
 - **極簡啟動（免事前建題組）**：開啟後只需確認課堂名稱、投影螢幕與 Gemini API Key，點「開始上課」即啟動透明懸浮工具列。
 - **「投影片即題庫」AI 優先自動判讀原題與題型（支援貼標章口頭提問秒發）**：按 `Alt+A` 框選螢幕上的題目（支援 `Win+Shift+S` 風格框選與一鍵截整頁，自動隱藏懸浮層）後，Gemini AI 會先自動判讀講者在簡報／Word／PDF 中預先安排好的題目、原選項與互動題型（亦支援 `[是非]`、`[多選]`、`[點圖]`、`[手繪]`、`[文字雲]`、`[簡答]` 等講者小標籤）；若簡報僅貼上 **SOIL Class 題型標章**（無書面問句、純口頭發問），系統絕不亂編假題，自動以「**請依講者提問作答**」直接送出給全班作答；若無標章且畫面為純圖表、多題或資訊不足，則退回底部選題膠囊列交由老師人工判讀。
@@ -123,14 +125,14 @@
   5. **文字雲（Word Cloud）**：即時收集全班關鍵字動態放大呈現（每人每題最多送出 **3 個不同關鍵字**，自動擋下同詞重複且不扣次數，重整網頁自動同步剩餘額度）。
   6. **簡答題（文字卡片牆）**：單卡放大聚焦＋**Gemini AI 一鍵歸納全班核心觀點與常見迷思**。
 - **零遮擋課堂操作**：截圖後採**無遮罩底部單行選題膠囊列＋右下角精簡審題小卡**，投影片正中央全程不被蓋住；送出題目後預設不自動彈出結果視窗，下方單行工具列即時顯示「**已回答 N/M 人・顯示結果**」，由老師一鍵展開高可讀性大畫面（並支援近全螢幕切換）；全數懸浮面板皆可自由拖曳；內建螢幕畫筆（`Alt+D`）、倒數計時（`Alt+T`）、隨機抽籤（`Alt+R`）與「QR 掃碼」隨時再開關（`Alt+Q`）。
-- **免租伺服器連線與優雅下課通知**：老師電腦本機啟動＋Cloudflare Quick Tunnel（`--protocol http2`＋權威 DNS 無污染預熱＋遇 429 自動冷卻秒切 **Pinggy 443 備援通道**）＋區域網路備援，學生用手機行動網路 4G/5G 掃碼免裝 App 直接作答；截圖與手繪媒體改走 HTTP 長快取端點並消除重複廣播，**單堂課建議安全人數為 100 人以內**（80～100 人大班建議提前 1–2 分鐘顯示 QR Code 讓學員陸續進場，手繪題建議分組代表作答或 50 人以內使用）；老師結束上課或關閉程式時，手機端自動顯示「下課囉！本堂課已結束」。
+- **免租伺服器連線與優雅下課通知**：老師電腦本機啟動＋Cloudflare Quick Tunnel（`--protocol http2`＋權威 DNS 無污染預熱＋遇 429 自動冷卻秒切 **Pinggy 443 備援通道**，並支援主畫面手動切換自動／Cloudflare／Pinggy）＋區域網路備援，學生用手機行動網路 4G/5G 掃碼免裝 App 直接作答；底圖壓縮為 `960px / JPEG 70`（平均約 44 KB）並搭配錯峰載圖重試，**Cloudflare 主通道 100 人含手繪實測零失敗**（Pinggy 備援通道建議用於 40 人以內小班）；老師結束上課或關閉程式時，手機端自動顯示「下課囉！本堂課已結束」。
 
 ## 專案結構
 
 | 路徑 | 用途說明 |
 | --- | --- |
 | `README.md` | 專案概覽、目錄用途與啟動方式 |
-| `docs/` | 三大版本亮點介紹（`docs/EDITIONS-HIGHLIGHTS.md`、單檔離線 `docs/SOIL-Class-三大版本亮點介紹.html`、6 張 16:9 總覽圖卡 `docs/editions-cards/`）、雲端加分版 `v0.7.0` 亮點套組（5 張圖卡、5 頁 PDF 與 ZIP 於 `docs/plus-cards/`）、完整真實截圖使用說明書（`docs/USER-GUIDE.md`、`docs/screenshots/`、單檔離線 `docs/SOIL-Class-使用說明書.html`）與產品推廣圖卡（`docs/promo-cards/`） |
+| `docs/` | 三大版本亮點介紹（`docs/EDITIONS-HIGHLIGHTS.md`、單檔離線 `docs/SOIL-Class-三大版本亮點介紹.html`、6 張 16:9 總覽圖卡 `docs/editions-cards/`）、雲端加分版亮點套組（5 張圖卡含 `v0.7.1` 系統架構圖、5 頁 PDF 與 ZIP 於 `docs/plus-cards/`）、完整真實截圖使用說明書（`docs/USER-GUIDE.md`、`docs/screenshots/`、單檔離線 `docs/SOIL-Class-使用說明書.html`）與產品推廣圖卡（`docs/promo-cards/`） |
 | `AGENTS.md` | 本專案已知的工作規範、文件維護方式與交付要求 |
 | `TODO.md` | 依優先順序排列的已完成與待辦事項清單 |
 | `PROGRESS.md` | 目前進度、重要決策、阻礙與下一步建議 |
