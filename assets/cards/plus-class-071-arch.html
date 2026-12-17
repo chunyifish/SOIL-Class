@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>SOIL Class 雲端加分版系統架構</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf8ee;font-family:"Microsoft JhengHei",sans-serif;color:#163f34}
+section{width:1600px;height:900px;background:#faf8ee;position:relative;overflow:hidden;padding:46px 76px 36px;display:flex;flex-direction:column}
+header,footer{display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+header img{width:236px}
+header{font-size:24px;font-weight:bold;letter-spacing:2px}
+footer{margin-top:auto;border-top:2px solid #163f3435;padding-top:16px;font-size:22px}
+footer b{letter-spacing:4px}
+h1,h2,p{margin:0}
+h1{font-size:60px;line-height:1.18;letter-spacing:-1.5px;margin:26px 0 18px;flex-shrink:0}
+h2{font-size:32px}
+p{font-size:22px;line-height:1.5}
+strong{color:#09643f}
+.note{border-left:8px solid #79ab40;padding-left:22px;font-size:21.5px;line-height:1.5;margin:22px 0 14px;flex-shrink:0}
+.map{display:grid;grid-template-columns:320px 124px 560px 124px 320px;align-items:stretch;text-align:center;flex-shrink:0}
+.side{background:#e0ecdc;border-radius:28px;padding:24px 18px 20px;display:flex;flex-direction:column;justify-content:space-between}
+.map p{font-size:21px;margin-top:10px}
+.map h2{font-size:30px}
+.pill-box{background:#ffffff;border:1.5px solid #bdd3bc;border-radius:14px;padding:10px 12px;margin-top:14px;font-size:18.5px;font-weight:700;color:#124d38;line-height:1.4}
+.cloud{background:#104d3a;color:white;border-radius:30px;padding:20px 22px;display:flex;flex-direction:column;justify-content:space-between}
+.cloud .sub{font-size:18px;color:#d8f48a;font-weight:700;margin-top:4px}
+.cloud div.box{background:#fffcf1;color:#164535;padding:12px 14px;border-radius:14px;margin-top:11px;font-size:20px;line-height:1.42}
+.arrow{font-size:18.5px;font-weight:bold;display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1.35}
+.arrow svg{display:block;margin:9px auto}
+.side svg{height:72px;display:block;margin:0 auto 12px}
+a{color:inherit;text-decoration:none}
+</style>
+</head>
+<body>
+<section>
+  <header><img src="../logo/soil-class-logo-horizontal.svg"><span>雲端加分版　 /　 v0.7.1</span></header>
+  <h1>雲端即時互動，下課三檔落地並自清雲端</h1>
+  <div class="map">
+    <div class="side">
+      <div>
+        <svg viewBox="0 0 120 100" stroke="#176446" stroke-width="5" fill="none" stroke-linecap="round"><rect x="7" y="8" width="106" height="70" rx="6"></rect><path d="M60 78V93M37 93H83M25 56V29H61M95 32V58H62"></path></svg>
+        <h2>教師電腦</h2>
+        <p>Windows 免安裝程式<br>截圖派題・課堂看板・短網址<br>本機逐字稿・5 語翻譯字幕<br>背景 Gemini 品質盲評</p>
+      </div>
+      <div class="pill-box">下課自動三檔存本機<br>.xlsx ＋ 離線 .html ＋ .md</div>
+    </div>
+    <div class="arrow">派題・加分 →<svg width="106" height="26"><path d="M4 13H102 M16 3L4 13L16 23 M90 3L102 13L90 23" fill="none" stroke="#458650" stroke-width="5"></path></svg>← 統計・匯出<br>下課自動清空</div>
+    <div class="cloud">
+      <div>
+        <h2>教師的 Supabase 專案</h2>
+        <div class="sub">相容 v0.6.x / v0.7.0・一鍵升級・免費額度 &lt; 1%</div>
+      </div>
+      <div class="box"><strong>Edge Function · soil-class</strong><br>開課、入班、交卷、彈幕、加分、匯出與自動清理</div>
+      <div class="box"><strong>PostgreSQL 資料庫</strong><br>暫存題目、作答、彈幕、在線狀態與積分獎章</div>
+      <div class="box"><strong>私有 Storage</strong><br>暫存題目底圖與手繪筆跡（下課落盤即清空）</div>
+    </div>
+    <div class="arrow">← 作答・彈幕<br>在線心跳<svg width="106" height="26"><path d="M4 13H102 M16 3L4 13L16 23 M90 3L102 13L90 23" fill="none" stroke="#458650" stroke-width="5"></path></svg>題目・積分 →</div>
+    <div class="side">
+      <div>
+        <svg viewBox="0 0 120 100" stroke="#176446" stroke-width="5" fill="none" stroke-linecap="round"><rect x="33" y="4" width="54" height="92" rx="10"></rect><path d="M53 14H67M54 85H66M47 48L57 58L75 37"></path></svg>
+        <h2>學生手機</h2>
+        <p>掃碼或短網址開網頁<br>（/plus/ 免裝 App）<br>作答、匿名彈幕、看獎章</p>
+      </div>
+      <div class="pill-box">切分頁自動回報在線<br>個人積分僅自己可見</div>
+    </div>
+  </div>
+  <p class="note"><strong>資料生命週期閉環</strong>：上課中由教師自有 Supabase 承載 300 人高併發，逐字稿與字幕全留本機；下課一鍵下載 6～7 分頁 <strong>.xlsx</strong>、離線 <strong>.html</strong> 與 <strong>.md</strong> 確認寫檔後，自動清空雲端資料列與圖片，長期輕量不爆量。</p>
+  <footer><b>05　 /　 雲端加分版系統架構</b><a href="https://github.com/chunyifish/SOIL-Class/releases/tag/v0.7.1">下載雲端加分版免安裝執行檔　 ↗　 github.com/chunyifish/SOIL-Class</a></footer>
+</section>
+</body>
+</html>

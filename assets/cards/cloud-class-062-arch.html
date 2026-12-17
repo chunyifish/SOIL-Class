@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>SOIL Class 大班雲端版系統架構</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf8ee;font-family:"Microsoft JhengHei",sans-serif;color:#163f34}
+section{width:1600px;height:900px;background:#faf8ee;position:relative;overflow:hidden;padding:54px 80px}
+header,footer{display:flex;align-items:center;justify-content:space-between}
+header img{width:240px}
+header{font-size:25px;font-weight:bold;letter-spacing:2px}
+footer{position:absolute;left:80px;right:80px;bottom:38px;border-top:2px solid #163f3435;padding-top:19px;font-size:23px}
+footer b{letter-spacing:4px}
+h1,h2,p{margin:0}
+h1{font-size:72px;line-height:1.22;letter-spacing:-2px;margin:40px 0 18px}
+h2{font-size:38px}
+p{font-size:30px;line-height:1.6}
+strong{color:#09643f}
+.note{border-left:8px solid #79ab40;padding-left:24px;font-size:26px}
+.map{display:grid;grid-template-columns:314px 142px 528px 142px 314px;align-items:center;margin-top:34px;text-align:center}
+.side{background:#e0ecdc;border-radius:30px;padding:34px 0}
+.map p{font-size:25px;margin-top:13px}
+.map h2{font-size:34px}
+.cloud{background:#104d3a;color:white;border-radius:32px;padding:25px}
+.cloud div{background:#fffcf1;color:#164535;padding:14px;border-radius:16px;margin-top:14px;font-size:25px;line-height:1.5}
+.arrow{font-size:22px;font-weight:bold}
+.arrow svg{display:block;margin:12px auto}
+.side svg{height:94px;display:block;margin:0 auto 18px}
+.map+.note{margin-top:30px}
+a{color:inherit;text-decoration:none}
+</style>
+</head>
+<body>
+<section>
+  <header><img src="../logo/soil-class-logo-horizontal.svg"><span>大班雲端版　 /　 v0.6.2</span></header>
+  <h1>師生透過雲端交換題目與答案</h1>
+  <div class="map">
+    <div class="side">
+      <svg viewBox="0 0 120 100" stroke="#176446" stroke-width="5" fill="none" stroke-linecap="round"><rect x="7" y="8" width="106" height="70" rx="6"></rect><path d="M60 78V93M37 93H83M25 56V29H61M95 32V58H62"></path></svg>
+      <h2>教師電腦</h2>
+      <p>Windows 桌面程式<br>截圖、派題、檢視結果<br>可選用 Gemini 輔助出題</p>
+    </div>
+    <div class="arrow">派題 →<svg width="124" height="28"><path d="M4 14H120 M17 3L4 14L17 25 M107 3L120 14L107 25" fill="none" stroke="#458650" stroke-width="5"></path></svg>← 收件統計</div>
+    <div class="cloud">
+      <h2>教師的 Supabase 專案</h2>
+      <div><strong>Edge Function · soil-class</strong><br>處理開課、入班、派題與交卷</div>
+      <div><strong>PostgreSQL 資料庫</strong><br>保存名單、題目、答案與作答輪次</div>
+      <div><strong>私有 Storage</strong><br>分開存放題目底圖與手繪筆跡</div>
+    </div>
+    <div class="arrow">← 交卷<svg width="124" height="28"><path d="M4 14H120 M17 3L4 14L17 25 M107 3L120 14L107 25" fill="none" stroke="#458650" stroke-width="5"></path></svg>題目 →</div>
+    <div class="side">
+      <svg viewBox="0 0 120 100" stroke="#176446" stroke-width="5" fill="none" stroke-linecap="round"><rect x="33" y="4" width="54" height="92" rx="10"></rect><path d="M53 14H67M54 85H66M47 48L57 58L75 37"></path></svg>
+      <h2>學生手機</h2>
+      <p>掃碼開啟 GitHub Pages<br>（/v6/ 免裝 App）<br>透過瀏覽器即時作答</p>
+    </div>
+  </div>
+  <p class="note">300 人自然課堂實測零失敗、免費額度不到 1%；師生透過雲端連線，課後可一鍵清空雲端。</p>
+  <footer><b>04　 /　 大班雲端版系統架構</b><a href="https://github.com/chunyifish/SOIL-Class/releases/tag/v0.6.2">下載大班雲端版　 ↗　 github.com/chunyifish/SOIL-Class</a></footer>
+</section>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>SOIL Class 三大版本比較指南</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf8ee;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;color:#163f34;-webkit-font-smoothing:antialiased}
+section{width:1600px;height:900px;background:#faf8ee;position:relative;overflow:hidden;padding:48px 72px 36px;display:flex;flex-direction:column}
+header,footer{display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+header img{width:230px;display:block}
+header span{font-size:22px;font-weight:800;letter-spacing:1.2px;color:#163f34}
+h1{margin:24px 0 22px;font-size:60px;line-height:1.15;letter-spacing:-1.5px;color:#123c2f;flex-shrink:0}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;flex:1;min-height:0}
+.card{border-radius:26px;padding:28px 28px 24px;display:flex;flex-direction:column;justify-content:space-between}
+.card.local{background:#e2eedd;border:2px solid #c6ddc0;color:#163f34}
+.card.cloud{background:#fffef7;border:2.5px solid #20694c;color:#163f34}
+.card.plus{background:#104d3a;border:2px solid #104d3a;color:#ffffff}
+.card-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
+.card h2{margin:0;font-size:36px;font-weight:900;letter-spacing:-0.5px}
+.ver{font-family:Consolas,"Segoe UI",monospace;font-size:21px;font-weight:800;padding:4px 12px;border-radius:999px;white-space:nowrap}
+.local .ver{background:#ffffffb8;color:#0e5c3a}
+.cloud .ver{background:#e5f2e1;color:#0e5c3a}
+.plus .ver{background:#1e6a51;color:#d8f48a}
+.tagline{font-size:22px;font-weight:800;margin:0 0 14px;line-height:1.35}
+.local .tagline{color:#0b6841}
+.cloud .tagline{color:#0b6841}
+.plus .tagline{color:#d8f48a}
+.points{list-style:none;margin:0;padding:0;flex:1}
+.points li{font-size:20.5px;line-height:1.5;padding:12px 0;border-top:1.5px solid rgba(22,63,52,0.16)}
+.plus .points li{border-top:1.5px solid rgba(255,255,255,0.2)}
+.points li strong{font-weight:900}
+.local .points li strong,.cloud .points li strong{color:#0a5837}
+.plus .points li strong{color:#d8f48a}
+.fit{margin-top:10px;padding:10px 14px;border-radius:12px;font-size:18.5px;font-weight:800;line-height:1.4}
+.local .fit{background:#ffffffa8;color:#124a36}
+.cloud .fit{background:#eef6e8;color:#124a36}
+.plus .fit{background:rgba(255,255,255,0.13);color:#f2ffe0}
+.note{margin:20px 0 18px;border-left:8px solid #79ab40;padding-left:20px;font-size:22.5px;font-weight:700;line-height:1.45;color:#163f34;flex-shrink:0}
+footer{border-top:2px solid #163f3430;padding-top:16px;font-size:21px;color:#163f34}
+footer b{letter-spacing:3px}
+footer a{color:inherit;text-decoration:none;font-weight:700}
+</style>
+</head>
+<body>
+<section>
+  <header>
+    <img src="../logo/soil-class-logo-horizontal.svg" alt="SOIL Class">
+    <span>小班本機版 v0.4.7　／　大班雲端版 v0.6.2　／　雲端加分版 v0.7.1</span>
+  </header>
+
+  <h1>這堂課，該選哪一版？</h1>
+
+  <div class="cols">
+    <div class="card local">
+      <div>
+        <div class="card-top">
+          <h2>小班本機版</h2>
+          <span class="ver">v0.4.7</span>
+        </div>
+        <p class="tagline">免資料庫，用自己的電腦直接開課</p>
+        <ul class="points">
+          <li><strong>單檔點兩下開講</strong>：下載免安裝 .exe，免設雲端帳號與資料庫。</li>
+          <li><strong>雙通道手動切換</strong>：Cloudflare 主通道＋Pinggy 443 備援，也支援區網。</li>
+          <li><strong>100 人實測零失敗</strong>：44 KB 瘦身底圖＋錯峰重試，下課自動清記憶體。</li>
+        </ul>
+      </div>
+      <div class="fit">適合：10–100 人一般課堂、演講、工作坊</div>
+    </div>
+
+    <div class="card cloud">
+      <div>
+        <div class="card-top">
+          <h2>大班雲端版</h2>
+          <span class="ver">v0.6.2</span>
+        </div>
+        <p class="tagline">百人以上大教室，專注純粹互動</p>
+        <ul class="points">
+          <li><strong>自有 Supabase 一鍵部署</strong>：3 分鐘自動建置，換教室貼網址＋授權碼即開。</li>
+          <li><strong>300 人實測零失敗</strong>：含手繪與高併發交卷，免費方案月額度不到 1%。</li>
+          <li><strong>純粹 7 題型零干擾</strong>：無彈幕、無計分最清爽，課後一鍵清空雲端資料。</li>
+        </ul>
+      </div>
+      <div class="fit">適合：100–300 人通識大班、大型講座與論壇</div>
+    </div>
+
+    <div class="card plus">
+      <div>
+        <div class="card-top">
+          <h2>雲端加分版</h2>
+          <span class="ver">v0.7.1</span>
+        </div>
+        <p class="tagline">彈幕 × 看板計分 × 逐字稿 × 三檔封存</p>
+        <ul class="points">
+          <li><strong>匿名彈幕＋課堂看板</strong>：Alt+B 彈幕、Alt+L 看板低調計分／獎章／AI 盲評。</li>
+          <li><strong>雙引擎逐字稿與字幕</strong>：Alt+N 靜默逐字稿、Alt+C 5 語翻譯＋開課自動短網址。</li>
+          <li><strong>下課三檔自動清雲端</strong>：存 .xlsx（含逐字稿）／離線 .html／.md 後自清雲端。</li>
+        </ul>
+      </div>
+      <div class="fit">適合：需炒熱提問、計分與完整課後歷程</div>
+    </div>
+  </div>
+
+  <p class="note">三版皆支援 Alt+A 截圖即出題、7 大題型、PowerPoint 向量標章外掛與新版 F3 Logo；學生手機免裝 App 掃碼作答。</p>
+
+  <footer>
+    <b>09　／　三大版本比較</b>
+    <a href="https://github.com/chunyifish/SOIL-Class">選擇版本　↗　github.com/chunyifish/SOIL-Class</a>
+  </footer>
+</section>
+</body>
+</html>
