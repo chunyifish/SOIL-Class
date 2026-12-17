@@ -404,19 +404,19 @@ def build_cards_html(logo: str, shots: dict[str, str], svgs: list[tuple[str, str
         <div class="ed-col featured">
           <div class="ed-head">
             <span class="ed-num">版本三・完全體</span>
-            <span class="ed-ver">v0.7.0</span>
+            <span class="ed-ver">v0.7.1</span>
           </div>
           <div class="ed-title">雲端加分版</div>
-          <div class="ed-sub">匿名彈幕 × 低調計分 × 下課雙檔封存</div>
+          <div class="ed-sub">彈幕 × 課堂看板 × 逐字稿字幕 × 三檔封存</div>
           <div class="ed-shot"><img src="{shots['p02']}" alt="雲端加分版全螢幕匿名彈幕畫面" /></div>
           <div class="ed-scale">
-            <span class="tag dark">8 軌道匿名彈幕</span>
-            <span class="tag">低調計分無排行</span>
+            <span class="tag dark">8 軌道彈幕＋課堂看板</span>
+            <span class="tag">逐字稿／5 語字幕</span>
           </div>
           <ul class="ed-list">
-            <li><strong>彈幕＋彈幕牆</strong>：<span class="kbd">Alt+B</span> 飛越螢幕、<span class="kbd">Alt+L</span> 搜尋展示與加分。</li>
-            <li><strong>AI 背景品質給分</strong>：簡答與文字雲盲評 +0/+1/+3，並含 4 成就獎章。</li>
-            <li><strong>下課雙檔自動清雲端</strong>：匯出 6 分頁 .xlsx＋離線回顧 .html。</li>
+            <li><strong>彈幕＋課堂看板</strong>：<span class="kbd">Alt+B</span> 飛越螢幕、<span class="kbd">Alt+L</span> 看板計分／獎章／AI 盲評。</li>
+            <li><strong>逐字稿與 5 語字幕</strong>：<span class="kbd">Alt+N</span> 靜默逐字稿、<span class="kbd">Alt+C</span> 即時翻譯＋自動短網址。</li>
+            <li><strong>下課三檔自動清雲端</strong>：匯出 6～7 分頁 .xlsx＋離線 .html＋.md 逐字稿。</li>
           </ul>
           <div class="ed-best">👉 最適合：需平時參與成績、鼓勵提問互動與課後教學留檔的課堂</div>
         </div>
@@ -734,7 +734,7 @@ def build_cards_html(logo: str, shots: dict[str, str], svgs: list[tuple[str, str
     cards.append(("editions-03-large-v062.png", wrap_card(c3, c3_css)))
 
     # ==================================================================
-    # CARD 04: Edition 3 - Plus v0.7.0 Part 1 (Danmaku + Low-key Scoring + Presence)
+    # CARD 04: Edition 3 - Plus v0.7.1 Part 1 (Danmaku + Classroom Board + Low-key Scoring + Presence)
     # ==================================================================
     c4_css = """
       .plus-grid {
@@ -853,30 +853,30 @@ def build_cards_html(logo: str, shots: dict[str, str], svgs: list[tuple[str, str
           <img src="{logo}" alt="SOIL Class" />
           <span class="brand-meta">三大版本亮點指南 04 / 06</span>
         </div>
-        <span class="top-pill accent">版本三｜雲端加分版 v0.7.0（課堂互動與計分）</span>
+        <span class="top-pill accent">版本三｜雲端加分版 v0.7.1（彈幕・課堂看板・逐字稿字幕）</span>
       </div>
       <div class="header-block">
-        <h1 class="title">全螢幕匿名彈幕 × 低調計分獎章 × 離開畫面溫和提醒</h1>
-        <p class="subtitle">延續大班版 300 人雲端穩定度，專為「想炒熱發問氣氛、留存平時加分、又不製造排名焦慮」的課堂打造</p>
+        <h1 class="title">全螢幕匿名彈幕 × 課堂看板計分 × 逐字稿／5 語翻譯字幕</h1>
+        <p class="subtitle">延續大班版 300 人雲端穩定度，專為「炒熱發問氣氛、留存平時加分、同步逐字稿字幕」的課堂打造</p>
       </div>
       <div class="plus-grid">
         <div class="danmaku-col">
           <div class="shot-frame danmaku-shot">
             <img src="{shots['p02']}" alt="8 軌道全螢幕匿名彈幕" />
-            <div class="pill-overlay">Alt+B｜8 軌道全螢幕匿名彈幕</div>
+            <div class="pill-overlay">Alt+B｜8 軌道全螢幕匿名彈幕（v0.7.1 升級極簡純圖示 Dock）</div>
           </div>
           <div class="danmaku-notes">
-            <h3>💬 匿名飛越投影片，內向學生也敢開口問</h3>
-            <p><strong>8 軌道錯落不互擋</strong>：投影片畫面上永遠匿名不露名，點一下空白處即暫停閱讀；老師隨時可用 <span class="kbd">Alt+B</span> 一鍵開關。</p>
-            <p><strong>背景 Gemini AI 盲評給分</strong>：簡答與文字雲收題後自動於背景依作答品質給予 <strong>+0 / +1 / +3</strong> 參考加分，零手動負擔。</p>
+            <h3>💬 匿名彈幕 × 本機雙引擎逐字稿與 5 語字幕</h3>
+            <p><strong>8 軌道匿名彈幕＋AI 盲評</strong>：投影片畫面上永遠匿名，<span class="kbd">Alt+B</span> 一鍵開關；簡答與文字雲背景自動 AI 品質盲評 <strong>+0/+1/+3</strong>。</p>
+            <p><strong>v0.7.1 逐字稿與翻譯字幕</strong>：<span class="kbd">Alt+N</span> 背景靜默逐字稿、<span class="kbd">Alt+C</span> 底端單列 5 語翻譯字幕（繁中/英/日/越/泰），資料全留本機。</p>
           </div>
         </div>
 
         <div class="trio-panels">
           <div class="p-card">
-            <div class="p-img"><img src="{shots['p03_panel']}" alt="完整彈幕牆與放大展示加分" /></div>
+            <div class="p-img"><img src="{shots['p03_panel']}" alt="課堂看板與完整彈幕放大展示" /></div>
             <div class="p-meta">
-              <span class="p-badge">Alt+L 完整彈幕牆</span>
+              <span class="p-badge">Alt+L 課堂看板・彈幕</span>
               <div class="p-text"><strong>搜尋＋全螢幕放大展示</strong>：完整留存每則發言，老師可一鍵送出 <strong>+2 / +5</strong> 鼓勵。</div>
             </div>
           </div>
@@ -907,7 +907,7 @@ def build_cards_html(logo: str, shots: dict[str, str], svgs: list[tuple[str, str
     cards.append(("editions-04-plus-danmaku-score.png", wrap_card(c4, c4_css)))
 
     # ==================================================================
-    # CARD 05: Edition 3 - Plus v0.7.0 Part 2 (End-of-Class Archive + Student Mobile)
+    # CARD 05: Edition 3 - Plus v0.7.1 Part 2 (End-of-Class 3-File Archive + Short URL + Student Mobile)
     # ==================================================================
     c5_css = """
       .split-grid {
@@ -1014,17 +1014,17 @@ def build_cards_html(logo: str, shots: dict[str, str], svgs: list[tuple[str, str
           <img src="{logo}" alt="SOIL Class" />
           <span class="brand-meta">三大版本亮點指南 05 / 06</span>
         </div>
-        <span class="top-pill accent">版本三｜雲端加分版 v0.7.0（下課封存與學生端）</span>
+        <span class="top-pill accent">版本三｜雲端加分版 v0.7.1（三檔封存・短網址・學生端）</span>
       </div>
       <div class="header-block">
-        <h1 class="title">下課雙檔落地封存自動清雲端 × 學生手機即時看個人獎章</h1>
-        <p class="subtitle">完整保留教學紀錄與成績明細，同時確保免費 Supabase 資料庫永遠輕量、不累積個資</p>
+        <h1 class="title">下課三檔落地封存自動清雲端 × 開課自動短網址與學生端</h1>
+        <p class="subtitle">完整保留成績明細、離線精華回顧與課堂逐字稿 .md，同時確保免費 Supabase 資料庫永遠輕量</p>
       </div>
       <div class="split-grid">
         <div class="left-col">
           <div class="shot-frame archive-main">
-            <img src="{shots['p06']}" alt="下課雙檔封存並自動清理雲端視窗" />
-            <div class="pill-overlay">實機畫面｜下課一鍵匯出 .xlsx ＋ 離線回顧 .html，確認落盤才清除雲端</div>
+            <img src="{shots['p06']}" alt="下課三檔封存並自動清理雲端視窗" />
+            <div class="pill-overlay">實機畫面｜下課一鍵匯出 .xlsx ＋ 離線回顧 .html ＋ 逐字稿 .md，確認落盤才清雲端</div>
           </div>
           <div class="bottom-row">
             <div class="shot-frame recovery-shot">
@@ -1033,16 +1033,16 @@ def build_cards_html(logo: str, shots: dict[str, str], svgs: list[tuple[str, str
             </div>
             <div class="spec-list">
               <div class="spec-item">
-                <strong>📊 6 分頁專業 Excel (.xlsx)</strong>
-                <span>一次含課堂總覽、學生加分與獎章明細、各題作答、簡答文字雲、完整彈幕與 AI 品質評分紀錄。</span>
+                <strong>📊 6～7 分頁專業 Excel (.xlsx)</strong>
+                <span>含課堂總覽、學生加分獎章、各題作答、文字雲、彈幕、AI 盲評，有錄音再附第 7 分頁「課堂逐字稿」。</span>
               </div>
               <div class="spec-item">
-                <strong>🌐 單檔離線課堂回顧 (.html)</strong>
-                <span>點兩下免連網即可重溫每題投影片縮圖、統計圖表與精選彈幕，評鑑與備課超省力。</span>
+                <strong>🌐 離線回顧 (.html) ＋ 純文字逐字稿 (.md)</strong>
+                <span>單檔 .html 內嵌截圖與手繪免連網重溫；獨立 .md 逐字稿穿插出題時間軸，直接貼入 NotebookLM／Word。</span>
               </div>
               <div class="spec-item">
-                <strong>🧹 確認寫入才清雲端</strong>
-                <span>檔案未成功落地絕不誤刪，兼顧資料安全與免費方案永久 &lt; 1% 輕量運行。</span>
+                <strong>🧹 確認寫入才清雲端（兼顧免費 &lt; 1%）</strong>
+                <span>檔案未成功落地絕不誤刪，開課再附免註冊自動短網址（is.gd／tinyurl.com）方便筆電手打入班。</span>
               </div>
             </div>
           </div>
@@ -1053,15 +1053,15 @@ def build_cards_html(logo: str, shots: dict[str, str], svgs: list[tuple[str, str
             <img src="{shots['p07']}" alt="雲端加分版學生手機端實機畫面" />
           </div>
           <div class="phone-notes">
+            <span>掃碼或短網址入班、免裝 App</span>
             <span>個人積分與獎章僅學生自己可見</span>
-            <span>底部隨時送出匿名彈幕提問</span>
-            <span>免裝 App、掃碼即用、切頁不扣分</span>
+            <span>底部隨時發匿名彈幕、切頁不扣分</span>
           </div>
         </div>
       </div>
       <div class="footer-strip">
-        <div><span class="hl">✦ 一鍵完成課後整理：</span>成績登錄直接開 .xlsx、教學歷程直接留 .html</div>
-        <div><span class="hl">✦ 交付檔名：</span>SOIL-Class-Plus-Portable-0.7.0.exe</div>
+        <div><span class="hl">✦ 一鍵完成課後整理：</span>成績登錄開 .xlsx、歷程留 .html、講述整理貼 .md</div>
+        <div><span class="hl">✦ 交付檔名：</span>SOIL-Class-Plus-Portable-0.7.1.exe</div>
       </div>
     </div>
     """
@@ -1271,8 +1271,8 @@ def build_gallery_html(card_files: list[str], logo_uri: str) -> str:
         "01｜三大版本總覽與一秒選版指南",
         "02｜版本一：小班本機版 v0.4.7（免資料庫點兩下開講）",
         "03｜版本二：大班雲端版 v0.6.2（300 人純互動零失敗）",
-        "04｜版本三：雲端加分版 v0.7.0（上）全螢幕匿名彈幕 × 低調計分 × 離開畫面偵測",
-        "05｜版本三：雲端加分版 v0.7.0（下）下課雙檔封存自動清雲端 × 學生手機端",
+        "04｜版本三：雲端加分版 v0.7.1（上）全螢幕匿名彈幕 × 課堂看板計分 × 逐字稿／5 語翻譯字幕",
+        "05｜版本三：雲端加分版 v0.7.1（下）下課三檔封存自動清雲端 × 開課短網址 × 學生手機端",
         "06｜三版正式定案 × PowerPoint 標章外掛 × AI Agent 自主改裝指南",
     ]
     items = "\n".join(
@@ -1303,7 +1303,7 @@ def build_gallery_html(card_files: list[str], logo_uri: str) -> str:
     <img src="{logo_uri}" alt="SOIL Class Logo" />
     <h1>三大版本亮點圖卡總覽（共 6 張 2400×1350 高解析度 PNG）</h1>
   </div>
-  <p class="lead">涵蓋小班本機版 v0.4.7、大班雲端版 v0.6.2、雲端加分版 v0.7.0 全數真實軟體截圖，搭配新版 F3 向量 Logo 與 AI Agent 客製指引，可直接貼入簡報、Facebook / LINE 教師社群或工作坊海報。</p>
+  <p class="lead">涵蓋小班本機版 v0.4.7、大班雲端版 v0.6.2、雲端加分版 v0.7.1 全數真實軟體截圖，搭配新版 F3 向量 Logo 與 AI Agent 客製指引，可直接貼入簡報、Facebook / LINE 教師社群或工作坊海報。</p>
   {items}
 </div>
 </body>
