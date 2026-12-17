@@ -28,7 +28,7 @@
 
 **大班雲端版亮點**　[四頁介紹 PDF](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-061-highlights.pdf) ｜ [下載四張圖卡與 PDF（ZIP）](https://github.com/chunyifish/SOIL-Class/releases/download/v0.6.1/SOIL-Class-061-cards.zip) ｜ [大班雲端版架構圖](assets/cards/card-3-cloud-architecture.png)
 
-**雲端加分版亮點**　[五頁介紹 PDF](docs/plus-cards/SOIL-Class-Plus-070.pdf?raw=true) ｜ [下載五張圖卡與 PDF（ZIP）](docs/plus-cards/SOIL-Class-Plus-070.zip?raw=true) ｜ [雲端加分版架構圖](assets/cards/card-3-plus-architecture.png)
+**雲端加分版亮點**　[五頁介紹 PDF](docs/plus-cards/SOIL-Class-Plus-071.pdf?raw=true) ｜ [下載五張圖卡與 PDF（ZIP）](docs/plus-cards/SOIL-Class-Plus-071.zip?raw=true) ｜ [雲端加分版架構圖](assets/cards/card-3-plus-architecture.png)
 
 ![三大版本怎麼選（小班本機版 v0.4.7、大班雲端版 v0.6.2、雲端加分版 v0.7.1）](assets/cards/edition-guide.png)
 
@@ -79,9 +79,9 @@
 
 **雲端加分版 v0.7.1｜匿名彈幕、課堂看板、逐字稿／翻譯字幕與下課三檔自動清雲端**
 
-| 雲端加分版總覽 | 匿名彈幕與課堂看板 | 低調計分與在線檢視 | 下課封存與清雲端 |
+| 雲端加分版總覽 | 匿名彈幕與課堂看板 | 雙引擎逐字稿與翻譯字幕 | 下課三檔封存與清雲端 |
 | --- | --- | --- | --- |
-| ![雲端加分版總覽](docs/plus-cards/01-雲端加分版總覽.png) | ![匿名彈幕與彈幕牆](docs/plus-cards/02-匿名彈幕與彈幕牆.png) | ![低調計分與在線檢視](docs/plus-cards/03-低調計分與在線檢視.png) | ![下課雙檔封存與清雲端](docs/plus-cards/04-下課雙檔封存與清雲端.png) |
+| ![雲端加分版總覽](docs/plus-cards/01-雲端加分版總覽.png) | ![匿名彈幕與課堂看板](docs/plus-cards/02-匿名彈幕與課堂看板.png) | ![雙引擎逐字稿與翻譯字幕](docs/plus-cards/03-雙引擎逐字稿與翻譯字幕.png) | ![下課三檔封存與清雲端](docs/plus-cards/04-下課三檔封存與清雲端.png) |
 
 > `v0.7.1` 於上述基礎上再升級：雙引擎背景逐字稿（`Alt+N`）與單列 5 語翻譯字幕（`Alt+C`）、開課自動短網址、極簡純圖示 Dock＋「課堂看板（`Alt+L`）」，以及下課三檔封存（`.xlsx` 含逐字稿＋離線 `.html`＋純文字 `.md`）。
 

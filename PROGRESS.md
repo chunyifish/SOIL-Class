@@ -5,6 +5,7 @@
   1. **重製三版本比較圖卡**：將 `assets/cards/edition-guide.png`（原僅比較 `v0.4.6` / `v0.6.1 預發行` 兩版）重製為三欄「三大版本比較」圖卡（`小班本機版 v0.4.7`、`大班雲端版 v0.6.2`、`雲端加分版 v0.7.1`），並留存獨立原始碼 `assets/cards/edition-guide.html`。
   2. **更新三套系統架構圖**：同步重繪 `assets/cards/card-3-local-architecture.png`（`v0.4.7`）、`assets/cards/card-3-cloud-architecture.png`（`v0.6.2`，移除預發行標示）與 `assets/cards/card-3-plus-architecture.png`（`v0.7.1`，補齊課堂看板、開課短網址、本機逐字稿／5 語翻譯字幕與下課三檔封存 `.xlsx`＋`.html`＋`.md`，同步更新 `docs/plus-cards/05-雲端加分版系統架構.png`）。
   3. **全面補齊 `v0.7.1` 升級資訊**：更新 `README.md`、`docs/EDITIONS-HIGHLIGHTS.md`、`docs/build_editions_guide.py`、`docs/SOIL-Class-三大版本亮點介紹.html`（含刷新內嵌大班架構圖）、`docs/editions-cards/build_editions_cards.py`、`docs/editions-cards/index.html` 並重繪 `editions-01-overview.png`、`editions-04-plus-danmaku-score.png`、`editions-05-plus-archive-mobile.png`（全數逐張視覺驗收完成）。
+  4. **補齊 `v0.7.1` 真實軟體截圖與雲端加分版五頁亮點套組（`071`）**：重拍 `docs/screenshots/plus/` 全數 `v0.7.1` 實機畫面（新增 `plus-08-live-caption-shorturl.png` 5 語單列翻譯字幕＋自動短網址 QR 與 `plus-09-voice-settings.png` 語音設定卡），並將 `docs/plus-cards/` 全面升級為 `SOIL-Class-Plus-071.pdf`、`SOIL-Class-Plus-071.zip` 與新版 `01`–`04` 圖卡（保留 `3ef0adf` 最新架構圖與三版比較圖），同步更新 `README.md` 與 `TODO.md`。
 - **SOIL Class 雲端加分版 `v0.7.1` ＋ 三大版本全面換標 F3 純向量 Logo（2026-12-16）**：
   1. **雙引擎課堂語音記錄（共用 Gemini API Key、資料全留本機不上傳 Supabase）**：
      - **`Alt+N` 背景靜默逐字稿**（[electron/transcriptRecorder.ts](electron/transcriptRecorder.ts)、[electron/gemini.ts](electron/gemini.ts)）：平時中文授課螢幕零字幕干擾；內建 16kHz PCM 能量偵測（靜音略過不浪費額度）＋智慧換氣切段，序列送輕量 `gemini-3.5-flash-lite`（帶課堂詞表與前段語境＋斷線重試 2 次＋本機防當機備援檔），亦支援於主畫面設定開課自動啟動。

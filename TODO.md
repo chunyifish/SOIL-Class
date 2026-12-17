@@ -8,6 +8,7 @@
 - [x] 根治大班／加分版每 1.75 秒背景輪詢誤將工具列重置為滑鼠穿透的隱藏 Bug（`OverlayPage.tsx`），並將展開工具列瘦身為 macOS Dock 風格純圖示極簡膠囊（2–4 字即時短提示），原「彈幕牆／計分」統一更名為「課堂看板（`Alt+L`）」。
 - [x] 將軟體介面（`BrandLogo.tsx`、`StudentPage.tsx`、`index.html`、`cloud-student.html`）全面換上新版 F3 雙色太極嫩芽純向量 SVG Logo，並同步重包三大版本（`v0.7.1` 加分版與教師包、`v0.6.2` 大班版與教師包、`v0.4.7` 小班版）與更新 `gh-pages` 公開學生頁。
 - [x] 通過 `typecheck`、`build` 與全套 4 項自動化測試（`transcript-recorder.test.cjs`、`live-caption.test.cjs`、`short-url.test.cjs`、`plus-verify.cjs`）及實機試用驗證。
+- [x] 重拍全數 `v0.7.1` 實機介面截圖（`docs/screenshots/plus/`，含新版 F3 Logo、macOS 極簡 Dock、`Alt+C` 5 語翻譯字幕、語音設定卡與自動短網址 QR）並升級雲端加分版五頁亮點套組至 `SOIL-Class-Plus-071.pdf` / `SOIL-Class-Plus-071.zip`，同步更新 `README.md`。
 - [ ] 於第二台 Windows 電腦實測 `v0.7.1` 免重部署跨機開課，並驗證簡答／文字雲 Gemini 背景品質加分於 Excel 明細之呈現。
 
 ## v0.7.0 雲端加分版（Plus・Supabase 雲端互動紀錄、計分與彈幕）
