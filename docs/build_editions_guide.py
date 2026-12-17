@@ -260,7 +260,7 @@ def build() -> None:
       <a href="#compare">總覽：三版怎麼選？</a>
       <a href="#ed-small">1. 小班本機版 v0.4.7</a>
       <a href="#ed-large">2. 大班雲端版 v0.6.2</a>
-      <a href="#ed-plus">3. 雲端加分版 v0.7.0（旗艦）</a>
+      <a href="#ed-plus">3. 雲端加分版 v0.7.1（旗艦）</a>
       <a href="#ppt-addin">附贈：PowerPoint 標章外掛</a>
       <a href="#agent-diy">AI Agent 自主改裝指南</a>
     </nav>
@@ -300,12 +300,12 @@ def build() -> None:
         </div>
         <div class="trio-card featured">
           <span class="trio-badge">版本三｜旗艦完整版</span>
-          <h3>雲端加分版 v0.7.0</h3>
-          <p>課堂互動＋彈幕氣氛＋低調計分＋課後雙檔封存一次搞定。</p>
+          <h3>雲端加分版 v0.7.1</h3>
+          <p>彈幕、課堂看板計分、逐字稿／翻譯字幕與下課三檔封存一次搞定。</p>
           <ul>
-            <li>全螢幕匿名彈幕＋完整彈幕牆</li>
-            <li>低調積分獎章＋AI 品質盲評</li>
-            <li>下課存 .xlsx＋離線 .html 自清雲端</li>
+            <li>全螢幕匿名彈幕＋課堂看板（Alt+L）</li>
+            <li>低調計分獎章＋AI 盲評＋開課自動短網址</li>
+            <li>逐字稿／5 語字幕＋下課三檔封存自清雲端</li>
           </ul>
         </div>
       </div>
@@ -317,18 +317,19 @@ def build() -> None:
       <p>三版皆內建：7 大互動題型（是非／單選／多選／點圖／手繪／文字雲限 3 詞防重複／簡答＋AI 歸納）、貼標章口頭直發、貼底零遮擋工具列、畫筆／計時／抽籤與 PowerPoint SVG 標章外掛。</p>
       <table>
         <thead>
-          <tr><th>比較維度</th><th>小班本機版 v0.4.7</th><th>大班雲端版 v0.6.2</th><th>雲端加分版 v0.7.0</th></tr>
+          <tr><th>比較維度</th><th>小班本機版 v0.4.7</th><th>大班雲端版 v0.6.2</th><th>雲端加分版 v0.7.1</th></tr>
         </thead>
         <tbody>
-          <tr><td><strong>適合對象</strong></td><td>100 人內課堂、演講、研習</td><td>100–300 人大班純互動</td><td>需要彈幕、計分與課後紀錄的課程</td></tr>
-          <tr><td><strong>雲端設定</strong></td><td><strong>完全免設定</strong>（免資料庫）</td><td>免費 Supabase 一鍵部署（一次）</td><td>免費 Supabase 一鍵部署（v0.6 可升級）</td></tr>
-          <tr><td><strong>彈幕與彈幕牆</strong></td><td>—</td><td>—</td><td>✅ 8 軌道匿名彈幕（<kbd>Alt+B</kbd>）＋彈幕牆（<kbd>Alt+L</kbd>）</td></tr>
+          <tr><td><strong>適合對象</strong></td><td>100 人內課堂、演講、研習</td><td>100–300 人大班純互動</td><td>需要彈幕、計分、逐字稿與課後紀錄的課程</td></tr>
+          <tr><td><strong>雲端設定</strong></td><td><strong>完全免設定</strong>（免資料庫）</td><td>免費 Supabase 一鍵部署（一次）</td><td>免費 Supabase 一鍵部署（v0.6/v0.7.0 相容）</td></tr>
+          <tr><td><strong>彈幕與課堂看板</strong></td><td>—</td><td>—</td><td>✅ 8 軌道匿名彈幕（<kbd>Alt+B</kbd>）＋課堂看板（<kbd>Alt+L</kbd>）</td></tr>
           <tr><td><strong>計分與離開偵測</strong></td><td>—</td><td>—</td><td>✅ 低調積分獎章＋背景 AI 盲評＋離開偵測不扣分</td></tr>
-          <tr><td><strong>課後存檔與清理</strong></td><td>下課自動清空記憶體</td><td>無雙檔封存匯出</td><td>✅ 產出 6 分頁 <code>.xlsx</code>＋離線 <code>.html</code> 並自清雲端</td></tr>
+          <tr><td><strong>逐字稿與翻譯字幕</strong></td><td>—</td><td>—</td><td>✅ 本機靜默逐字稿（<kbd>Alt+N</kbd>）＋5 語單列翻譯（<kbd>Alt+C</kbd>）＋自動短網址</td></tr>
+          <tr><td><strong>課後存檔與清理</strong></td><td>下課自動清空記憶體</td><td>課後一鍵清空雲端</td><td>✅ 產出 6～7 分頁 <code>.xlsx</code>＋離線 <code>.html</code>＋<code>.md</code> 並自清雲端</td></tr>
           <tr><td><strong>GitHub 下載</strong></td>
             <td><a class="dl" href="https://github.com/chunyifish/SOIL-Class/releases/tag/v0.4.7" target="_blank">v0.4.7 Release</a></td>
             <td><a class="dl" href="https://github.com/chunyifish/SOIL-Class/releases/tag/v0.6.2" target="_blank">v0.6.2 Release</a></td>
-            <td><a class="dl" href="https://github.com/chunyifish/SOIL-Class/releases/tag/v0.7.0" target="_blank">v0.7.0 Release</a></td>
+            <td><a class="dl" href="https://github.com/chunyifish/SOIL-Class/releases/tag/v0.7.1" target="_blank">v0.7.1 Release</a></td>
           </tr>
         </tbody>
       </table>
@@ -378,14 +379,15 @@ def build() -> None:
 
     <!-- Edition 3 -->
     <section class="block" id="ed-plus">
-      <span class="sec-tag dark">版本三｜旗艦完整版（v0.7.0）</span>
-      <h2>雲端加分版 v0.7.0：匿名彈幕 × 低調計分 × AI 品質盲評 × 下課雙檔自清</h2>
-      <p>保留前兩版所有優點，全面升級為適合整學期經營的課堂互動紀錄系統（既有 v0.6 專案可直接按一次一鍵部署無痛升級）：</p>
+      <span class="sec-tag dark">版本三｜旗艦完整版（v0.7.1）</span>
+      <h2>雲端加分版 v0.7.1：匿名彈幕 × 課堂看板 × 逐字稿／翻譯字幕 × 下課三檔自清</h2>
+      <p>保留前兩版所有優點，全面升級為適合整學期經營的課堂互動與教學歷程系統（既有 v0.6.x 專案一鍵升級，v0.7.0 免重部署）：</p>
       <ul>
-        <li><strong>全螢幕匿名彈幕（<kbd>Alt+B</kbd>）＋彈幕牆（<kbd>Alt+L</kbd>）</strong>：8 軌道防追撞、預設匿名讓學生敢發問、4 秒防洗版；彈幕牆支援搜尋、一鍵大字投影討論、默默加分與單人靜音。</li>
+        <li><strong>全螢幕匿名彈幕（<kbd>Alt+B</kbd>）＋課堂看板（<kbd>Alt+L</kbd>）</strong>：8 軌道防追撞、預設匿名讓學生敢發問、4 秒防洗版；課堂看板整合搜尋大字投影、低調計分與在線檢視，底部亦換上 macOS Dock 風格純圖示膠囊。</li>
         <li><strong>低調計分＋4 枚獎章＋背景 Gemini AI 盲評</strong>：不列排名避免焦慮，自動累計作答、答對、前 3 名搶先、彈幕與 4 枚獎章（🏅⚡🎯💬）；簡答與文字雲收題後由 AI 在背景靜默盲評給 <code>+0/+1/+3</code> 參考品質分。</li>
-        <li><strong>離開畫面偵測（不扣分）</strong>：學生切 App 或鎖屏即時反映於在線人數與「在線檢視」，掌握專注狀態卻不懲罰扣分。</li>
-        <li><strong>下課雙檔封存並自動清空雲端</strong>：一鍵下載 6 分頁 <code>互動與成績明細.xlsx</code>（含名冊出席比對）＋單檔離線 <code>課堂精華回顧.html</code>（內嵌截圖與手繪），確認本機寫檔成功才自動清除雲端，免費空間永不爆量！</li>
+        <li><strong>離開畫面偵測（不扣分）＋開課自動短網址</strong>：即時反映學生切頁或鎖屏狀態且絕不扣分；開課自動產生免註冊短網址（is.gd／tinyurl.com）方便筆電手打入班。</li>
+        <li><strong>雙引擎逐字稿（<kbd>Alt+N</kbd>）＋5 語單列翻譯字幕（<kbd>Alt+C</kbd>）</strong>：共用 Gemini API Key、資料全留本機；中文課背景靜默錄記、國際班一鍵開啟繁中／英／日／越／泰單列即時字幕。</li>
+        <li><strong>下課三檔封存並自動清空雲端</strong>：一鍵下載 6～7 分頁 <code>互動與成績明細.xlsx</code>（含名冊出席比對與逐字稿）＋單檔離線 <code>課堂精華回顧.html</code>（內嵌截圖與手繪）＋純文字 <code>課堂逐字稿.md</code>，確認本機寫檔成功才自動清除雲端，免費空間永不爆量！</li>
       </ul>
 
       <figure class="shot">
@@ -397,7 +399,7 @@ def build() -> None:
         <figure class="shot"><img src="{img['p03']}" alt="完整彈幕牆" /><figcaption>彈幕牆（Alt+L）：搜尋整堂彈幕、一鍵大字聚焦投影、默默加分</figcaption></figure>
         <figure class="shot"><img src="{img['p04']}" alt="低調計分與獎章" /><figcaption>低調計分：依姓名排序不列排名，含 4 枚獎章、AI 參考分與手動加減分</figcaption></figure>
         <figure class="shot"><img src="{img['p05']}" alt="在線檢視離開偵測" /><figcaption>在線檢視：即時顯示離開畫面或鎖屏的同學（標明不扣分）</figcaption></figure>
-        <figure class="shot"><img src="{img['p06']}" alt="下課雙檔封存" /><figcaption>下課一鍵存出 .xlsx＋離線 .html，確認寫檔後自動清空 Supabase 雲端</figcaption></figure>
+        <figure class="shot"><img src="{img['p06']}" alt="下課三檔封存" /><figcaption>下課一鍵存出 .xlsx＋離線 .html＋.md 逐字稿，確認寫檔後自動清空 Supabase 雲端</figcaption></figure>
       </div>
 
       <div class="shot-grid asymmetric">
@@ -446,7 +448,7 @@ def build() -> None:
     </section>
 
     <footer>
-      SOIL Class 三大版本亮點介紹（v0.4.7 / v0.6.2 / v0.7.0）｜作者：李俊儀｜https://github.com/chunyifish/SOIL-Class
+      SOIL Class 三大版本亮點介紹（v0.4.7 / v0.6.2 / v0.7.1）｜作者：李俊儀｜https://github.com/chunyifish/SOIL-Class
     </footer>
   </main>
 </div>
