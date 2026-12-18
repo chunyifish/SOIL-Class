@@ -129,7 +129,7 @@ export class TranscriptRecorder {
     if (!this.backupFilePath) return;
     try {
       fs.writeFileSync(
-        this.backupFilePath,
+        this.backupFilePath + '.tmp',
         JSON.stringify(
           {
             ...this.sessionMeta,
@@ -141,6 +141,7 @@ export class TranscriptRecorder {
         ),
         'utf-8'
       );
+      fs.renameSync(this.backupFilePath + '.tmp', this.backupFilePath);
     } catch {
       // 備援寫檔失敗不影響課堂
     }
@@ -175,6 +176,17 @@ export class TranscriptRecorder {
     this.lastError = '';
     this.resetBuffer();
     this.sessionMeta = { sessionId, courseName };
+    this.emitStatus();
+  }
+
+  restoreBackup(): void {
+    if (!this.backupFilePath || !fs.existsSync(this.backupFilePath)) return;
+    const saved = JSON.parse(fs.readFileSync(this.backupFilePath, 'utf8'));
+    if (saved.sessionId !== this.sessionMeta.sessionId) return;
+    if (!Array.isArray(saved.segments) || !saved.segments.every((s: TranscriptSegment) =>
+      typeof s?.text === 'string' && typeof s.startedAt === 'string' && typeof s.endedAt === 'string'
+    )) throw Error('逐字稿備份格式錯誤');
+    this.segments = saved.segments;
     this.emitStatus();
   }
 

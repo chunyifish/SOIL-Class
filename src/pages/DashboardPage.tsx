@@ -72,6 +72,7 @@ export const DashboardPage: React.FC = () => {
   });
   const [showAiSettings, setShowAiSettings] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
+  const [canResume, setCanResume] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [lastExport, setLastExport] = useState<ExportSessionResult | null>(null);
   const [pendingSessions, setPendingSessions] = useState<PendingCloudSession[]>([]);
@@ -103,6 +104,7 @@ export const DashboardPage: React.FC = () => {
     const api = window.soilAPI;
     if (!api) return;
 
+    api.canResume().then(setCanResume).catch(() => setError('無法檢查上次課堂。'));
     api.drawingKey('load').then(saved => {
       if (!saved) return;
       const [url, secret] = saved.includes('\n') ? saved.split('\n') : ['https://hinfmupesrivsjecbtln.supabase.co',saved];
@@ -155,19 +157,22 @@ export const DashboardPage: React.FC = () => {
     .map((s) => s.trim())
     .filter(Boolean);
 
-  const handleStartSession = async () => {
+  const handleStartSession = async (resume = false) => {
     if (starting || !window.soilAPI) return;
+    if (canResume && !resume && !window.confirm('另開新課會取代本機的接續紀錄，原雲端課堂不會自動下課。確定另開？')) return;
     setStarting(true);
     setError('');
     try {
       const profile = project.trim().replace(/\/$/, '') + '\n' + key.trim();
       const snap = await window.soilAPI.startSession({
-        profile, className: className.trim() || 'SOIL 互動課堂', roster: parsedRoster, displayId: selectedDisplayId,
+        resume, profile, className: className.trim() || 'SOIL 互動課堂', roster: parsedRoster, displayId: selectedDisplayId,
       });
+      setCanResume(false);
       setSession(snap);
       if (remember) { await window.soilAPI.drawingKey('save', profile); setConfigured(true); }
       else { setKey(''); setConfigured(false); }
     } catch (e) {
+      if (resume) window.soilAPI.canResume().then(setCanResume).catch(() => {});
       setError(e instanceof Error ? e.message : '無法啟動雲端課堂。');
     } finally { setStarting(false); }
   };
@@ -785,6 +790,15 @@ export const DashboardPage: React.FC = () => {
 
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
 
+          {canResume && !session?.isRunning && (
+            <div className="space-y-2">
+              <p className="text-sm">偵測到上次課堂。請使用原教師授權碼，學生可沿用原連結。</p>
+              <button type="button" disabled={starting || busy} onClick={() => void handleStartSession(true)}
+                className="w-full rounded-full bg-primary text-white font-semibold py-3 disabled:opacity-50">
+                接續上次課堂
+              </button>
+            </div>
+          )}
           {/* Primary Launch Button */}
           {session?.isRunning ? (
             <div className="space-y-2">
@@ -810,11 +824,11 @@ export const DashboardPage: React.FC = () => {
           ) : (
             <button
               type="button"
-              disabled={starting || busy} onClick={handleStartSession}
+              disabled={starting || busy} onClick={() => void handleStartSession()}
               className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-primary hover:bg-primary-container text-white font-medium py-3.5 text-base shadow-sm transition active:scale-[0.99]"
             >
               <Play className="w-4 h-4 fill-current" />
-              {starting ? '正在建立雲端課堂…' : '開始上課（啟動懸浮工具列）'}
+              {starting ? '正在連接雲端課堂…' : canResume ? '另開新課' : '開始上課（啟動懸浮工具列）'}
             </button>
           )}
         </section>

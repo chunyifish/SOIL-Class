@@ -18,6 +18,8 @@ const run = async () => {
   let running=false;
   const snapshot=()=>({isRunning:running,participants:[],roster:[],connection:{roomCode:'1234',publicUrl:'https://example.com',tunnelStatus:'idle'}});
   ipcMain.handle('settings:get',()=>({defaultRoster:[]}));
+  ipcMain.handle('transcript:status',()=>({mode:'off',segmentCount:0,pendingChunks:0}));
+  ipcMain.handle('session:recoverable',()=>false);
   ipcMain.handle('session:get',snapshot);
   const pat='sbp_fc'+'x'.repeat(36);
   const ref='abcdefghijklmnopqrst';
@@ -37,6 +39,7 @@ const run = async () => {
     return snapshot();
   });
   ipcMain.handle('session:stop',()=>{running=false;return snapshot();});
+  ipcMain.handle('session:listPending',()=>[]);
   const js = code => win.webContents.executeJavaScript(code);
   async function open() {
     win?.destroy();
@@ -75,8 +78,8 @@ const run = async () => {
     if(document.querySelector('input[placeholder^=sbp_]') || document.querySelector('input[type=password]').value!=='a'.repeat(64)) throw Error('credential mismatch');
     document.querySelector('details input[type=checkbox]').click();
     clickText('開始上課');
-    await until(()=>document.body.innerText.includes('結束本堂課'));
-    clickText('結束本堂課');
+    await until(()=>document.body.innerText.includes('直接下課'));
+    clickText('直接下課');
     await until(()=>document.body.innerText.includes('開始上課'));
   })()`);
   assert(fs.existsSync(file));

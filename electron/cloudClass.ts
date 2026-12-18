@@ -109,16 +109,20 @@ export class CloudClass {
     return this.snapshot;
   }
 
-  async startSession(title: string, roster: string[], profile: string) {
+  async startSession(title: string, roster: string[], profile: string,
+    resume?: { room: string; code: string; api: string }) {
     if (this.room) throw Error('請先結束上一堂課。');
     const parsed = parseProfile(profile);
+    if (resume && (parsed.api !== resume.api || !/^[a-f0-9-]{36}$/.test(resume.room) || !/^\d{4}$/.test(resume.code))) {
+      throw Error('請使用上次開課的 Supabase 專案。');
+    }
     this.api = parsed.api;
     this.teacher = parsed.teacher;
     this.lastProfile = `${parsed.api}\n${parsed.teacher}`;
-    this.room = randomUUID();
+    this.room = resume?.room ?? randomUUID();
     this.lastRoomId = this.room;
     this.revision = 0;
-    const code = String(randomInt(1000, 10000));
+    const code = resume?.code ?? String(randomInt(1000, 10000));
     const link = new URL(studentPage);
     link.search = new URLSearchParams({ session: this.room, api: this.api, code }).toString();
     this.snapshot.connection = {
@@ -131,6 +135,10 @@ export class CloudClass {
     };
     const roomIdForShort = this.room;
     try {
+      if (resume) {
+        this.snapshot.connection.shortUrlStatus = 'idle';
+        return await this.command('read');
+      }
       let snap = await this.command('start', { title, roster, code });
       // 確保彈幕預設不顯示同學姓名（就算既有的資料庫欄位預設值尚未更新也立即生效）
       if (snap.isRunning && !snap.needsBackendUpgrade && snap.danmakuAnonymous === false) {
@@ -198,7 +206,7 @@ export class CloudClass {
       screenshot,
       op === 'read' ? 8000 : 20000
     );
-    if (!data.ended && !Array.isArray(data.answers)) {
+    if (!data.ended && ((data.sessionId != null && data.sessionId !== this.room) || !Array.isArray(data.answers))) {
       throw Error(data.error || '請確認已安裝最新版 soil-class 加分版雲端服務。');
     }
     return data;

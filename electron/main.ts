@@ -8,6 +8,7 @@ import {
   globalShortcut,
   ipcMain,
   nativeImage,
+  safeStorage,
   screen,
   session as electronSession,
   shell,
@@ -58,6 +59,7 @@ function logError(msg: string): void {
 }
 
 process.on('uncaughtException', (err) => {
+  recordEvent('uncaught-exception');
   logError(`UNCAUGHT EXCEPTION: ${err.stack || err.message}`);
   try {
     dialog.showErrorBox('SOIL Class 發生錯誤', String(err.stack || err.message));
@@ -67,6 +69,7 @@ process.on('uncaughtException', (err) => {
 });
 
 process.on('unhandledRejection', (reason) => {
+  recordEvent('unhandled-rejection');
   logError(`UNHANDLED REJECTION: ${String(reason)}`);
 });
 
@@ -78,6 +81,41 @@ let classroomServer: CloudClass;
 let liveCaptionService: LiveCaptionService;
 let transcriptRecorder: TranscriptRecorder;
 let transcriptSessionId = '';
+let recoveryFile = '';
+let opening = false;
+let leaving = false;
+
+function recordEvent(event: string) {
+  try {
+    const file = path.join(app.getPath('userData'), 'lifecycle.log');
+    if (fs.existsSync(file) && fs.statSync(file).size > 1024 * 1024) fs.renameSync(file, file + '.old');
+    const rss = Math.round(process.memoryUsage().rss / 1048576);
+    const working = Math.round(app.getAppMetrics().reduce((n, p) => n + p.memory.workingSetSize, 0) / 1024);
+    fs.appendFileSync(file, JSON.stringify({ time: new Date().toISOString(), pid: process.pid,
+      version: app.getVersion(), event, rssMB: rss, totalWorkingSetMB: working }) + '\n');
+  } catch { /* 診斷失敗不影響授課 */ }
+}
+
+function readRecovery(): {room: string; code: string; api: string} | undefined {
+  if (!fs.existsSync(recoveryFile)) return;
+  return JSON.parse(safeStorage.decryptString(fs.readFileSync(recoveryFile)));
+}
+
+function protectClass(event: Electron.Event) {
+  if (leaving || !classroomServer?.hasActiveResources()) return;
+  event.preventDefault();
+  if (opening) return;
+  const choice = dialog.showMessageBoxSync({
+    type: 'warning', title: 'SOIL Class', message: '課堂仍在進行中，要離開嗎？',
+    detail: '離開會停止錄音，保留雲端課堂供下次接續。如要下課，請使用工具列的「下課」。',
+    buttons: ['繼續上課', '保留課堂並退出'], defaultId: 0, cancelId: 0,
+  });
+  recordEvent(choice === 1 ? 'leave-confirmed' : 'close-cancelled');
+  if (choice === 1) {
+    leaving = true;
+    setImmediate(() => app.quit());
+  }
+}
 
 function getDistDir(): string {
   return path.resolve(__dirname, '../../dist');
@@ -188,6 +226,7 @@ function createDashboardWindow(): void {
     dashboardWin?.focus();
   });
 
+  dashboardWin.on('close', protectClass);
   dashboardWin.on('closed', () => {
     dashboardWin = null;
     if (overlayWin && !overlayWin.isDestroyed()) {
@@ -246,6 +285,7 @@ function createOverlayWindow(displayId: number): void {
 
   overlayWin.loadFile(getIndexHtmlPath(), { hash: '/overlay' });
 
+  overlayWin.on('close', protectClass);
   overlayWin.on('closed', () => {
     overlayWin = null;
     liveCaptionService?.stop(true);
@@ -434,23 +474,55 @@ function setupIpcHandlers(): void {
     finally { deploying = false; }
   });
   ipcMain.handle('displays:get', () => getDisplaysList());
+  ipcMain.handle('session:recoverable', (event) => {
+    requireDashboard(event);
+    return !classroomServer.hasActiveResources() && fs.existsSync(recoveryFile);
+  });
   ipcMain.handle('session:get', () => classroomServer.getSnapshot());
 
   ipcMain.handle(
     'session:start',
     async (
-      _event,
-      { className, roster, displayId, profile }: { profile: string; className: string; roster: string[]; displayId: number }
+      event,
+      { className, roster, displayId, profile, resume }: { profile: string; className: string; roster: string[]; displayId: number; resume?: boolean }
     ) => {
-      if (deploying) throw Error('部署中，請稍候。');
-      settingsStore.update({
-        defaultClassName: className,
-        defaultRoster: roster,
-      });
+      requireDashboard(event);
+      if (deploying || opening || classroomServer.hasActiveResources()) throw Error('課堂或部署進行中，請稍候。');
+      const saved = resume ? readRecovery() : undefined;
+      if (resume && !saved) throw Error('沒有可接續的課堂。');
+      opening = true;
+      let snapshot: SessionSnapshot;
+      try {
+        snapshot = await classroomServer.startSession(className, roster, profile, saved);
+      } finally {
+        opening = false;
+      }
+      if (!snapshot.isRunning) {
+        if (resume) fs.rmSync(recoveryFile, { force: true });
+        throw Error('原課堂已結束或到期。');
+      }
+      recordEvent(resume ? 'resumed' : 'started');
+      if (!resume) {
+        try {
+          const data = { room: snapshot.sessionId, code: snapshot.connection.roomCode, api: profile.trim().split('\n')[0] };
+          fs.writeFileSync(recoveryFile + '.tmp', safeStorage.encryptString(JSON.stringify(data)));
+          fs.renameSync(recoveryFile + '.tmp', recoveryFile);
+        } catch {
+          recordEvent('recovery-write-error');
+          dialog.showErrorBox('SOIL Class', '無法儲存接續資料。本次仍可上課，但退出後可能無法接續。');
+        }
+      }
+      if (!resume) {
+        try { settingsStore.update({ defaultClassName: className, defaultRoster: roster }); }
+        catch { recordEvent('settings-write-error'); }
+      }
       autoScoredRounds.clear();
-      const snapshot = await classroomServer.startSession(className, roster, profile);
       transcriptSessionId = snapshot.sessionId || classroomServer.getActiveContext()?.roomId || '';
-      transcriptRecorder.resetForSession(transcriptSessionId, className);
+      transcriptRecorder.resetForSession(transcriptSessionId, snapshot.courseName);
+      if (resume) {
+        try { transcriptRecorder.restoreBackup(); }
+        catch { recordEvent('transcript-read-error'); dialog.showErrorBox('SOIL Class', '原逐字稿備份讀取失敗。'); }
+      }
       createOverlayWindow(displayId);
 
       // 單螢幕時自動將主視窗縮小讓出簡報畫面
@@ -797,12 +869,35 @@ function setupIpcHandlers(): void {
 }
 
 app.setName('SOIL Class');
+if (!app.requestSingleInstanceLock()) app.exit(0);
+app.on('second-instance', () => {
+  if (dashboardWin && !dashboardWin.isDestroyed()) {
+    dashboardWin.restore();
+    dashboardWin.focus();
+  }
+});
 
 app.whenReady().then(() => {
   const dataDir = path.join(app.getPath('userData'), 'data');
   settingsStore = new SettingsStore(dataDir);
   registerDrawingKey(() => dashboardWin, getIndexHtmlPath(), dataDir);
-  classroomServer = new CloudClass(broadcastSnapshotToWindows);
+  recoveryFile = path.join(dataDir, 'active-class.enc');
+  recordEvent('launch');
+  setInterval(() => { if (classroomServer.hasActiveResources()) recordEvent('active'); }, 60000).unref();
+  app.on('render-process-gone', (_event, view, details) =>
+    recordEvent('renderer-' + (view === dashboardWin?.webContents ? 'dashboard' : 'other') + '-' + details.reason + '-' + details.exitCode));
+  app.on('child-process-gone', (_event, details) => recordEvent(details.type + '-' + details.reason + '-' + details.exitCode));
+  classroomServer = new CloudClass((snapshot) => {
+    if (!snapshot.isRunning && !opening) {
+      recordEvent('session-ended');
+      try { fs.rmSync(recoveryFile, { force: true }); } catch { recordEvent('recovery-clear-error'); }
+      if (overlayWin && !overlayWin.isDestroyed()) {
+        closeOverlayWindow();
+        dashboardWin?.restore();
+      }
+    }
+    broadcastSnapshotToWindows(snapshot);
+  });
   transcriptRecorder = new TranscriptRecorder(broadcastTranscriptStatus, { dataDir });
   liveCaptionService = new LiveCaptionService(broadcastCaptionUpdate, {
     onCompletedSegment: (seg) => transcriptRecorder.appendLiveSegment(seg),
@@ -868,6 +963,8 @@ let isQuitting = false;
 
 app.on('before-quit', (event) => {
   if (isQuitting) return;
+  if (!leaving && classroomServer?.hasActiveResources()) return protectClass(event);
+  recordEvent('quitting');
   isQuitting = true;
   liveCaptionService?.stop(true);
   transcriptRecorder?.setMode('off');
@@ -875,17 +972,18 @@ app.on('before-quit', (event) => {
 
   if (classroomServer && classroomServer.hasActiveResources()) {
     event.preventDefault();
-    const hardExit = setTimeout(() => app.exit(0), 8000);
-    classroomServer
-      .stopSession()
+    const hardExit = setTimeout(() => { recordEvent('exit-timeout'); app.exit(0); }, 8000);
+    transcriptRecorder.flushAndStop(6000)
       .catch(() => {})
       .finally(() => {
         clearTimeout(hardExit);
+        recordEvent('exit-preserving-room');
         app.exit(0);
       });
   }
 });
 
+app.on('will-quit', () => recordEvent('will-quit'));
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit();

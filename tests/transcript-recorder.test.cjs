@@ -100,6 +100,13 @@ async function run() {
     // Verify local backup file exists
     const backupPath = path.join(tmpDir, 'last-transcript.json');
     assert.ok(fs.existsSync(backupPath));
+    const recovered = new TranscriptRecorder(() => {}, { dataDir: tmpDir });
+    recovered.resetForSession('different-room', 'QA');
+    recovered.restoreBackup();
+    assert.deepEqual(recovered.getSegments(), []);
+    recovered.resetForSession('room-001', 'QA');
+    recovered.restoreBackup();
+    assert.deepEqual(recovered.getSegments(), allSegments);
 
     // 3. Export with transcripts -> .xlsx (7 sheets), .html (timeline), .md (interleaved)
     const exportDir = path.join(tmpDir, 'exports');

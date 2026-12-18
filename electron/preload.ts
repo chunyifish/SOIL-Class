@@ -40,7 +40,9 @@ export interface SoilAPI {
   drawingKey: (action: 'load' | 'save' | 'clear', value?: string) => Promise<string>;
   getDisplays: () => Promise<DisplayInfo[]>;
   getSession: () => Promise<SessionSnapshot>;
+  canResume: () => Promise<boolean>;
   startSession: (params: {
+    resume?: boolean;
     profile: string;
     className: string;
     roster: string[];
@@ -120,6 +122,7 @@ const api: SoilAPI = {
   getDisplays: () => ipcRenderer.invoke('displays:get'),
   drawingKey: (action, value) => ipcRenderer.invoke('drawing:key', action, value),
   getSession: () => ipcRenderer.invoke('session:get'),
+  canResume: () => ipcRenderer.invoke('session:recoverable'),
   startSession: (params) => ipcRenderer.invoke('session:start', params),
   stopSession: () => ipcRenderer.invoke('session:stop'),
   captureScreen: (displayId) => ipcRenderer.invoke('screen:capture', displayId),
