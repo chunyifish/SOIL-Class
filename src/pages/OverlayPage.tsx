@@ -351,6 +351,12 @@ export const OverlayPage: React.FC = () => {
           visible={showResults && Boolean(session.activeQuestion) && !croppedUrl}
           activeQuestion={session.activeQuestion}
           participantCount={connectedCount}
+          onAwardPoints={async (studentId, points, reason) => {
+            await window.soilAPI?.awardPoints(studentId, points, reason);
+          }}
+          onAwardPointsBatch={async (items) => {
+            await window.soilAPI?.awardPointsBatch(items);
+          }}
           onMinimize={() => {
             pointerOverInteractiveRef.current = false;
             setShowResults(false);

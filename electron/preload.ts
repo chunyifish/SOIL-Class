@@ -61,6 +61,9 @@ export interface SoilAPI {
   toggleCorrectAnswer: () => Promise<SessionSnapshot>;
   toggleDanmaku: (opts: { enabled?: boolean; anonymous?: boolean }) => Promise<SessionSnapshot>;
   awardPoints: (studentId: string, points: number, reason?: string) => Promise<SessionSnapshot>;
+  awardPointsBatch: (
+    items: Array<{ studentId: string; points: number; reason: string }>
+  ) => Promise<SessionSnapshot>;
   muteStudent: (studentId: string, muted: boolean) => Promise<SessionSnapshot>;
   listPendingSessions: (profile: string) => Promise<PendingCloudSession[]>;
   exportAndCleanupSession: (opts: {
@@ -136,6 +139,8 @@ const api: SoilAPI = {
   toggleDanmaku: (opts) => ipcRenderer.invoke('session:toggleDanmaku', opts),
   awardPoints: (studentId, points, reason) =>
     ipcRenderer.invoke('session:awardPoints', { studentId, points, reason }),
+  awardPointsBatch: (items) =>
+    ipcRenderer.invoke('session:awardPointsBatch', { items }),
   muteStudent: (studentId, muted) =>
     ipcRenderer.invoke('session:muteStudent', { studentId, muted }),
   listPendingSessions: (profile) => ipcRenderer.invoke('session:listPending', profile),

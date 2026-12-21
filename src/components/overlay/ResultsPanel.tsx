@@ -1,6 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  Check,
+  ChevronDown,
+  ChevronUp,
   GripVertical,
   Image as ImageIcon,
   Lightbulb,
@@ -10,7 +13,9 @@ import {
   Minus,
   Play,
   RotateCcw,
+  Shuffle,
   Sparkles,
+  Users,
   X,
 } from 'lucide-react';
 import {
@@ -28,10 +33,238 @@ interface ResultsPanelProps {
   onMinimize: () => void;
   onHoverChange: (hovering: boolean) => void;
   onDragStateChange?: (dragging: boolean) => void;
+  onAwardPoints?: (studentId: string, points: number, reason?: string) => Promise<void>;
+  onAwardPointsBatch?: (
+    items: Array<{ studentId: string; points: number; reason: string }>
+  ) => Promise<void>;
   readOnly?: boolean;
   drawingResponseCount?: number;
   drawingNavigation?: React.ReactNode;
 }
+
+interface FollowUpStudent {
+  studentId: string;
+  studentName: string;
+}
+
+function uniqueStudents(list: FollowUpStudent[]): FollowUpStudent[] {
+  const seen = new Set<string>();
+  const result: FollowUpStudent[] = [];
+  for (const item of list) {
+    if (!item.studentId || seen.has(item.studentId)) continue;
+    seen.add(item.studentId);
+    result.push({ studentId: item.studentId, studentName: item.studentName });
+  }
+  return result;
+}
+
+const SINGLE_AWARD_OPTIONS = [2, 5];
+const BATCH_AWARD_OPTIONS = [1, 2, 5];
+
+interface FollowUpDrawerProps {
+  groupKey: string;
+  label: string;
+  reason: string;
+  students: FollowUpStudent[];
+  selectedStudentId: string | null;
+  pickedStudentId: string | null;
+  askedIds: Set<string>;
+  batchAwardedPoints?: number;
+  busyKey: string | null;
+  notice: string;
+  readOnly: boolean;
+  onSelectStudent: (studentId: string | null) => void;
+  onPickRandom: () => void;
+  onToggleAsked: (studentId: string) => void;
+  onSingleAward?: (student: FollowUpStudent, points: number, reason: string) => Promise<void>;
+  onBatchAward?: (
+    groupKey: string,
+    students: FollowUpStudent[],
+    points: number,
+    reason: string
+  ) => Promise<void>;
+  onClose?: () => void;
+}
+
+const FollowUpDrawer: React.FC<FollowUpDrawerProps> = ({
+  groupKey,
+  label,
+  reason,
+  students,
+  selectedStudentId,
+  pickedStudentId,
+  askedIds,
+  batchAwardedPoints,
+  busyKey,
+  notice,
+  readOnly,
+  onSelectStudent,
+  onPickRandom,
+  onToggleAsked,
+  onSingleAward,
+  onBatchAward,
+  onClose,
+}) => {
+  const focusedStudent = students.find((s) => s.studentId === selectedStudentId) || null;
+  const isPickedFocus = Boolean(focusedStudent && focusedStudent.studentId === pickedStudentId);
+  const canSingleAward = !readOnly && Boolean(onSingleAward);
+  const canBatchAward = !readOnly && Boolean(onBatchAward) && students.length > 0;
+  const isBusy = busyKey !== null;
+
+  return (
+    <div
+      className="border-t border-outline-variant/45 bg-surface/95 px-5 py-3.5 space-y-3"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-on-surface">
+            <Users className="w-3.5 h-3.5 text-primary shrink-0" />
+            <span>{label}</span>
+            <span className="rounded-full bg-surface-container text-on-surface-variant px-2 py-0.5 text-[11px] font-semibold">
+              {students.length} 人
+            </span>
+          </span>
+
+          <button
+            type="button"
+            disabled={students.length === 0}
+            onClick={onPickRandom}
+            className="inline-flex items-center gap-1 rounded-full bg-primary hover:bg-primary-container disabled:opacity-40 text-white px-3 py-1 text-xs font-semibold transition"
+          >
+            <Shuffle className="w-3 h-3" />
+            抽 1 位
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {canBatchAward &&
+            (batchAwardedPoints ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-secondary-container/75 border border-secondary/30 text-on-secondary-container px-2.5 py-1 text-[11px] font-semibold">
+                <Check className="w-3 h-3" />
+                已全員 +{batchAwardedPoints} 分
+              </span>
+            ) : (
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="text-[11px] text-on-surface-variant font-medium mr-0.5">
+                  整組加分：
+                </span>
+                {BATCH_AWARD_OPTIONS.map((pts) => (
+                  <button
+                    key={pts}
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => void onBatchAward?.(groupKey, students, pts, reason)}
+                    className="rounded-full bg-surface-lowest hover:bg-primary hover:text-white hover:border-primary border border-outline-variant/80 text-primary px-2.5 py-0.5 text-[11px] font-semibold transition disabled:opacity-40"
+                  >
+                    {busyKey === `batch:${groupKey}:${pts}` ? '加分中…' : `+${pts}`}
+                  </button>
+                ))}
+              </div>
+            ))}
+
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1 rounded-full hover:bg-surface-container text-outline hover:text-on-surface"
+              title="收起名單"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {focusedStudent && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-secondary-container/45 border border-secondary/30 px-3.5 py-2.5">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary text-white px-2.5 py-0.5 text-[11px] font-semibold shrink-0">
+              {isPickedFocus && <Sparkles className="w-3 h-3" />}
+              {isPickedFocus ? '抽中' : '目前'}
+            </span>
+            <span className="text-base font-bold text-on-surface truncate">
+              {focusedStudent.studentName}
+            </span>
+            <button
+              type="button"
+              onClick={() => onToggleAsked(focusedStudent.studentId)}
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-medium border transition shrink-0 ${
+                askedIds.has(focusedStudent.studentId)
+                  ? 'bg-primary/12 border-primary/35 text-primary font-semibold'
+                  : 'bg-surface-lowest border-outline-variant/70 text-on-surface-variant hover:bg-surface-container'
+              }`}
+            >
+              <Check className="w-3 h-3" />
+              {askedIds.has(focusedStudent.studentId) ? '已追問' : '標記已問'}
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {canSingleAward && (
+              <>
+                <span className="text-[11px] text-primary font-medium">順手加分：</span>
+                {SINGLE_AWARD_OPTIONS.map((pts) => (
+                  <button
+                    key={pts}
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => void onSingleAward?.(focusedStudent, pts, `${reason}（追問回答）`)}
+                    className="rounded-full bg-primary hover:bg-primary-container text-white px-2.5 py-1 text-xs font-semibold transition disabled:opacity-40"
+                  >
+                    {busyKey === `single:${focusedStudent.studentId}:${pts}` ? '…' : `+${pts} 分`}
+                  </button>
+                ))}
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => onSelectStudent(null)}
+              className="p-1 rounded-full hover:bg-black/5 text-outline hover:text-on-surface"
+              title="關閉單人操作"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {notice && (
+        <div className="text-[11px] font-semibold text-primary flex items-center gap-1">
+          <Check className="w-3 h-3 shrink-0" />
+          <span>{notice}</span>
+        </div>
+      )}
+
+      {students.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto pr-1">
+          {students.map((s) => {
+            const isSelected = s.studentId === selectedStudentId;
+            const isAsked = askedIds.has(s.studentId);
+            return (
+              <button
+                key={s.studentId}
+                type="button"
+                onClick={() => onSelectStudent(isSelected ? null : s.studentId)}
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium border transition ${
+                  isSelected
+                    ? 'bg-primary text-white border-primary shadow-xs font-semibold'
+                    : isAsked
+                    ? 'bg-surface-container/70 text-outline border-outline-variant/50 line-through decoration-outline/60'
+                    : 'bg-surface-lowest hover:bg-primary/8 hover:border-primary/40 text-on-surface border-outline-variant/70'
+                }`}
+                title={isAsked ? '已追問過（點擊可再次操作或取消標記）' : '點擊可標記已問過或順手加分'}
+              >
+                {isAsked && <Check className="w-3 h-3 shrink-0" />}
+                <span>{s.studentName}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 const TRUE_FALSE_LETTERS = ['O', 'X'];
@@ -104,6 +337,8 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
   onMinimize,
   onHoverChange,
   onDragStateChange,
+  onAwardPoints,
+  onAwardPointsBatch,
   readOnly = false,
   drawingResponseCount,
   drawingNavigation,
@@ -117,6 +352,15 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
   const [summaryError, setSummaryError] = useState('');
   const [showPinNames, setShowPinNames] = useState(true);
   const [isFullscreenSize, setIsFullscreenSize] = useState(false);
+  const [expandedMcqIndices, setExpandedMcqIndices] = useState<Record<number, boolean>>({});
+  const [selectedWordKey, setSelectedWordKey] = useState<string | null>(null);
+  const [selectedStudentByGroup, setSelectedStudentByGroup] = useState<Record<string, string | null>>({});
+  const [pickedStudentByGroup, setPickedStudentByGroup] = useState<Record<string, string | null>>({});
+  const [askedIds, setAskedIds] = useState<Set<string>>(() => new Set());
+  const [batchAwardedByGroup, setBatchAwardedByGroup] = useState<Record<string, number>>({});
+  const [awardBusyKey, setAwardBusyKey] = useState<string | null>(null);
+  const [awardNotice, setAwardNotice] = useState<{ groupKey: string; text: string } | null>(null);
+  const noticeTimerRef = useRef<number | null>(null);
   const { dragHandleProps, transformStyle, isDragging, resetPosition } = useDraggable(
     visible,
     onDragStateChange
@@ -131,9 +375,98 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
   }, [activeQId]);
 
   useEffect(() => {
+    setSpotlightText(null);
     setSpotlightDrawingId(null);
     setDrawingLimit(DRAWINGS_PER_BATCH);
+    setExpandedMcqIndices({});
+    setSelectedWordKey(null);
+    setSelectedStudentByGroup({});
+    setPickedStudentByGroup({});
+    setAskedIds(new Set());
+    setBatchAwardedByGroup({});
+    setAwardBusyKey(null);
+    setAwardNotice(null);
   }, [activeQId, activeRound]);
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+    };
+  }, []);
+
+  const flashNotice = (groupKey: string, text: string) => {
+    setAwardNotice({ groupKey, text });
+    if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = window.setTimeout(() => {
+      setAwardNotice((prev) => (prev?.groupKey === groupKey && prev.text === text ? null : prev));
+    }, 2600);
+  };
+
+  const toggleAsked = (studentId: string) => {
+    setAskedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(studentId)) next.delete(studentId);
+      else next.add(studentId);
+      return next;
+    });
+  };
+
+  const handlePickRandom = (groupKey: string, students: FollowUpStudent[]) => {
+    if (students.length === 0) return;
+    const unasked = students.filter((s) => !askedIds.has(s.studentId));
+    const pool = unasked.length > 0 ? unasked : students;
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    setPickedStudentByGroup((prev) => ({ ...prev, [groupKey]: chosen.studentId }));
+    setSelectedStudentByGroup((prev) => ({ ...prev, [groupKey]: chosen.studentId }));
+  };
+
+  const handleSingleAward = async (
+    groupKey: string,
+    student: FollowUpStudent,
+    points: number,
+    reason: string
+  ) => {
+    if (readOnly || !onAwardPoints) return;
+    setAwardBusyKey(`single:${student.studentId}:${points}`);
+    try {
+      await onAwardPoints(student.studentId, points, reason);
+      setAskedIds((prev) => {
+        const next = new Set(prev);
+        next.add(student.studentId);
+        return next;
+      });
+      flashNotice(groupKey, `已給 ${student.studentName} +${points} 分`);
+    } catch {
+      flashNotice(groupKey, `加分失敗，請稍後再試`);
+    } finally {
+      setAwardBusyKey(null);
+    }
+  };
+
+  const handleBatchAward = async (
+    groupKey: string,
+    students: FollowUpStudent[],
+    points: number,
+    reason: string
+  ) => {
+    if (readOnly || !onAwardPointsBatch || students.length === 0) return;
+    if (batchAwardedByGroup[groupKey]) return;
+    setAwardBusyKey(`batch:${groupKey}:${points}`);
+    try {
+      const items = students.map((s) => ({
+        studentId: s.studentId,
+        points,
+        reason,
+      }));
+      await onAwardPointsBatch(items);
+      setBatchAwardedByGroup((prev) => ({ ...prev, [groupKey]: points }));
+      flashNotice(groupKey, `已為 ${students.length} 位同學各 +${points} 分`);
+    } catch {
+      flashNotice(groupKey, `批次加分失敗，請稍後再試`);
+    } finally {
+      setAwardBusyKey(null);
+    }
+  };
 
   const handleSummarize = async () => {
     setSummarizing(true);
@@ -151,16 +484,32 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
 
   const wordCloudItems = useMemo(() => {
     if (!activeQuestion || activeQuestion.question.type !== 'wordcloud') return [];
-    const map = new Map<string, { label: string; count: number }>();
+    const map = new Map<
+      string,
+      { key: string; label: string; count: number; students: FollowUpStudent[] }
+    >();
     for (const r of activeQuestion.textResponses) {
       const normalized = r.text.trim().toLowerCase();
       if (!normalized) continue;
       const existing = map.get(normalized);
-      if (existing) existing.count++;
-      else map.set(normalized, { label: r.text.trim(), count: 1 });
+      if (existing) {
+        existing.count++;
+        if (r.studentId && !existing.students.some((s) => s.studentId === r.studentId)) {
+          existing.students.push({ studentId: r.studentId, studentName: r.studentName });
+        }
+      } else {
+        map.set(normalized, {
+          key: normalized,
+          label: r.text.trim(),
+          count: 1,
+          students: r.studentId ? [{ studentId: r.studentId, studentName: r.studentName }] : [],
+        });
+      }
     }
     return Array.from(map.values()).sort((a, b) => b.count - a.count);
   }, [activeQuestion]);
+
+  const selectedWordItem = wordCloudItems.find((item) => item.key === selectedWordKey) || null;
 
   if (!visible || !activeQuestion) return null;
 
@@ -458,76 +807,163 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
           ) : question.type === 'mcq' ? (
             <div className="space-y-4">
               {(question.options || ['A', 'B', 'C', 'D']).map((opt, idx) => {
+                const optionStudents = uniqueStudents(
+                  mcqResponses
+                    .filter((r) => r.selectedIndices.includes(idx))
+                    .map((r) => ({ studentId: r.studentId, studentName: r.studentName }))
+                );
                 const count = mcqResponses.filter((r) => r.selectedIndices.includes(idx)).length;
                 const total = mcqResponses.length || 1;
                 const pct = mcqResponses.length > 0 ? Math.round((count / total) * 100) : 0;
                 const isCorrect = Boolean(question.correctIndices?.includes(idx));
                 const highlightCorrect = showCorrectAnswer && isCorrect;
+                const optionLetter = question.isTrueFalse
+                  ? TRUE_FALSE_LETTERS[idx] || String(idx + 1)
+                  : OPTION_LETTERS[idx] || String(idx + 1);
+                const groupKey = `mcq:${idx}`;
+                const isExpanded = Boolean(expandedMcqIndices[idx]) && optionStudents.length > 0;
 
                 return (
                   <div
                     key={idx}
-                    className={`relative overflow-hidden rounded-2xl border transition-all ${
+                    className={`overflow-hidden rounded-2xl border transition-all ${
                       highlightCorrect
-                        ? 'border-primary bg-primary/12'
-                        : 'border-outline-variant/60 bg-surface-low/80'
+                        ? 'border-primary ring-1 ring-primary/30 bg-primary/[0.04]'
+                        : isExpanded
+                        ? 'border-primary/50 bg-surface-lowest shadow-sm'
+                        : 'border-outline-variant/75 bg-surface-lowest'
                     }`}
                   >
-                    {/* Embedded Progress Fill */}
-                    <div
-                      className={`absolute inset-y-0 left-0 transition-all duration-500 ${
-                        highlightCorrect ? 'bg-primary' : 'bg-surface-container'
+                    <button
+                      type="button"
+                      disabled={optionStudents.length === 0}
+                      onClick={() =>
+                        setExpandedMcqIndices((prev) => ({
+                          ...prev,
+                          [idx]: !prev[idx],
+                        }))
+                      }
+                      className={`relative block w-full text-left overflow-hidden ${
+                        optionStudents.length > 0
+                          ? 'cursor-pointer hover:brightness-[0.985]'
+                          : 'cursor-default'
                       }`}
-                      style={{ width: `${pct}%` }}
-                    />
-
-                    <div className="relative z-10 flex items-center justify-between gap-4 px-5 py-4">
-                      <div className="flex items-center gap-4 min-w-0">
-                        <span
-                          className={`w-10 h-10 rounded-full flex items-center justify-center font-label font-bold text-base shrink-0 ${
-                            highlightCorrect
-                              ? 'bg-white text-primary'
-                              : 'bg-surface-lowest text-on-surface-variant border border-outline-variant/50'
-                          }`}
-                        >
-                          {question.isTrueFalse
-                            ? TRUE_FALSE_LETTERS[idx] || idx + 1
-                            : OPTION_LETTERS[idx] || idx + 1}
-                        </span>
-                        <span
-                          className={`text-lg sm:text-xl font-semibold ${
-                            highlightCorrect && pct >= 30 ? 'text-white' : 'text-on-surface'
-                          }`}
-                        >
-                          {opt}
-                        </span>
-                        {highlightCorrect && (
-                          <span className="rounded-full bg-white text-primary px-3 py-1 text-xs font-bold shrink-0 shadow-xs">
-                            正解
-                          </span>
-                        )}
-                      </div>
-
+                      title={
+                        optionStudents.length > 0
+                          ? isExpanded
+                            ? '點擊收起此選項名單'
+                            : '點擊查看選擇此選項的同學、抽 1 位或整組加分'
+                          : undefined
+                      }
+                    >
+                      {/* Embedded Progress Fill */}
                       <div
-                        className={`font-label text-base sm:text-lg shrink-0 ${
-                          highlightCorrect ? 'font-bold text-primary' : 'font-semibold text-on-surface-variant'
+                        className={`absolute inset-y-0 left-0 transition-all duration-500 ${
+                          highlightCorrect ? 'bg-primary/18' : 'bg-primary/12'
                         }`}
-                      >
-                        <span
-                          className={
-                            highlightCorrect && pct >= 85 ? 'text-white' : undefined
-                          }
+                        style={{ width: `${pct}%` }}
+                      />
+
+                      <div className="relative z-10 flex items-center justify-between gap-4 px-5 pt-4 pb-3.5">
+                        <div className="flex items-center gap-4 min-w-0">
+                          <span
+                            className={`w-10 h-10 rounded-full flex items-center justify-center font-label font-bold text-base shrink-0 ${
+                              highlightCorrect
+                                ? 'bg-primary text-white shadow-xs'
+                                : count > 0
+                                ? 'bg-primary/14 text-primary border border-primary/25'
+                                : 'bg-surface-low text-on-surface-variant border border-outline-variant/60'
+                            }`}
+                          >
+                            {optionLetter}
+                          </span>
+                          <span
+                            className={`text-lg sm:text-xl font-semibold ${
+                              highlightCorrect ? 'text-primary' : 'text-on-surface'
+                            }`}
+                          >
+                            {opt}
+                          </span>
+                          {highlightCorrect && (
+                            <span className="rounded-full bg-primary text-white px-3 py-1 text-xs font-bold shrink-0 shadow-xs">
+                              正解
+                            </span>
+                          )}
+                        </div>
+
+                        <div
+                          className={`flex items-center gap-2 font-label text-base sm:text-lg shrink-0 ${
+                            highlightCorrect
+                              ? 'font-bold text-primary'
+                              : count > 0
+                              ? 'font-semibold text-primary'
+                              : 'font-medium text-on-surface-variant'
+                          }`}
                         >
-                          {previousRound?.mcqOptionCounts
-                            ? `上輪 ${previousRound.mcqOptionCounts[idx] ?? 0} → `
-                            : ''}
-                          {count} 人（{pct}%）
-                        </span>
+                          <span>
+                            {previousRound?.mcqOptionCounts
+                              ? `上輪 ${previousRound.mcqOptionCounts[idx] ?? 0} → `
+                              : ''}
+                            {count} 人（{pct}%）
+                          </span>
+                          {optionStudents.length > 0 &&
+                            (isExpanded ? (
+                              <ChevronUp className="w-4 h-4 opacity-70" />
+                            ) : (
+                              <ChevronDown className="w-4 h-4 opacity-70" />
+                            ))}
+                        </div>
                       </div>
-                    </div>
+
+                      {/* Clear Bottom Bar Chart Track */}
+                      <div className="relative z-10 h-2 w-full bg-surface-container">
+                        <div
+                          className={`h-full transition-all duration-500 ${
+                            highlightCorrect ? 'bg-primary' : 'bg-primary/65'
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </button>
+
+                    {isExpanded && (
+                      <FollowUpDrawer
+                        groupKey={groupKey}
+                        label={`選項 ${optionLetter}`}
+                        reason={`選項 ${optionLetter} 加分`}
+                        students={optionStudents}
+                        selectedStudentId={selectedStudentByGroup[groupKey] ?? null}
+                        pickedStudentId={pickedStudentByGroup[groupKey] ?? null}
+                        askedIds={askedIds}
+                        batchAwardedPoints={batchAwardedByGroup[groupKey]}
+                        busyKey={awardBusyKey}
+                        notice={awardNotice?.groupKey === groupKey ? awardNotice.text : ''}
+                        readOnly={readOnly}
+                        onSelectStudent={(studentId) =>
+                          setSelectedStudentByGroup((prev) => ({ ...prev, [groupKey]: studentId }))
+                        }
+                        onPickRandom={() => handlePickRandom(groupKey, optionStudents)}
+                        onToggleAsked={toggleAsked}
+                        onSingleAward={
+                          onAwardPoints
+                            ? (student, pts, reason) =>
+                                handleSingleAward(groupKey, student, pts, reason)
+                            : undefined
+                        }
+                        onBatchAward={onAwardPointsBatch ? handleBatchAward : undefined}
+                      />
+                    )}
                   </div>
                 );
               })}
+
+              {mcqResponses.length > 0 && (
+                <div className="text-center text-xs text-outline">
+                  {readOnly
+                    ? '點擊任一選項可查看名單或隨機抽 1 位同學'
+                    : '點擊任一選項可展開名單、隨機抽 1 位追問或整組加分'}
+                </div>
+              )}
 
               {showCorrectAnswer && question.explanation && (
                 <div className="mt-4 rounded-2xl bg-secondary-container/45 border border-secondary/25 px-5 py-4 text-base text-on-surface leading-relaxed">
@@ -542,25 +978,83 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
                 等待學生輸入關鍵字中...
               </div>
             ) : (
-              <div className="flex flex-wrap items-center justify-center gap-4 py-10">
-                {wordCloudItems.map((item, idx) => {
-                  const ratio = item.count / maxWordCount;
-                  const fontSize = Math.round(24 + ratio * 44);
-                  return (
-                    <span
-                      key={item.label}
-                      className={`inline-flex items-baseline gap-2 rounded-full border px-5 py-2 font-semibold transition-all ${
-                        CLOUD_PALETTE[idx % CLOUD_PALETTE.length]
-                      }`}
-                      style={{ fontSize: `${fontSize}px`, lineHeight: 1.25 }}
-                    >
-                      <span>{item.label}</span>
-                      {item.count > 1 && (
-                        <span className="text-sm opacity-65">×{item.count}</span>
-                      )}
-                    </span>
-                  );
-                })}
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-center gap-4 py-8">
+                  {wordCloudItems.map((item, idx) => {
+                    const ratio = item.count / maxWordCount;
+                    const fontSize = Math.round(24 + ratio * 44);
+                    const isSelected = item.key === selectedWordKey;
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        onClick={() =>
+                          setSelectedWordKey((prev) => (prev === item.key ? null : item.key))
+                        }
+                        className={`inline-flex items-baseline gap-2 rounded-full border px-5 py-2 font-semibold transition-all cursor-pointer ${
+                          CLOUD_PALETTE[idx % CLOUD_PALETTE.length]
+                        } ${
+                          isSelected
+                            ? 'ring-2 ring-primary ring-offset-2 scale-[1.03] shadow-sm'
+                            : 'hover:scale-[1.03] hover:shadow-xs'
+                        }`}
+                        style={{ fontSize: `${fontSize}px`, lineHeight: 1.25 }}
+                        title="點擊查看輸入此關鍵字的同學、抽 1 位或整組加分"
+                      >
+                        <span>{item.label}</span>
+                        {item.count > 1 && (
+                          <span className="text-sm opacity-65">×{item.count}</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {selectedWordItem ? (
+                  <div className="rounded-2xl border border-primary/40 overflow-hidden shadow-sm">
+                    <FollowUpDrawer
+                      groupKey={`wc:${selectedWordItem.key}`}
+                      label={`關鍵字「${selectedWordItem.label}」`}
+                      reason={`文字雲「${selectedWordItem.label}」加分`}
+                      students={selectedWordItem.students}
+                      selectedStudentId={selectedStudentByGroup[`wc:${selectedWordItem.key}`] ?? null}
+                      pickedStudentId={pickedStudentByGroup[`wc:${selectedWordItem.key}`] ?? null}
+                      askedIds={askedIds}
+                      batchAwardedPoints={batchAwardedByGroup[`wc:${selectedWordItem.key}`]}
+                      busyKey={awardBusyKey}
+                      notice={
+                        awardNotice?.groupKey === `wc:${selectedWordItem.key}`
+                          ? awardNotice.text
+                          : ''
+                      }
+                      readOnly={readOnly}
+                      onSelectStudent={(studentId) =>
+                        setSelectedStudentByGroup((prev) => ({
+                          ...prev,
+                          [`wc:${selectedWordItem.key}`]: studentId,
+                        }))
+                      }
+                      onPickRandom={() =>
+                        handlePickRandom(`wc:${selectedWordItem.key}`, selectedWordItem.students)
+                      }
+                      onToggleAsked={toggleAsked}
+                      onSingleAward={
+                        onAwardPoints
+                          ? (student, pts, reason) =>
+                              handleSingleAward(`wc:${selectedWordItem.key}`, student, pts, reason)
+                          : undefined
+                      }
+                      onBatchAward={onAwardPointsBatch ? handleBatchAward : undefined}
+                      onClose={() => setSelectedWordKey(null)}
+                    />
+                  </div>
+                ) : (
+                  <div className="text-center text-xs text-outline">
+                    {readOnly
+                      ? '點擊任一關鍵字可查看輸入同學或隨機抽 1 位'
+                      : '點擊任一關鍵字可展開名單、隨機抽 1 位追問或整組加分'}
+                  </div>
+                )}
               </div>
             )
           ) : question.type === 'short_answer' ? (
@@ -570,22 +1064,39 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {textResponses.map((r) => (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => setSpotlightText(r)}
-                    className="text-left rounded-2xl bg-surface hover:bg-primary/5 border border-outline-variant/60 hover:border-primary/50 p-5 transition group flex flex-col justify-between gap-4"
-                  >
-                    <p className="text-base sm:text-lg text-on-surface leading-relaxed whitespace-pre-wrap break-words">
-                      {r.text}
-                    </p>
-                    <div className="flex items-center justify-between text-xs text-outline">
-                      <span className="font-semibold text-primary text-sm">{r.studentName}</span>
-                      <Maximize2 className="w-4 h-4 opacity-0 group-hover:opacity-100 transition" />
-                    </div>
-                  </button>
-                ))}
+                {textResponses.map((r) => {
+                  const isAsked = askedIds.has(r.studentId);
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => setSpotlightText(r)}
+                      className={`text-left rounded-2xl border p-5 transition group flex flex-col justify-between gap-4 ${
+                        isAsked
+                          ? 'bg-surface/70 border-primary/25 hover:border-primary/50'
+                          : 'bg-surface hover:bg-primary/5 border-outline-variant/60 hover:border-primary/50'
+                      }`}
+                    >
+                      <p className="text-base sm:text-lg text-on-surface leading-relaxed whitespace-pre-wrap break-words">
+                        {r.text}
+                      </p>
+                      <div className="flex items-center justify-between gap-2 text-xs text-outline">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="font-semibold text-primary text-sm truncate">
+                            {r.studentName}
+                          </span>
+                          {isAsked && (
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[10px] font-semibold shrink-0">
+                              <Check className="w-2.5 h-2.5" />
+                              已追問
+                            </span>
+                          )}
+                        </div>
+                        <Maximize2 className="w-4 h-4 opacity-0 group-hover:opacity-100 transition shrink-0" />
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             )
           ) : question.type === 'pin' ? (
@@ -649,20 +1160,35 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
                     : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
                 }`}
               >
-                {drawingResponses.slice(0, drawingLimit).map((d) => (
-                  <button
-                    key={d.studentId}
-                    type="button"
-                    onClick={() => setSpotlightDrawingId(d.studentId)}
-                    className="rounded-2xl overflow-hidden bg-surface border border-outline-variant/60 hover:border-primary transition group text-left shadow-sm"
-                  >
-                    <DrawingArtwork drawing={d} backgroundUrl={activeQuestion.screenshotDataUrl} preview />
-                    <div className="px-4 py-3 flex items-center justify-between text-sm border-t border-outline-variant/40">
-                      <span className="font-semibold text-primary">{d.studentName}</span>
-                      <span className="text-outline group-hover:text-on-surface">點此全螢幕放大</span>
-                    </div>
-                  </button>
-                ))}
+                {drawingResponses.slice(0, drawingLimit).map((d) => {
+                  const isAsked = askedIds.has(d.studentId);
+                  return (
+                    <button
+                      key={d.studentId}
+                      type="button"
+                      onClick={() => setSpotlightDrawingId(d.studentId)}
+                      className={`rounded-2xl overflow-hidden bg-surface border hover:border-primary transition group text-left shadow-sm ${
+                        isAsked ? 'border-primary/35' : 'border-outline-variant/60'
+                      }`}
+                    >
+                      <DrawingArtwork drawing={d} backgroundUrl={activeQuestion.screenshotDataUrl} preview />
+                      <div className="px-4 py-3 flex items-center justify-between gap-2 text-sm border-t border-outline-variant/40">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="font-semibold text-primary truncate">{d.studentName}</span>
+                          {isAsked && (
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[10px] font-semibold shrink-0">
+                              <Check className="w-2.5 h-2.5" />
+                              已追問
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-outline group-hover:text-on-surface shrink-0">
+                          點此全螢幕放大
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
               {drawingResponses.length > drawingLimit && (
                 <button
@@ -692,10 +1218,57 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
             className="max-w-4xl w-full rounded-3xl bg-surface-lowest border border-outline-variant/70 p-10 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between mb-5">
-              <span className="rounded-full bg-primary/10 text-primary px-4 py-1.5 text-sm font-semibold">
-                {spotlightText.studentName}
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-primary/10 text-primary px-4 py-1.5 text-sm font-semibold">
+                  {spotlightText.studentName}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => toggleAsked(spotlightText.studentId)}
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium border transition ${
+                    askedIds.has(spotlightText.studentId)
+                      ? 'bg-primary/12 border-primary/35 text-primary font-semibold'
+                      : 'bg-surface-lowest border-outline-variant/70 text-on-surface-variant hover:bg-surface-container'
+                  }`}
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  {askedIds.has(spotlightText.studentId) ? '已追問' : '標記已問'}
+                </button>
+                {!readOnly && onAwardPoints && (
+                  <div className="flex items-center gap-1.5 pl-1">
+                    <span className="text-xs text-primary font-medium">順手加分：</span>
+                    {SINGLE_AWARD_OPTIONS.map((pts) => (
+                      <button
+                        key={pts}
+                        type="button"
+                        disabled={awardBusyKey !== null}
+                        onClick={() =>
+                          void handleSingleAward(
+                            `text:${spotlightText.studentId}`,
+                            {
+                              studentId: spotlightText.studentId,
+                              studentName: spotlightText.studentName,
+                            },
+                            pts,
+                            '簡答分享回答加分'
+                          )
+                        }
+                        className="rounded-full bg-primary hover:bg-primary-container text-white px-3 py-1 text-xs font-semibold transition disabled:opacity-40"
+                      >
+                        {awardBusyKey === `single:${spotlightText.studentId}:${pts}`
+                          ? '…'
+                          : `+${pts} 分`}
+                      </button>
+                    ))}
+                    {awardNotice?.groupKey === `text:${spotlightText.studentId}` && (
+                      <span className="text-xs font-semibold text-primary">
+                        {awardNotice.text}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setSpotlightText(null)}
@@ -724,10 +1297,57 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
             className="max-w-[min(94vw,145vh)] w-full rounded-3xl bg-surface-lowest border border-outline-variant/70 p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between mb-3">
-              <span className="rounded-full bg-primary/10 text-primary px-4 py-1 text-sm font-semibold">
-                {spotlightDrawing.studentName} 的標註
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-primary/10 text-primary px-4 py-1 text-sm font-semibold">
+                  {spotlightDrawing.studentName} 的標註
+                </span>
+                <button
+                  type="button"
+                  onClick={() => toggleAsked(spotlightDrawing.studentId)}
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium border transition ${
+                    askedIds.has(spotlightDrawing.studentId)
+                      ? 'bg-primary/12 border-primary/35 text-primary font-semibold'
+                      : 'bg-surface-lowest border-outline-variant/70 text-on-surface-variant hover:bg-surface-container'
+                  }`}
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  {askedIds.has(spotlightDrawing.studentId) ? '已追問' : '標記已問'}
+                </button>
+                {!readOnly && onAwardPoints && (
+                  <div className="flex items-center gap-1.5 pl-1">
+                    <span className="text-xs text-primary font-medium">順手加分：</span>
+                    {SINGLE_AWARD_OPTIONS.map((pts) => (
+                      <button
+                        key={pts}
+                        type="button"
+                        disabled={awardBusyKey !== null}
+                        onClick={() =>
+                          void handleSingleAward(
+                            `drawing:${spotlightDrawing.studentId}`,
+                            {
+                              studentId: spotlightDrawing.studentId,
+                              studentName: spotlightDrawing.studentName,
+                            },
+                            pts,
+                            '手繪標註分享加分'
+                          )
+                        }
+                        className="rounded-full bg-primary hover:bg-primary-container text-white px-3 py-1 text-xs font-semibold transition disabled:opacity-40"
+                      >
+                        {awardBusyKey === `single:${spotlightDrawing.studentId}:${pts}`
+                          ? '…'
+                          : `+${pts} 分`}
+                      </button>
+                    ))}
+                    {awardNotice?.groupKey === `drawing:${spotlightDrawing.studentId}` && (
+                      <span className="text-xs font-semibold text-primary">
+                        {awardNotice.text}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setSpotlightDrawingId(null)}

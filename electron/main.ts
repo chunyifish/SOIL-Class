@@ -583,6 +583,13 @@ function setupIpcHandlers(): void {
       classroomServer.awardPoints(studentId, points, reason || '')
   );
   ipcMain.handle(
+    'session:awardPointsBatch',
+    (
+      _event,
+      { items }: { items: Array<{ studentId: string; points: number; reason: string }> }
+    ) => classroomServer.awardPointsBatch(Array.isArray(items) ? items : [])
+  );
+  ipcMain.handle(
     'session:muteStudent',
     (_event, { studentId, muted }: { studentId: string; muted: boolean }) =>
       classroomServer.muteStudent(studentId, muted)
