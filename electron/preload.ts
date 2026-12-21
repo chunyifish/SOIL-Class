@@ -4,6 +4,7 @@ import {
   AiGeneratedQuestionDraft,
   AiSummaryResult,
   AppSettings,
+  BatchAwardResult,
   CaptionLanguageCode,
   CaptionStartOptions,
   CaptionUpdateEvent,
@@ -63,7 +64,7 @@ export interface SoilAPI {
   awardPoints: (studentId: string, points: number, reason?: string) => Promise<SessionSnapshot>;
   awardPointsBatch: (
     items: Array<{ studentId: string; points: number; reason: string }>
-  ) => Promise<SessionSnapshot>;
+  ) => Promise<BatchAwardResult>;
   muteStudent: (studentId: string, muted: boolean) => Promise<SessionSnapshot>;
   listPendingSessions: (profile: string) => Promise<PendingCloudSession[]>;
   exportAndCleanupSession: (opts: {

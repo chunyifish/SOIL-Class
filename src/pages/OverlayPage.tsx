@@ -354,9 +354,7 @@ export const OverlayPage: React.FC = () => {
           onAwardPoints={async (studentId, points, reason) => {
             await window.soilAPI?.awardPoints(studentId, points, reason);
           }}
-          onAwardPointsBatch={async (items) => {
-            await window.soilAPI?.awardPointsBatch(items);
-          }}
+          onAwardPointsBatch={window.soilAPI?.awardPointsBatch}
           onMinimize={() => {
             pointerOverInteractiveRef.current = false;
             setShowResults(false);

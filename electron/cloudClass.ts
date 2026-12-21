@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { shortenJoinUrl } from './shortUrl';
 import {
   ActiveQuestionState,
+  BatchAwardResult,
   DanmakuMessage,
   ExportedQuestionRecord,
   ExportedSessionPayload,
@@ -67,6 +68,8 @@ function parseProfile(profile: string): { api: string; teacher: string } {
   const [api, teacher] = cleaned.split('\n');
   return { api, teacher };
 }
+
+class BatchRejectedError extends Error {}
 
 export class CloudClass {
   private snapshot = empty();
@@ -192,6 +195,11 @@ export class CloudClass {
     });
     const data = (await response.json()) as T & { error?: string };
     if (!response.ok) {
+      // 舊版 soil_control 對未知操作回傳 invalid。逾時或 5xx 可能已入帳，不可重送。
+      if (op === 'award_points_batch' && response.status === 400 &&
+          data.error === '請確認課堂代碼、姓名或作答內容。') {
+        throw new BatchRejectedError(data.error);
+      }
       throw Error(data.error || '請確認已升級至最新版 SOIL Class 加分版雲端服務。');
     }
     return data;
@@ -314,44 +322,50 @@ export class CloudClass {
   }
   async awardPointsBatch(
     items: Array<{ studentId: string; points: number; reason: string }>
-  ): Promise<SessionSnapshot> {
+  ): Promise<BatchAwardResult> {
     const valid = items.filter((i) => i.studentId && i.points !== 0);
-    if (valid.length === 0 || !this.room) return this.snapshot;
+    const room = this.room;
+    if (!room || !valid.length) return { confirmed: 0, unsent: items.length };
 
-    const runWhenIdle = async <T>(fn: () => Promise<T>): Promise<T> => {
-      for (let attempt = 0; attempt < 6; attempt++) {
-        if (!this.busy) {
-          try {
-            return await fn();
-          } catch (err) {
-            const msg = err instanceof Error ? err.message : '';
-            if (msg.includes('仍在處理') && attempt < 5) {
-              await new Promise((r) => setTimeout(r, 500));
-              continue;
-            }
-            throw err;
-          }
-        }
-        await new Promise((r) => setTimeout(r, 500));
+    let confirmed = 0;
+    let unsent = items.length;
+    const send = async (batch: boolean, entries: typeof valid) => {
+      for (let attempt = 0; this.busy && attempt < 6; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 500));
       }
-      return fn();
+      if (this.room !== room || this.busy) throw Error('課堂已變更或仍在處理。');
+      const previous = new Set(this.snapshot.teacherPoints?.map((p) => p.id));
+      unsent -= entries.length;
+      const result = batch
+        ? await this.command('award_points_batch', { items: entries })
+        : await this.command('award_points', entries[0]);
+      if (this.room !== room || !result.isRunning) return;
+      // SQL 可能略過非本課成員。同一筆新增紀錄只核對一次。
+      const added = (result.teacherPoints ?? []).filter((p) => !previous.has(p.id));
+      for (const entry of entries) {
+        const reason = Array.from(entry.reason.trim()).slice(0, 120).join('');
+        const index = added.findIndex((p) => p.studentId === entry.studentId &&
+          p.points === entry.points && p.reason === reason);
+        if (index < 0) continue;
+        added.splice(index, 1);
+        confirmed++;
+      }
     };
-
     try {
-      return await runWhenIdle(() => this.command('award_points_batch', { items: valid }));
-    } catch {
-      // 若專案尚未重跑升級 SQL 而無 award_points_batch，靜默降級逐筆送出（最多 40 筆避免阻塞）
-      let latest = this.snapshot;
+      await send(true, valid);
+    } catch (error) {
+      if (!(error instanceof BatchRejectedError)) return { confirmed, unsent };
+      unsent = items.length;
       for (const item of valid.slice(0, 40)) {
-        if (!this.room) break;
+        if (this.room !== room) break;
         try {
-          latest = await runWhenIdle(() => this.command('award_points', item));
+          await send(false, [item]);
         } catch {
-          // 單筆失敗靜默略過，不中斷課堂
+          // 保留未確認筆數，繼續處理其餘同學。
         }
       }
-      return latest;
     }
+    return { confirmed, unsent };
   }
   muteStudent(studentId: string, muted: boolean) {
     return this.command('mute_student', { studentId, muted });

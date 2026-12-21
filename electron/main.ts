@@ -433,7 +433,10 @@ function setupIpcHandlers(): void {
         if (!current.isRunning || (sessionIdAtStart && current.sessionId !== sessionIdAtStart)) {
           return;
         }
-        await classroomServer.awardPointsBatch(items);
+        const { confirmed, unsent } = await classroomServer.awardPointsBatch(items);
+        if (confirmed !== items.length) {
+          logError(`[AutoQualityScoring] 已確認 ${confirmed}/${items.length}，未送出 ${unsent}`);
+        }
       } catch (err) {
         logError(`[AutoQualityScoring] 背景品質評分略過: ${String(err)}`);
       }

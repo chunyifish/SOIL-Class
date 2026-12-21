@@ -21,6 +21,7 @@ import {
 import {
   ActiveQuestionState,
   AiSummaryResult,
+  BatchAwardResult,
   DrawingResponse,
   TextResponse,
 } from '../../shared/types';
@@ -36,7 +37,7 @@ interface ResultsPanelProps {
   onAwardPoints?: (studentId: string, points: number, reason?: string) => Promise<void>;
   onAwardPointsBatch?: (
     items: Array<{ studentId: string; points: number; reason: string }>
-  ) => Promise<void>;
+  ) => Promise<BatchAwardResult>;
   readOnly?: boolean;
   drawingResponseCount?: number;
   drawingNavigation?: React.ReactNode;
@@ -69,7 +70,7 @@ interface FollowUpDrawerProps {
   selectedStudentId: string | null;
   pickedStudentId: string | null;
   askedIds: Set<string>;
-  batchAwardedPoints?: number;
+  batchResult?: string;
   busyKey: string | null;
   notice: string;
   readOnly: boolean;
@@ -94,7 +95,7 @@ const FollowUpDrawer: React.FC<FollowUpDrawerProps> = ({
   selectedStudentId,
   pickedStudentId,
   askedIds,
-  batchAwardedPoints,
+  batchResult,
   busyKey,
   notice,
   readOnly,
@@ -139,10 +140,9 @@ const FollowUpDrawer: React.FC<FollowUpDrawerProps> = ({
 
         <div className="flex flex-wrap items-center gap-1.5">
           {canBatchAward &&
-            (batchAwardedPoints ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-secondary-container/75 border border-secondary/30 text-on-secondary-container px-2.5 py-1 text-[11px] font-semibold">
-                <Check className="w-3 h-3" />
-                已全員 +{batchAwardedPoints} 分
+            (batchResult ? (
+              <span role="status" className="text-xs font-semibold text-on-surface">
+                {batchResult}
               </span>
             ) : (
               <div className="flex flex-wrap items-center gap-1">
@@ -357,7 +357,8 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
   const [selectedStudentByGroup, setSelectedStudentByGroup] = useState<Record<string, string | null>>({});
   const [pickedStudentByGroup, setPickedStudentByGroup] = useState<Record<string, string | null>>({});
   const [askedIds, setAskedIds] = useState<Set<string>>(() => new Set());
-  const [batchAwardedByGroup, setBatchAwardedByGroup] = useState<Record<string, number>>({});
+  const [batchResults, setBatchResults] = useState<Record<string, string>>({});
+  const batchRound = useRef(0);
   const [awardBusyKey, setAwardBusyKey] = useState<string | null>(null);
   const [awardNotice, setAwardNotice] = useState<{ groupKey: string; text: string } | null>(null);
   const noticeTimerRef = useRef<number | null>(null);
@@ -383,7 +384,8 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
     setSelectedStudentByGroup({});
     setPickedStudentByGroup({});
     setAskedIds(new Set());
-    setBatchAwardedByGroup({});
+    batchRound.current++;
+    setBatchResults({});
     setAwardBusyKey(null);
     setAwardNotice(null);
   }, [activeQId, activeRound]);
@@ -450,21 +452,32 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
     reason: string
   ) => {
     if (readOnly || !onAwardPointsBatch || students.length === 0) return;
-    if (batchAwardedByGroup[groupKey]) return;
+    if (batchResults[groupKey] || awardBusyKey) return;
+    const round = batchRound.current;
     setAwardBusyKey(`batch:${groupKey}:${points}`);
+    setAwardNotice(null);
     try {
       const items = students.map((s) => ({
         studentId: s.studentId,
         points,
         reason,
       }));
-      await onAwardPointsBatch(items);
-      setBatchAwardedByGroup((prev) => ({ ...prev, [groupKey]: points }));
-      flashNotice(groupKey, `已為 ${students.length} 位同學各 +${points} 分`);
+      const { confirmed, unsent } = await onAwardPointsBatch(items);
+      if (round !== batchRound.current) return;
+      const unknown = items.length - confirmed - unsent;
+      const message = [
+        `已確認 ${confirmed}/${items.length} 人各 +${points} 分`,
+        unknown > 0 && `${unknown} 人未確認`,
+        unsent > 0 && `${unsent} 人未送出`,
+        confirmed < items.length && '請核對計分紀錄',
+      ].filter(Boolean).join('，');
+      setBatchResults((prev) => ({ ...prev, [groupKey]: message }));
     } catch {
-      flashNotice(groupKey, `批次加分失敗，請稍後再試`);
+      if (round === batchRound.current) {
+        setBatchResults((prev) => ({ ...prev, [groupKey]: '加分未確認，請核對計分紀錄' }));
+      }
     } finally {
-      setAwardBusyKey(null);
+      if (round === batchRound.current) setAwardBusyKey(null);
     }
   };
 
@@ -935,7 +948,7 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
                         selectedStudentId={selectedStudentByGroup[groupKey] ?? null}
                         pickedStudentId={pickedStudentByGroup[groupKey] ?? null}
                         askedIds={askedIds}
-                        batchAwardedPoints={batchAwardedByGroup[groupKey]}
+                        batchResult={batchResults[groupKey]}
                         busyKey={awardBusyKey}
                         notice={awardNotice?.groupKey === groupKey ? awardNotice.text : ''}
                         readOnly={readOnly}
@@ -1020,7 +1033,7 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
                       selectedStudentId={selectedStudentByGroup[`wc:${selectedWordItem.key}`] ?? null}
                       pickedStudentId={pickedStudentByGroup[`wc:${selectedWordItem.key}`] ?? null}
                       askedIds={askedIds}
-                      batchAwardedPoints={batchAwardedByGroup[`wc:${selectedWordItem.key}`]}
+                      batchResult={batchResults[`wc:${selectedWordItem.key}`]}
                       busyKey={awardBusyKey}
                       notice={
                         awardNotice?.groupKey === `wc:${selectedWordItem.key}`

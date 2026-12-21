@@ -67,6 +67,11 @@ export interface DanmakuMessage {
   createdAt: string;
 }
 
+export interface BatchAwardResult {
+  confirmed: number;
+  unsent: number;
+}
+
 export interface TeacherPointEntry {
   id: string;
   studentId: string;
