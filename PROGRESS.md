@@ -1,5 +1,11 @@
 # PROGRESS
 
+## 2026-12-23　v0.7.4 公開發布與 README 更新
+
+- 已升版至 `0.7.4`（[package.json](package.json)、[package-lock.json](package-lock.json)、[README.md](README.md)），提交並推送 `main` 與標籤 `v0.7.4`（`998e308`）。
+- 已打包並核對 [SOIL-Class-Plus-Portable-0.7.4.exe](outputs/SOIL-Class-Plus-Portable-0.7.4.exe)（`103,505,092 bytes`，SHA-256 `8c76c5e9c351c51c29976826d93dd32a70ca31714e08254edddf52321de20c6a`，未簽章）與 [SOIL-Class-Plus-Teacher-Kit-0.7.4.zip](outputs/SOIL-Class-Plus-Teacher-Kit-0.7.4.zip)（`103,773,946 bytes`，SHA-256 `443793b012dee54a559ded23a9cebf470702242a73784625fd608fd369f5bf49`）；確認 `app.asar` 版本為 `0.7.4` 且含雲端容錯與新版 `app-Bfqvus4s.js`，教師包內嵌 EXE 雜湊相符，發行說明留存於 [release-0.7.4.md](outputs/release-0.7.4.md)。
+- [v0.7.4](https://github.com/chunyifish/SOIL-Class/releases/tag/v0.7.4) 已公開發布並確認為 **Latest**（非草稿、非預發行），兩個公開下載連結皆回應 `HTTP 200`，GitHub 附件大小與 SHA-256 digest 與本機完全一致。無須重部署 Supabase。
+
 ## 2026-12-23　開工查核、測試紀錄回填與雲端中斷警告原因排查
 
 - 已完成 `git fetch` 並核對遠端新標籤 `v0.7.3`（`main` 與 `origin/main` 同步於 `08b5c3c`）。

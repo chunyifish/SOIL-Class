@@ -1,5 +1,7 @@
 # TODO
 
+- [x] v0.7.4 升版、重打包免安裝執行檔與教師包 ZIP，推送 `main` 與標籤 `v0.7.4`（`998e308`）。
+- [x] 公開發布 GitHub Release `v0.7.4`（Latest），核對 README 下載連結 `HTTP 200` 與兩個附件 SHA-256。
 - [x] v0.7.3 打包，推送 main 並核對 GitHub Release 草稿的兩個附件。
 - [x] 公開發布 v0.7.3，更新 README 並核對 Latest、標籤、公開下載與附件雜湊。
 
