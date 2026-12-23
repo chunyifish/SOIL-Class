@@ -10,6 +10,10 @@
   - 透過 `logError` 將 `read`／主動操作錯誤摘要（含逾時 `TimeoutError`/`AbortError`、`cause.code`、HTTP 狀態碼與非 JSON 回應，且遮蔽 URL 與 64 碼授權 token）寫入 `%APPDATA%\SOIL Class\soil-class.log`；連續失敗期間節流紀錄（前 5 次與每 20 次），恢復時補記一筆。
   - `postEdge` 改採 `response.text()` + 安全 `JSON.parse`，避免閘道回傳 HTML 502/504 或非 JSON 回應時拋出模糊解析錯誤；同時改為不可變更新 `this.snapshot.connection`。
   - 通過 `npm.cmd run typecheck`、`npm.cmd run build`、`node tests/plus-polling.cjs`（已補測單次失敗、連 2 次 502 非 JSON、連 4 次含 HTTP 200 非 JSON 觸發警告與自動復原、Log 無敏感外洩）與 `node tests/plus-verify.cjs`。免重部署 Supabase，待下次打包便攜版生效。
+- 已修復「首次同步前展開結果面板會自動收起」Bug（[OverlayPage.tsx](src/pages/OverlayPage.tsx#L216-L250)）：
+  - 根因是 `api.getSession().then(setSession)` 未同步更新 `lastQuestionIdRef.current`，導致老師在首次背景輪詢前點「點擊展開」或按 `Alt+S` 後，首輪 `onSessionUpdate` 帶著相同題目 ID 回來時誤判為新題目並呼叫 `setShowResults(false)`。
+  - 修補方式：`getSession()` 回傳時若尚未收到推播則一併初始化 `lastQuestionIdRef.current`，並以 `disposed` / `receivedPush` 防止舊回應或卸載後覆蓋狀態。
+  - 驗證：通過 `npm.cmd run typecheck`、`npm.cmd run build`，並以隔離 Electron 實測在 `reads === 0`（首次 1.75 秒輪詢前）展開 `q1` 面板，歷經 2 次以上相同題目輪詢維持展開、切換至新題目 `q2` 時依預期自動收起（`PANEL_OPEN_BEFORE_FIRST_POLL_PASS { reads: 4 }`）。
 
 ## 2026-12-21　v0.7.3 公開發布與 README 更新
 

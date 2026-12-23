@@ -7,7 +7,8 @@
 
 - [x] Windows Electron 搭配模擬服務驗證選項、文字雲、追問與加分請求，已重現部分失敗誤報。
 - [x] 修正批次轉逐筆後部分失敗仍顯示全員成功，隔離 Electron 覆測成功、部分失敗、超過 40 人等七項情境。
-- [ ] 複查首次同步前展開結果面板是否會自動收起，並以實體手機與測試雲端核對分數。
+- [x] 修復首次同步前展開結果面板自動收起（[OverlayPage.tsx](src/pages/OverlayPage.tsx#L216-L250) `getSession()` 補齊同步 `lastQuestionIdRef` 與 `receivedPush`/`disposed` 防護），已通過 `typecheck`、`build` 與隔離 Electron 實測（`reads === 0` 展開後經多輪不收起、新題目正常收起）。
+- [ ] 以實體手機與測試雲端核對追問加分結果。
 
 ## 雲端加分版 v0.7.2 課堂中斷保護
 

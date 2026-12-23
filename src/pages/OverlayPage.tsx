@@ -213,7 +213,14 @@ export const OverlayPage: React.FC = () => {
     const api = window.soilAPI;
     if (!api) return;
 
-    api.getSession().then(setSession);
+    let disposed = false;
+    let receivedPush = false;
+
+    api.getSession().then((snap) => {
+      if (disposed || receivedPush) return;
+      lastQuestionIdRef.current = snap.activeQuestion?.question.id || null;
+      setSession(snap);
+    });
     api.getTranscriptStatus?.().then(setTranscriptStatus).catch(() => {});
     api.getSettings?.().then((s) => {
       if (s.captionLanguage) setCaptionLanguage(s.captionLanguage);
@@ -223,6 +230,7 @@ export const OverlayPage: React.FC = () => {
     }).catch(() => {});
     const unsubTranscript = api.onTranscriptStatus?.(setTranscriptStatus);
     const unsubSession = api.onSessionUpdate((snap) => {
+      receivedPush = true;
       setSession(snap);
       const activeId = snap.activeQuestion?.question.id || null;
       if (activeId && activeId !== lastQuestionIdRef.current) {
@@ -237,6 +245,7 @@ export const OverlayPage: React.FC = () => {
     });
 
     return () => {
+      disposed = true;
       unsubSession();
       unsubTranscript?.();
     };
