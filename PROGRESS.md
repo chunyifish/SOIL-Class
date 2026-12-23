@@ -1,6 +1,65 @@
 # PROGRESS
 
-- **更新日期**　2026-12-17
+## 2026-12-23　開工查核、測試紀錄回填與雲端中斷警告原因排查
+
+- 已完成 `git fetch` 並核對遠端新標籤 `v0.7.3`（`main` 與 `origin/main` 同步於 `08b5c3c`）。
+- 核對 v0.7.2 實時四小時背景測試 [results.log](outputs/recovery-qa-20261218202330/results.log)：末行確認 `soak PASS`，共 240 筆每分鐘取樣（最大間隔 `60,022 ms`）、總時長 `14,401,281 ms`（約 4 小時）、累計 `8,198` 次讀取。`workingMB` 起始 `801 MB`、約第 10 分鐘（`600,104 ms`）峰值 `969 MB`、最低 `654 MB`，最後 60 分鐘穩定於 `658–663 MB`、收尾 `660 MB`，無持續上升的記憶體洩漏趨勢。
+- 補記 2026-12-21 晚間 30 人 `natural` 模式混合彩排（[結案報告](outputs/rehearsal-30-natural-2026-12-21T14-11-23.log)、[完整紀錄](outputs/live-9052-30.log)）：總長 8 分 7 秒並由教師端正常結束，入班 30/30（`p50 119ms`、`p95 208ms`）、背景輪詢 3,919 次（失敗 0、`p50 81ms`、`p95 207ms`）、底圖下載 180 次（失敗 0）；6 輪作答（單選×2、文字雲、簡答×2、手繪）全數 30/30、0 重試，手繪 `p50 339ms` / `p95 2316ms` / 最慢 `2895ms`；估算 Edge Functions 224 次（0.04%）、下載 14.29 MB（0.28%）。
+- 已排查左上角紅色「雲端同步中斷，正在重試。」警告原因（[OverlayPage.tsx](src/pages/OverlayPage.tsx#L325)、[cloudClass.ts](electron/cloudClass.ts#L280-L284)）：主因是背景 `read`（每 1.75 秒、逾時 8 秒）失敗 1 次即立刻跳紅框且無連續失敗門檻，實際錯誤亦被 `.catch(() => {})` 略過未寫入 `soil-class.log`；後端 `soil_control('read')` 每次重算排行榜與回傳完整歷史資料亦可能放大單次逾時機率。尚待確認是否要修改教師端加入容錯門檻、錯誤記錄與安全 JSON 解析。
+
+## 2026-12-21　v0.7.3 公開發布與 README 更新
+
+- [v0.7.3](https://github.com/chunyifish/SOIL-Class/releases/tag/v0.7.3) 已公開並確認為 Latest，標籤指向打包提交 f813c86。兩個公開下載連結回傳 HTTP 200，大小及 GitHub 附件 SHA-256 與本機相符。
+- README 已更新下載、升級與加分核對說明。main 為 08b5c3c，遠端 README 與本機 Git 物件一致。以下打包草稿為先前紀錄。
+
+## 2026-12-21　雲端加分版 v0.7.3 打包與推送
+
+- main 已推送並核對 f813c86。保留 v0.7.2，新版 [免安裝檔](outputs/SOIL-Class-Plus-Portable-0.7.3.exe) 及 [教師包](outputs/SOIL-Class-Plus-Teacher-Kit-0.7.3.zip) 已上傳 [GitHub Release 草稿](https://github.com/chunyifish/SOIL-Class/releases/tag/untagged-25e8d31a4c190796c8b5)，尚未公開，README 仍指向公開版 v0.7.2。
+- 型別檢查、建置、計分匯出、模擬輪詢通過。解出 app.asar 與打包目錄比對一致，版本、主程序、雲端、preload 和前端 JS 已核對。教師包內 EXE 與單獨檔案相符，GitHub 兩個附件的大小和 SHA-256 與[本機紀錄](outputs/release-0.7.3.md)一致。未簽章、未啟動便攜版開課，未重部署。
+
+## 2026-12-21　修正批次加分誤報並重新實測
+
+- 以回傳的新增計分紀錄逐筆核對學生、分數、原因。面板保留已確認、未確認、未送出人數，避免同組整批重送。僅辨識到舊版 invalid（HTTP 400 與既有錯誤文字）時改逐筆，沿用最多 40 筆。回應遺失時不自動補送，須核對計分紀錄。
+- 型別檢查、建置、plus-verify、plus-polling 通過。建置後執行 `node_modules\.bin\electron.cmd tests/plus-batch.cjs`。Windows 隔離 Electron 使用模擬服務，正常批次、逐筆部分失敗、全部失敗、逐筆成功、批次漏一人、入帳後回應遺失、41 人逐筆上限均通過。[最終紀錄](outputs/batch-qa-1797857827370/results.log)、[部分失敗畫面](outputs/batch-qa-1797857827370/partial.png)、[41 人畫面](outputs/batch-qa-1797857827370/limit.png)。最終腳本已正常下課及退出。未測正式雲端、手機或便攜版。
+
+## 2026-12-21　4f78efc 教師端實機測試
+
+- Windows 本機以隔離設定執行建置後的 Electron，透過視窗按鈕自動操作，使用 4 位模擬學生與模擬雲端。未連正式 Supabase、未使用實體手機或便攜版。型別檢查、建置與 `node tests/plus-verify.cjs` 通過。
+- [選項追問](outputs/followup-qa-20261221204945/pick.png) 顯示 75%、25%、0%，抽中 A 組同學 2，標記已問、個人 +2 與 A 組三人各 +1 請求對象正確。[文字雲](outputs/followup-qa-20261221204945/word.png) 合併大小寫與前後空白，兩人名單與抽選符合預期。
+- [部分失敗截圖](outputs/followup-qa-20261221204945/partial.png) 與 [測試紀錄](outputs/followup-qa-20261221204945/qa.log) 顯示批次失敗後逐筆送出，僅 s0 成功、s1 失敗，面板仍顯示「已全員 +1 分」，同時出現操作未確認警告。待修。另有一次首次輪詢前展開結果，截圖時已收起，延後展開後正常，原因待確認。
+
+## 2026-12-18　雲端加分版 v0.7.2 本機試用
+
+- 教師回報約 24 人、三小時講座，兩個多小時左右程式消失，時間不確定。未查到相符 Windows 當機事件，尚無法判定原因。Supabase 課堂預設八小時，沒有兩小時退出設定。
+- 上課中關閉主視窗或工具列會詢問，預設繼續上課。「保留課堂並退出」會停止錄音，保留雲端課堂。正式結束仍用「下課」。同一 Windows 使用者再次啟動可選「接續上次課堂」，使用原教師授權，讀取原課堂、加入碼與雲端作答，不重設到期時間。未記住授權碼需重填。另開新課會詢問並取代本機接續紀錄。舊版開的課沒有此紀錄。
+- 本機 %APPDATA%\SOIL Class\data\active-class.enc 使用 Windows 加密，只存課堂 ID、專案網址與加入碼。逐字稿只接回同課已保存段落。%APPDATA%\SOIL Class\lifecycle.log 記載啟動、關閉、異常事件及上課期間每分鐘記憶體，超過 1 MiB 輪替一次。強制中止未必能記下最後原因。
+- 型別、建置、原有逐字稿、匯出、字幕、短網址與教師主畫面測試通過。舊測試沿用過去的下課按鈕名稱，已改為現行「直接下課」。隔離 Electron 測試以假服務模擬兩視窗關閉、進程中止後重啟、離線、保留退出、接續及課堂到期。node tests/plus-polling.cjs 模擬四小時 8,230 次讀取，含斷線與恢復。無真實雲端寫入。
+- 實時背景測試於 20:23 啟動，查看 [測試結果](outputs/recovery-qa-20261218202330/results.log) 末行是否有 soak PASS，並檢查時間間隔與 workingMB。這是兩個隱藏 Electron 視窗、30 筆模擬作答持續更新，沒有實體手機或實際 Supabase 負載。啟動後另補舊後端缺少 sessionId 相容處理，此測試使用有 sessionId 的加分版回應。
+- [v0.7.2 Windows 免安裝試用版](outputs/SOIL-Class-Plus-Portable-0.7.2.exe) 共 121,106,127 bytes，SHA-256 659415032FCA3C6410260A0F24EA7CF114CEDC81406E9DE5F7BA2A25F1EE3B25。打包後解出 app.asar 比對一致，主程序、雲端、逐字稿與 preload 皆與最終建置一致。保留 0.7.1。已發布為 [GitHub 最新版 v0.7.2](https://github.com/chunyifish/SOIL-Class/releases/tag/v0.7.2)，main 與標籤均為 6116a0b。免安裝執行檔、教師包的 GitHub SHA-256 與本機一致。尚未實機開課驗收，未重部署。以下影片交接保留。
+
+## 先前影音進度
+
+- **更新日期**　2026-12-18
+- **收工交接**　八幕影片及兩種分享檔已交付，原始版本保留。下次先試看下方推薦的 1080p 分享檔，確認旁白清楚、字幕可讀，並以手機在片尾掃碼確認開啟 SOIL-Class Releases。尚未定案或上傳 Facebook。下方舊交接的第 1557 格續算已完成，無須重算。
+- **FB 分享版**　由柔和琴音字幕 v03 雙次編碼，輸出 [1080p](outputs/spot3d-v02/finale/voice01/FB01/SOIL-Class-FB-1080p.mp4)（22,772,867 bytes）與 [720p](outputs/spot3d-v02/finale/voice01/FB01/SOIL-Class-FB-720p.mp4)（22,752,564 bytes）。兩版 60 秒、30 fps、完整解碼通過，各 204 格 QR 區域及四張全畫面均解碼正確。比對後建議用 1080p 保留字幕細節。未上傳或實機掃碼。
+- **繁中字幕與配樂試聽 v03**　[柔和琴音](outputs/spot3d-v02/finale/voice01/SOIL-Soft-zh-v03.mp4)及[純旁白](outputs/spot3d-v02/finale/voice01/SOIL-Voice-zh-v03.mp4)共用 15 段繁中字幕，另存 SOIL-Class-zh-TW.srt。按語音停頓分句，以原稿核對轉錄的「截取」「作答」與品牌拼寫。v02 掃碼說明與字幕太近，v03 已下移並抽查。兩版均完整解碼，音畫各 60 秒，片尾各 204 格 QR 區域及四張全畫面解碼正確。待試聽選版、手機實掃，未發布。
+- **60 秒旁白試聽版**　[影片](outputs/spot3d-v02/finale/voice01/SOIL-Class-60s-Yating-v01.mp4)採本機 Yating 臺灣中文九段旁白，原 55 秒版保留。下載畫面定格延長 5 秒，配樂延伸淡出，旁白約 56.9 秒結束。已分段試聽，完整解碼通過，音畫均 60 秒共 1,800 格，末 204 格 QR 區域與四張全畫面解碼正確。待確認旁白與手機實掃，未發布。
+- **第八幕續算與全片試看**　已從第 1557 格續算至 1650 格，輸出[全片 55 秒](outputs/spot3d-v02/finale/SOIL-Class-Full-v02-test02.mp4)及[第八幕 8 秒](outputs/spot3d-v02/finale/SOIL-Class-Finale-v02-test02.mp4)。1,650 格原圖完整且雜湊不重複，兩片均為 1080p、30 fps，完整解碼及音畫長度檢查通過。已檢視七個接點、續算處及下載卡，試聽全片最後 10 秒。兩片各自最後 54 格 QR 區域及 3 張全畫面均解出 GitHub Releases。驗證資料見 finale 內 qa.json、continuity-qa.json、verified-qr.json。待試看及手機實掃，影片未發布。
+- **大班雲端版正式發行**　已將 GitHub [v0.6.2](https://github.com/chunyifish/SOIL-Class/releases/tag/v0.6.2) 狀態、標題及說明改為正式版，確認附件 ID、網址和雜湊不變，Latest 維持 v0.7.1。三版本共五個下載連結 HTTP HEAD 均為 200。
+
+### 續算前交接紀錄（下列續算步驟已執行）
+- **第八幕收工交接**　使用者指定暫停，已停止本次 Blender 算圖。第 1411～1556 格已存於 `outputs/spot3d-v02/finale/frames/`（146 格），1557 格算到一半未存，剩 94 格。前七幕 47 秒版保留。第八幕 8 秒與全片 55 秒 MP4 均未完成，未發布。
+- **本輪確認**　保留原場景，另存[收尾修正版](outputs/spot3d-v02/finale/SOIL-Finale-v02-test02.blend)。縮小標誌、延後頁首文字，調低加分版卡片反光。試算圖已檢視，`spacing.py` 檢查 1511～1650 格無重疊，標誌與品牌名稱間距最小約 37 px。已產出 `Full.wav` 和 `Finale.wav` 並試聽銜接段。修正後正式下載畫面與成片 QR 尚待驗證。
+- **下次第一步**　在 `outputs/spot3d-v02` 確認最後存檔及無重複算圖程序，再執行 `.\blender-4.5.3-windows-x64\blender.exe -b --factory-startup -t 14 --python-exit-code 1 finale/SOIL-Finale-v02-test02.blend -o //frames/ -s 1557 -e 1650 -a *> finale/render-resume.log`。完成後在 `finale` 執行 `python finish.py`、`node verify-qr.cjs`，檢查 1650 格、音畫長度、接點、卡片文字與 GitHub Releases 連結。兩支腳本已寫好尚未執行，專案型別檢查與建置本輪亦未執行。
+- **3D 廣告第七幕「留下學習歷程」**　新增第 1201～1410 格（7 秒，累計 47 秒），[前七幕 47 秒連播](outputs/spot3d-v02/archive/SOIL-Class-Opening-Archive-v02-test01.mp4)、[第七幕 7 秒](outputs/spot3d-v02/archive/SOIL-Class-Archive-v02-test01.mp4)與[場景](outputs/spot3d-v02/archive/SOIL-Archive-v02.blend)已存於本機。承接第六幕聲波與 22 道螺旋光流重新匯聚，於黑鏡水波上方凝結出三份香檳金邊翡翠光學玻璃文件（`MD` 課堂逐字稿含口述時間軸、`HTML` 課堂精華回顧含圖文預覽與統計圖、`XLSX` 互動與成績明細含試算表格與分頁籤），最後三份文件化光匯流並由三條延續光絲帶出「下課了，學習依然延續。」。立體聲配樂以三聲琉璃和聲對齊三份文件成形並以 Dmaj9 延續和弦收束。已驗證全片 1,410 格 PNG 不重複、H.264/AAC 完整解碼、音畫等長（47.00s／7.00s）以及 `overview.jpg`／`joins.jpg`（1198～1203 格與 1350～1355 格）／`poster.jpg` 視覺無瑕疵。待試看後接續第八幕收官。
+- **3D 廣告第六幕「跨越語言」**　新增第 991～1200 格（7 秒，累計 40 秒），[前六幕 40 秒連播](outputs/spot3d-v02/language/SOIL-Class-Opening-Language-v02-test01.mp4)、[第六幕 7 秒](outputs/spot3d-v02/language/SOIL-Class-Language-v02-test01.mp4)與[場景](outputs/spot3d-v02/language/SOIL-Language-v02.blend)已存於本機。以 5 股行進波金絲與 54 支聲紋晶柱構成流動金色聲波，滑降至黑鏡水波帶映出金波倒影，並透過 Windows DirectWrite 擷取精準 2D 向量輪廓建立無黏連 3D 金邊立體字，依序浮現繁中、英文、日文、越南文、泰文五國語言（含完整越南文附加符號與泰文上下聲調），最後匯聚光絲帶出「讓理解，跨越語言。」。立體聲配樂以五音上行和聲對齊五語浮現並以 Dmaj9 和弦收束。已驗證全片 1,200 格 PNG 不重複、H.264/AAC 完整解碼、音畫等長（40.00s／7.00s）以及 `overview.jpg`／`joins.jpg`（988～993 格與 1146～1151 格）／`poster.jpg` 視覺無瑕疵。待試看後接續下一幕。
+- **3D 廣告第五幕「即時回饋」**　補算完成最後第 990 格並完成封裝與驗收。新增第 751～990 格（8 秒），[前五幕 33 秒連播](outputs/spot3d-v02/answers/SOIL-Class-Opening-Answers-v02-test01.mp4)、[第五幕 8 秒](outputs/spot3d-v02/answers/SOIL-Class-Answers-v02-test01.mp4)與[場景](outputs/spot3d-v02/answers/SOIL-Answers-v02.blend)已存於本機。統計長條圖依專案截圖 09 呈現 28 人中 24 人作答（A 2 人、B 3 人、C 1 人、D 正解 18 人，答對率 75%），文字雲依專案截圖 16 呈現 12 組詞彙並由鏡頭穿越帶出「每一個回答，都值得被看見。」。已驗證全片 990 格不重複、H.264/AAC 完整解碼、音畫等長（33.00s／8.00s）、`overview.jpg`／`joins.jpg`（748～753 格與 939～944 格）及第 989～990 格銜接無閃爍。待試看第五幕後決定後續收尾幕數。
+- **3D 廣告第四幕「全班連線」**　第三幕方向獲認可。新增第 511～750 格，[前四幕 25 秒連播](outputs/spot3d-v02/connect/SOIL-Class-Opening-Connect-v02-test01.mp4)、[第四幕 8 秒](outputs/spot3d-v02/connect/SOIL-Class-Connect-v02-test01.mp4)與[場景](outputs/spot3d-v02/connect/SOIL-Connect-v02.blend)已存於本機。以 12、13 號學生端截圖示範，28 支手機共用作答畫面，未進行真機連線。兩部影片皆完整解碼、音畫等長，已檢查接點及試聽。兩片 QR 均解碼為「SOIL Class | DEMO | 5826」，只供示意。待試看後接第五幕即時回饋。
+- **3D 廣告第三幕「截圖出題」**　使用者認可第二幕，新增第 331～510 格，玻璃鍵帽按下後依操作手冊呈現框選與審題送出。使用專案 05、06 實機截圖製作動畫，未連線送題。已輸出[前三幕 17 秒](outputs/spot3d-v02/capture/SOIL-Class-Opening-Capture-v02-test01.mp4)、[第三幕 6 秒](outputs/spot3d-v02/capture/SOIL-Class-Capture-v02-test01.mp4)與[場景檔](outputs/spot3d-v02/capture/SOIL-Capture-v02.blend)。已驗證 510 格、完整解碼、音畫長度、接點與游標位置，審題卡細字在小螢幕較難閱讀。下一幕預計銜接學生手機掃碼與作答。
+- **3D 廣告第二幕「匯聚」**　使用者認可第一幕方向，沿用原始 150 格，新增 151～330 格，以專案 SVG 生成雙色立體標誌。已輸出[兩幕連播 11 秒](outputs/spot3d-v02/reveal/SOIL-Class-Opening-v02-test01.mp4)、[第二幕 6 秒](outputs/spot3d-v02/reveal/SOIL-Class-Reveal-v02-test01.mp4)及[場景](outputs/spot3d-v02/reveal/SOIL-Reveal-v02.blend)。已驗證原始格、音畫長度、完整解碼與接點，試聽連播版。Blender 結束時報告 0.000023 MB 記憶體未釋放，180 格皆完整。待試看約第 7 秒暖白轉場與標誌合攏效果，下一幕預計製作 Alt + A 截圖出題。
+- **3D 廣告第二版第一幕試鏡**　已確認三張美術概念方向，以 Blender 4.5.3 LTS Cycles 製作[金色種子萌芽 5 秒試鏡](outputs/spot3d-v02/SOIL-Class-Germination-v02-test01.mp4)。[可編輯場景](outputs/spot3d-v02/SOIL-Germination-v02.blend) 含 150 格動畫，音效另存同目錄 Germination.wav。1080p 試算每格約 6.5～7 秒，採 4 samples 降噪；補上芽尖並重算第 38～84 格。已檢查 150 格不重複、解碼、接點與音效，待確認是否採用。下一鏡預計由金色根系帶出品牌標誌。
+- **3D 廣告第二版美術提案**　[概念圖](outputs/spot3d-v02/concepts/) 已產出種子萌芽、手機連線與品牌標誌三張 PNG（1672 × 941）。目前為 ImageGen 視覺參考，待確認後再做 Blender 測試，正式手機畫面須使用原始截圖，標誌依原始 SVG 建模。
+- **三版本 3D 廣告試看版**　[36 秒影片](outputs/SOIL-Class-3D_v01.mp4) 與 [九幕預覽](outputs/spot3d-v01/preview.jpg) 已輸出至本機，保留舊版大班宣傳片。已檢查全片解碼、九幕構圖與第 33、34、35 秒 QR 解碼。待試看與聽審，尚未發布。
 - **三版本比較圖卡、系統架構圖與文件全面同步至正式定案版 `v0.4.7` / `v0.6.2` / `v0.7.1`（2026-12-17）**：
   1. **重製三版本比較圖卡**：將 `assets/cards/edition-guide.png`（原僅比較 `v0.4.6` / `v0.6.1 預發行` 兩版）重製為三欄「三大版本比較」圖卡（`小班本機版 v0.4.7`、`大班雲端版 v0.6.2`、`雲端加分版 v0.7.1`），並留存獨立原始碼 `assets/cards/edition-guide.html`。
   2. **更新三套系統架構圖**：同步重繪 `assets/cards/card-3-local-architecture.png`（`v0.4.7`）、`assets/cards/card-3-cloud-architecture.png`（`v0.6.2`，移除預發行標示）與 `assets/cards/card-3-plus-architecture.png`（`v0.7.1`，補齊課堂看板、開課短網址、本機逐字稿／5 語翻譯字幕與下課三檔封存 `.xlsx`＋`.html`＋`.md`，同步更新 `docs/plus-cards/05-雲端加分版系統架構.png`）。
@@ -18,6 +77,7 @@
      - 大班雲端版 `v0.6.2`（隔離 worktree 僅換新 F3 向量 Logo 重包）：`outputs/SOIL-Class-Portable-0.6.2.exe`（`101,457,641 bytes`，SHA-256：`1763F9B928BFBC4AEAB6EE10AD3AAA4B6896B1D116ABC1E8BEBBA05B29780CCA`）與教師包 `outputs/SOIL-Class-Teacher-Kit-0.6.2.zip`（`101,486,876 bytes`，SHA-256：`F5269A2BFA5C27E71555037FDF47CDFD9BB62C0E59D62924D384591FF6239652`）。
      - 小班本機版 `v0.4.7`（保留原版編譯產物與 `cloudflared.exe`，無損替換 F3 新標重包）：`outputs/SOIL-Class-Portable-0.4.7.exe`（`101,456,543 bytes`，SHA-256：`1A347B4E9ACCBF797751B9959E4247415854BA619C0048FEDC370861A51DFCB0`）。
      - 全部通過 `typecheck`、`build`、4 項自動化測試（`transcript-recorder`、`live-caption`、`short-url`、`plus-verify`）與實機操作驗證；`gh-pages` 公開學生頁（`/`、`/v6/`、`/plus/`）亦同步換上新版 F3 向量 Logo。
+     - 已推送 `origin/main`（`ddd28dd`）、`origin/gh-pages`（`6f1768c`），建立 GitHub Release [v0.7.1](https://github.com/chunyifish/SOIL-Class/releases/tag/v0.7.1)（Latest），並覆蓋更新 [v0.6.2](https://github.com/chunyifish/SOIL-Class/releases/tag/v0.6.2) 與 [v0.4.7](https://github.com/chunyifish/SOIL-Class/releases/tag/v0.4.7) 發行檔；三個最新版本 `.exe` 亦已各複製一份至桌面 `C:\Users\User\Desktop\AI Tools\SOIL Class` 備用。
 - **三大版本正式定案與真實截圖亮點介紹完成（2026-12-16）**：確立專案專心維護 **小班本機版 `v0.4.7`**、**大班雲端版 `v0.6.2`**、**雲端加分版 `v0.7.1`** 三個官方版本，其餘專屬需求由教師透過 AI Agent 依開源 GitHub 自主客製改裝。實機擷取 8 張全新 `v0.7.0` 畫面（`docs/screenshots/plus/`，涵蓋 Supabase 一鍵部署、主畫面防呆補下載、8 軌道匿名彈幕、完整彈幕牆、低調計分與獎章、在線檢視離開畫面偵測、下課雙檔封存、以及雲端加分版學生手機端，均已隱私脫敏與視覺驗收），並產出：
   - GitHub 圖文指南 [docs/EDITIONS-HIGHLIGHTS.md](docs/EDITIONS-HIGHLIGHTS.md)（17 張真實截圖連結全數驗證）
   - 單檔離線網頁 [docs/SOIL-Class-三大版本亮點介紹.html](docs/SOIL-Class-三大版本亮點介紹.html)（內嵌 Base64 WebP 圖片與 PDF 列印排版）
@@ -210,33 +270,32 @@
 - **介面與臺灣用語標準**：全面統一為臺灣繁體中文常用詞，7 大題型文字精簡統一為 **`是非／單選／多選／點圖／手繪／文字雲／簡答`**；QR 卡片預設右上角、計時器左下角、審題小卡右下角、功能列貼齊螢幕下邊界。
 - **雙版本連線架構與承載界線（2026-12-13 定案）**：
   - **小班本機版（`v0.4.7`）**：免資料庫、免帳號，內建 `自動 / Cloudflare / Pinggy` 三段公開通道切換與底圖瘦身（`960px / JPEG 70`）＋手機 `0～1.8 秒` 錯峰載圖重試。Cloudflare 主通道實測可穩跑 100 人含手繪（0 失敗、`p95 26ms`）；Pinggy 免費備援因單條 SSH 隧道同時轉發連線硬上限（~65–95 條），明確定調為 40 人內小班救火備援，不再嘗試其他有插頁或封鎖風險的免費隧道。
-  - **大班雲端版（`v0.6.2` 預發行）**：採教師自有免費 Supabase 專案一鍵部署與單一課堂 QR 同步全七種題型，不受免費公網隧道限流影響（實測 100 人 `burst` 與 300 人 `natural` 手繪皆 0 失敗），待完成公開學生頁更新與跨機／教室實測後再定案正式版容量保證與作品保存期限。
-- **技術棧**：Electron 36 + React 19 + Vite 6 + TypeScript 5.7 + Tailwind CSS v4 + Express + Socket.IO + `@google/genai` v3.7 Interactions API（`v1beta` / `store: false`）+ 本機 JSON 設定 + Cloudflare Quick Tunnel（內建 `cloudflared`＋權威 DNS 探測＋90 秒 429 冷卻＋`ssh2` Pinggy 443 備援＋區域網路備援）＋大班版 Supabase（Postgres / Storage / Edge Functions）。
+  - **大班雲端版（`v0.6.2` 預發行）**：採教師自有免費 Supabase 專案一鍵部署與單一課堂 QR 同步全七種題型，不受免費公網隧道限流影響（實測 100 人 `burst` 與 300 人 `natural` 手繪皆 0 失敗），保留為純粹極簡大班互動版。
+  - **雲端加分版（`v0.7.1` 最新正式版，2026-12-16 定案）**：專注 Supabase 雲端模式並向下相容 `v0.6.x`／`v0.7.0`；整合雙引擎語音（**方案 B＋做法 1**：平時中文課按 `Alt+N` 低成本分段靜默逐字稿、有外賓按 `Alt+C` 開啟純淨單列 5 語翻譯字幕，共用同一條本機教學歷程時間軸並於下課匯出 `.md`／HTML／Excel 第 7 分頁）、開課自動短網址（**方案 1A**：`is.gd` 主／`tinyurl.com` 備援，QR 預設走最穩 GitHub 原址，放大窗可一鍵切短址大格）、極簡純圖示 Dock（**方案 C**，附 2–4 字即時短提示）、原「彈幕牆／計分」統一更名「**課堂看板（`Alt+L`）**」、字幕維持嚴格單列貼底不自動避讓 Windows 工作列（方便全螢幕簡報最省空間），且三大版本與 `gh-pages` 公開學生頁全面統一換上新版 F3 向量 Logo。
+- **技術棧**：Electron 36 + React 19 + Vite 6 + TypeScript 5.7 + Tailwind CSS v4 + Express + Socket.IO + ExcelJS + `@google/genai` v3.7 Interactions API（`v1beta` / `store: false`）+ Gemini 4 Live Translate WebSocket + 本機 JSON 設定 + Cloudflare Quick Tunnel（內建 `cloudflared`＋權威 DNS 探測＋90 秒 429 冷卻＋`ssh2` Pinggy 443 備援＋區域網路備援）＋大班／加分版 Supabase（Postgres / Storage / Edge Functions）＋GitHub Pages（`gh-pages`）。
 - **GitHub 交付策略**：原始碼、使用說明書、PowerPoint 增益集與教學圖卡公開託管於 `chunyifish/SOIL-Class`（Public，教學／非商業免費使用，商業用途須洽作者李俊儀授權），大型 `.exe` 便攜檔排除於 Git 歷史外並改由 GitHub Releases 提供下載。
 
 ## 未完成工作、已知問題與待確認事項
 
 - **高優先未完成（實機與教室驗證）**：
-  1. 將新版雲端學生頁（`dist/cloud-student.html` 及資源，含 `CloudStudent` 抗爆量重連與喚醒同步）同步更新至公開固定託管網站。
-  2. 實機開啟 `outputs/SOIL-Class-Portable-0.4.7.exe` 點選驗證主畫面與 QR 卡片之「自動 / Cloudflare / Pinggy」手動切換與狀態提示。
-  3. `v0.6.2` 第二台 Windows 電腦（USB 便攜情境）連線既有專案，並以實體手機（4G/5G 行動網路）實測七題型、手繪合成、鎖屏喚醒、Windows 投影與 Gemini 流程。
-  4. 整堂 60 分鐘長時連線、真實多機教室網路與圖片資料清理策略驗證。
-  5. 使用另一位老師的獨立新 Supabase 專案實測一鍵部署／離線助手、手機交卷與資料隔離。
+  1. 在第二台 Windows 電腦以 `SOIL-Class-Plus-Portable-0.7.1.exe` 驗證跨機免重部署開課（直接填入既有 Supabase Project URL 與原教師授權碼），並實測簡答／文字雲 Gemini 背景品質加分於 `.xlsx` 明細呈現與課堂長時逐字稿表現。
+  2. 實機開啟新版 `outputs/SOIL-Class-Portable-0.4.7.exe` 點選驗證主畫面與 QR 卡片之「自動 / Cloudflare / Pinggy」手動切換與新版 F3 標誌顯示。
+  3. 整堂 60 分鐘長時連線、真實教室 4G/5G 多機網路負載，以及另一位教師獨立 Supabase 專案的資料隔離實測。
 - **低優先選做**：
-  1. 軟體介面內 `src/components/BrandLogo.tsx` 與 `public/soil-logo.jpg` 改為新版 F3 Logo。
-  2. 課後作答紀錄匯出（CSV / Excel）、積分／星星排行榜、手機講師遙控頁。
+  1. 依 `v0.7.1` 新介面與雙引擎逐字稿／字幕功能，視需要更新 `docs/plus-cards/`、`docs/SOIL-Class-三大版本亮點介紹.html` 與操作截圖。
+  2. 評估手機講師遙控頁，或依正式授課回饋調整逐字稿切段長度與詞表提示。
 - **已知問題與注意事項**：
   - 目前無阻斷性程式錯誤。
-  - 小班版 `v0.4.7` 最後新增的公開通道手動切換 UI 僅完成型別、建置與 ASAR 驗證，尚待人工實機點選確認。
-  - 本機 `outputs/` 目錄留有 `0.1.0`～`0.6.1` 舊版 `.exe` 與壓測紀錄（已排除於 `.gitignore` 外），可依硬碟空間手動清理。
+  - 教師授權碼採用 Windows `safeStorage` 綁定本機加密保存，換電腦使用時需在目標電腦重新貼上原 64 碼教師授權碼（共用教室電腦請勿勾選記住設定）。
+  - 桌面 `C:\Users\User\Desktop\AI Tools\SOIL Class` 目前同時留有舊版 `SOIL-Class-Plus-Portable-0.7.0.exe` 與剛複製的三個最新 `.exe`（可視需要手動刪除舊版 `0.7.0`）。
+  - 本機 `outputs/` 目錄留有 `0.1.0`～`0.7.0` 舊版 `.exe` 與壓測紀錄（已排除於 `.gitignore` 外），可依硬碟空間手動清理。
   - `docs/promo-cards/build_promo_cards.py` 為 `v0.4.4` 舊版腳本，請勿執行以免覆寫 `docs/promo-cards/small-046.html` 產出的新版小班圖卡。
 - **待確認**：
-  1. 大班版正式開放的可承諾人數上限與學生手繪／作答資料保存與清除期限（待實機與教室網路測試後定案）。
-  2. 是否同步將軟體畫面內的 `BrandLogo.tsx` 與 `public/` 圖示替換為新版 F3 Logo。
-  3. 實測告一段落後，低優先選做功能（課後匯出 CSV/Excel、積分排行榜等）的實作順序。
+  1. [大班版行銷短片試看版 v01.mp4](outputs/SOIL-Class-大班版_全班一起答_v01.mp4) 聽審後是否微調或正式發布。
+  2. 是否要補拍 `v0.7.1` 極簡純圖示 Dock、單列字幕、自動短網址與課堂逐字稿的新截圖並重製加分版亮點圖卡。
 
 ## 下次開工建議
 
-1. **同步新版公開學生頁並做 `v0.4.7` 切換點測**：更新公開託管站點以套用 `CloudStudent` 抗爆量重連與喚醒同步，並打開 `SOIL-Class-Portable-0.4.7.exe` 實測主畫面／QR 卡片的 `自動 / Cloudflare / Pinggy` 三段切換（驗收標準：可強制切回 Cloudflare 或秒切 Pinggy、學生可正常掃碼）。
-2. **跨機便攜與單機手機閉環驗收**：下載 `v0.6.2` 教師包於另一台 Windows 電腦啟動，填入既有 Supabase Project URL 與教師授權碼確認免重新部署即可連線，並以實體手機（4G/5G）完成七題型、手繪合成與鎖屏喚醒驗收。
-3. **長時連線與獨立新教師專案驗證**：以 `npm.cmd run rehearsal -- --duration 60` 與實課小規模試教評估長時間連線與流量，並另以獨立 Supabase 專案驗證跨教師資料隔離。
+1. **第二台 Windows 電腦跨機驗收 `v0.7.1`＋簡答 AI 背景評分實測**：帶 `SOIL-Class-Plus-Portable-0.7.1.exe` 到另一台電腦，填入既有 Supabase Project URL 與 64 碼教師授權碼（免重部署）開課，開啟背景逐字稿（`Alt+N`）並實測 1 題簡答題與文字雲，下課後檢查自動產出的 `.xlsx`（含 AI 品質參考加分與第 7 分頁逐字稿）、`.html` 與 `.md` 並確認雲端自動清空（驗收標準：跨機免部署秒連、品質分與逐字稿完整入帳、雲端歸零）。
+2. **`v0.4.7` 換標與通道切換實機點測**：開啟最新 `SOIL-Class-Portable-0.4.7.exe` 確認新版 F3 標誌顯示正常，並點測主畫面與 QR 卡片之 `自動 / Cloudflare / Pinggy` 三段切換。
+3. **長時教室實測與視需要補齊 `v0.7.1` 推廣圖卡**：安排真實教室多機網路與跨教師獨立 Supabase 專案隔離驗證，並決定是否同步更新亮點圖卡與離線介紹網頁。
