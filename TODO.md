@@ -21,7 +21,7 @@
 ## 雲端同步警告排查
 
 - [x] 排查左上角「雲端同步中斷，正在重試。」紅框觸發機制（單次 `read` 失敗即告警、錯誤未記 Log）。
-- [ ] 待確認是否於教師端加入 `read` 連續失敗門檻、`soil-class.log` 錯誤紀錄與安全 JSON 解析（免重部署 Supabase）。
+- [x] 於教師端加入 `read` 連續失敗 3 次門檻、`soil-class.log` 脫敏錯誤紀錄與安全 JSON 解析，並通過 `typecheck`、`build`、`plus-polling` 與 `plus-verify`（免重部署 Supabase）。
 
 ## 三版本 3D 廣告
 

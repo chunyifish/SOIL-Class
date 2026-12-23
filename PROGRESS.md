@@ -5,7 +5,11 @@
 - 已完成 `git fetch` 並核對遠端新標籤 `v0.7.3`（`main` 與 `origin/main` 同步於 `08b5c3c`）。
 - 核對 v0.7.2 實時四小時背景測試 [results.log](outputs/recovery-qa-20261218202330/results.log)：末行確認 `soak PASS`，共 240 筆每分鐘取樣（最大間隔 `60,022 ms`）、總時長 `14,401,281 ms`（約 4 小時）、累計 `8,198` 次讀取。`workingMB` 起始 `801 MB`、約第 10 分鐘（`600,104 ms`）峰值 `969 MB`、最低 `654 MB`，最後 60 分鐘穩定於 `658–663 MB`、收尾 `660 MB`，無持續上升的記憶體洩漏趨勢。
 - 補記 2026-12-21 晚間 30 人 `natural` 模式混合彩排（[結案報告](outputs/rehearsal-30-natural-2026-12-21T14-11-23.log)、[完整紀錄](outputs/live-9052-30.log)）：總長 8 分 7 秒並由教師端正常結束，入班 30/30（`p50 119ms`、`p95 208ms`）、背景輪詢 3,919 次（失敗 0、`p50 81ms`、`p95 207ms`）、底圖下載 180 次（失敗 0）；6 輪作答（單選×2、文字雲、簡答×2、手繪）全數 30/30、0 重試，手繪 `p50 339ms` / `p95 2316ms` / 最慢 `2895ms`；估算 Edge Functions 224 次（0.04%）、下載 14.29 MB（0.28%）。
-- 已排查左上角紅色「雲端同步中斷，正在重試。」警告原因（[OverlayPage.tsx](src/pages/OverlayPage.tsx#L325)、[cloudClass.ts](electron/cloudClass.ts#L280-L284)）：主因是背景 `read`（每 1.75 秒、逾時 8 秒）失敗 1 次即立刻跳紅框且無連續失敗門檻，實際錯誤亦被 `.catch(() => {})` 略過未寫入 `soil-class.log`；後端 `soil_control('read')` 每次重算排行榜與回傳完整歷史資料亦可能放大單次逾時機率。尚待確認是否要修改教師端加入容錯門檻、錯誤記錄與安全 JSON 解析。
+- 已排查並修補左上角紅色「雲端同步中斷，正在重試。」警告機制（[OverlayPage.tsx](src/pages/OverlayPage.tsx#L325)、[cloudClass.ts](electron/cloudClass.ts)、[main.ts](electron/main.ts)）：
+  - `read` 輪詢新增連續失敗門檻（`READ_ERROR_THRESHOLD = 3`，連續失敗達 3 次才顯示紅框；恢復成功後自動歸零並清除警告）。非 `read` 操作仍維持立即告警。
+  - 透過 `logError` 將 `read`／主動操作錯誤摘要（含逾時 `TimeoutError`/`AbortError`、`cause.code`、HTTP 狀態碼與非 JSON 回應，且遮蔽 URL 與 64 碼授權 token）寫入 `%APPDATA%\SOIL Class\soil-class.log`；連續失敗期間節流紀錄（前 5 次與每 20 次），恢復時補記一筆。
+  - `postEdge` 改採 `response.text()` + 安全 `JSON.parse`，避免閘道回傳 HTML 502/504 或非 JSON 回應時拋出模糊解析錯誤；同時改為不可變更新 `this.snapshot.connection`。
+  - 通過 `npm.cmd run typecheck`、`npm.cmd run build`、`node tests/plus-polling.cjs`（已補測單次失敗、連 2 次 502 非 JSON、連 4 次含 HTTP 200 非 JSON 觸發警告與自動復原、Log 無敏感外洩）與 `node tests/plus-verify.cjs`。免重部署 Supabase，待下次打包便攜版生效。
 
 ## 2026-12-21　v0.7.3 公開發布與 README 更新
 

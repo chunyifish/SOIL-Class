@@ -907,7 +907,7 @@ app.whenReady().then(() => {
       }
     }
     broadcastSnapshotToWindows(snapshot);
-  });
+  }, logError);
   transcriptRecorder = new TranscriptRecorder(broadcastTranscriptStatus, { dataDir });
   liveCaptionService = new LiveCaptionService(broadcastCaptionUpdate, {
     onCompletedSegment: (seg) => transcriptRecorder.appendLiveSegment(seg),

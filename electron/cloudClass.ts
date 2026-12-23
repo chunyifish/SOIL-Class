@@ -71,7 +71,39 @@ function parseProfile(profile: string): { api: string; teacher: string } {
 
 class BatchRejectedError extends Error {}
 
+function summarizeCloudError(err: unknown): string {
+  if (err && typeof err === 'object') {
+    const e = err as { name?: unknown; message?: unknown; cause?: unknown };
+    const name = typeof e.name === 'string' ? e.name : '';
+    const rawMsg = typeof e.message === 'string' ? e.message : String(err);
+    const cause =
+      e.cause && typeof e.cause === 'object'
+        ? (e.cause as { code?: unknown; message?: unknown })
+        : null;
+    const causeCode = cause && typeof cause.code === 'string' ? cause.code : '';
+    const causeMsg = cause && typeof cause.message === 'string' ? cause.message : '';
+    const base =
+      name === 'TimeoutError' || name === 'AbortError'
+        ? `請求逾時 (${name})`
+        : rawMsg;
+    const withCause = causeCode
+      ? `${base} [cause=${causeCode}]`
+      : causeMsg && causeMsg !== rawMsg
+        ? `${base} [cause=${causeMsg}]`
+        : base;
+    return withCause
+      .replace(/[a-f0-9]{64}/gi, '<redacted>')
+      .replace(/https?:\/\/[^\s]+/gi, '<url>')
+      .slice(0, 240);
+  }
+  return String(err)
+    .replace(/[a-f0-9]{64}/gi, '<redacted>')
+    .replace(/https?:\/\/[^\s]+/gi, '<url>')
+    .slice(0, 240);
+}
+
 export class CloudClass {
+  private static readonly READ_ERROR_THRESHOLD = 3;
   private snapshot = empty();
   private room = '';
   private api = '';
@@ -82,8 +114,12 @@ export class CloudClass {
   private timer?: NodeJS.Timeout;
   private generation = 0;
   private busy = false;
+  private consecutiveReadErrors = 0;
 
-  constructor(private broadcast: (s: SessionSnapshot) => void) {}
+  constructor(
+    private broadcast: (s: SessionSnapshot) => void,
+    private onError?: (msg: string) => void
+  ) {}
 
   getSnapshot() {
     return this.snapshot;
@@ -107,6 +143,7 @@ export class CloudClass {
     clearTimeout(this.timer);
     this.generation++;
     this.room = this.teacher = this.api = '';
+    this.consecutiveReadErrors = 0;
     this.snapshot = empty();
     this.broadcast(this.snapshot);
     return this.snapshot;
@@ -125,6 +162,7 @@ export class CloudClass {
     this.room = resume?.room ?? randomUUID();
     this.lastRoomId = this.room;
     this.revision = 0;
+    this.consecutiveReadErrors = 0;
     const code = resume?.code ?? String(randomInt(1000, 10000));
     const link = new URL(studentPage);
     link.search = new URLSearchParams({ session: this.room, api: this.api, code }).toString();
@@ -193,16 +231,34 @@ export class CloudClass {
       redirect: 'error',
       signal: AbortSignal.timeout(timeoutMs),
     });
-    const data = (await response.json()) as T & { error?: string };
+    const rawText = await response.text();
+    let parsed: (T & { error?: string }) | null = null;
+    if (rawText) {
+      try {
+        parsed = JSON.parse(rawText) as T & { error?: string };
+      } catch {
+        parsed = null;
+      }
+    }
+    const data = parsed ?? ({} as T & { error?: string });
     if (!response.ok) {
       // 舊版 soil_control 對未知操作回傳 invalid。逾時或 5xx 可能已入帳，不可重送。
       if (op === 'award_points_batch' && response.status === 400 &&
           data.error === '請確認課堂代碼、姓名或作答內容。') {
         throw new BatchRejectedError(data.error);
       }
-      throw Error(data.error || '請確認已升級至最新版 SOIL Class 加分版雲端服務。');
+      if (data.error) {
+        throw Error(data.error);
+      }
+      const statusDetail = !parsed && rawText
+        ? `HTTP ${response.status}，非 JSON 回應`
+        : `HTTP ${response.status}`;
+      throw Error(`雲端課堂暫時無法連線（${statusDetail}）。`);
     }
-    return data;
+    if (!parsed) {
+      throw Error(`雲端回應格式異常（HTTP ${response.status}，非 JSON）。`);
+    }
+    return parsed;
   }
 
   private async request(op: string, params: object, screenshot?: string): Promise<Remote> {
@@ -274,13 +330,49 @@ export class CloudClass {
           tunnelError: undefined,
         },
       };
+      if (this.consecutiveReadErrors > 0) {
+        this.onError?.(
+          `[CloudClass] ${op} 已恢復正常（先前 read 連續失敗 ${this.consecutiveReadErrors} 次）`
+        );
+        this.consecutiveReadErrors = 0;
+      }
       this.broadcast(this.snapshot);
       return this.snapshot;
     } catch (e) {
       if (current === this.generation && this.snapshot.isRunning) {
-        this.snapshot.connection.tunnelError =
-          op === 'read' ? '雲端同步中斷，正在重試。' : '操作未確認，請核對最新課堂狀態。';
-        this.broadcast(this.snapshot);
+        const summary = summarizeCloudError(e);
+        if (op === 'read') {
+          this.consecutiveReadErrors++;
+          const count = this.consecutiveReadErrors;
+          if (count <= 5 || count % 20 === 0) {
+            this.onError?.(
+              `[CloudClass] read 失敗 (${count}/${CloudClass.READ_ERROR_THRESHOLD}): ${summary}`
+            );
+          }
+          if (count >= CloudClass.READ_ERROR_THRESHOLD) {
+            const nextErr = '雲端同步中斷，正在重試。';
+            if (this.snapshot.connection.tunnelError !== nextErr) {
+              this.snapshot = {
+                ...this.snapshot,
+                connection: {
+                  ...this.snapshot.connection,
+                  tunnelError: nextErr,
+                },
+              };
+              this.broadcast(this.snapshot);
+            }
+          }
+        } else {
+          this.onError?.(`[CloudClass] ${op} 失敗: ${summary}`);
+          this.snapshot = {
+            ...this.snapshot,
+            connection: {
+              ...this.snapshot.connection,
+              tunnelError: '操作未確認，請核對最新課堂狀態。',
+            },
+          };
+          this.broadcast(this.snapshot);
+        }
       }
       throw e;
     } finally {
