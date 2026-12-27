@@ -24,6 +24,7 @@ import {
   AppSettings,
   CAPTION_LANGUAGES,
   CaptionLanguageCode,
+  DEFAULT_GEMINI_MODEL,
   DisplayInfo,
   ExportSessionResult,
   PendingCloudSession,
@@ -56,7 +57,7 @@ export const DashboardPage: React.FC = () => {
   const [session, setSession] = useState<SessionSnapshot | null>(null);
   const [settings, setSettings] = useState<AppSettings>({
     geminiApiKey: '',
-    geminiModel: 'gemini-4-hydrogen',
+    geminiModel: DEFAULT_GEMINI_MODEL,
     autoDetectSlideQuestion: true,
     fastAutoDetectModel: true,
     autoSendAfterAi: false,

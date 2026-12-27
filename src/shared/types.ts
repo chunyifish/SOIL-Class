@@ -285,7 +285,8 @@ export interface StudentViewState {
   myStanding?: StudentScoreSummary | null;
 }
 
-export type GeminiModelId = 'gemini-4-hydrogen' | 'gemini-3.5-flash-lite';
+export type GeminiModelId = 'gemini-helium' | 'gemini-4-hydrogen' | 'gemini-3.5-flash-lite';
+export const DEFAULT_GEMINI_MODEL = 'gemini-helium';
 
 export type CaptionLanguageCode = 'zh-Hant' | 'en' | 'ja' | 'vi' | 'th';
 

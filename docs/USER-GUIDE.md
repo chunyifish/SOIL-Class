@@ -77,7 +77,7 @@
 
 - **取得金鑰**：可至 [Google AI Studio](https://aistudio.google.com/apikey) 申請個人 Gemini API Key，貼入後僅儲存於本機 `%APPDATA%\SOIL Class\data\settings.json`，不會上傳任何第三方伺服器。
 - **雙軌模型推薦設定**：
-  - 主模型選擇 **Gemini 4 Hydrogen（推薦）**，負責看圖新出題與簡答 AI 歸納。
+  - 新安裝預設使用 **Gemini Helium**（思考層級 `low`）看圖出題與歸納簡答。更新後會保留原有選擇，也可在設定中切換至 Gemini 4 Hydrogen 或 Gemini 3.5 Flash-Lite。
   - 主畫面預設開啟 **「原題判讀採用極速模型（gemini-3.5-flash-lite）」**，讓截圖自動判讀投影片原題速度大幅提升。
 - 貼入後建議按左下角 **「測試連線」** 確認成功，再點 **「儲存設定」**。
 - **沒有 API Key 也能用嗎？** 可以！未填金鑰時，截圖後點「免 AI 直接發送」依然可使用全部七大互動題型。

@@ -1,5 +1,21 @@
 # PROGRESS
 
+## 2026-12-27　v0.7.5 發布準備
+
+- 更新 README 的雲端加分版下載表、升級範圍、模型切換說明與執行檔名。已製作 [教師包](outputs/SOIL-Class-Plus-Teacher-Kit-0.7.5.zip)（103,776,019 bytes，SHA-256 `8e6ad0e725d7d1fb44a647121ec6e112f63a630846b2db9ea73d0ea12389b375`）。ZIP 完整性、內嵌執行檔、授權、離線圖解及一鍵部署說明均已核對。發布後再驗證公開下載。
+
+## 2026-12-27　v0.7.5 雲端加分版 Windows 免安裝包與模型切換驗證
+
+- 隔離環境中的 Electron 查詢版本即退出，同一執行檔在一般 Windows 環境正常啟動。以獨立 userData 執行 `node tests/gemini-settings-ui.cjs`，依序從新安裝 Helium 切換至 Hydrogen、Flash-Lite、Helium。每次儲存後重開設定視窗，再關閉整個程式重啟，核對主畫面、選中項目及 settings.json。[重開畫面](outputs/gemini-ui-t7S16C/restart.png)。
+- 升版至 0.7.5。`npm.cmd run typecheck`、`npm.cmd run build`、模型測試 4 項、字幕、逐字稿及 plus-verify 通過。`npm.cmd run pack:portable` 產出 [Windows x64 免安裝版](outputs/SOIL-Class-Plus-Portable-0.7.5.exe)（103,505,367 bytes，未簽章，SHA-256 `457cc698904a23ba065de5efc2a210ab5cd4c6463d87b2ebc85abf0cc7bdbd56`）。
+- 檢查 app.asar 版本、編譯檔與前端資源。直接執行成品，使用獨立資料夾再次進行三次切換儲存及第四次啟動確認，四次均正常退出，見 [啟動紀錄](outputs/portable-qa-cFgMGc/lifecycle.log)。未呼叫付費 API，未發布至 GitHub。
+
+## 2026-12-27　Gemini Helium 新安裝預設（開發版）
+
+- 新安裝與尚未選擇模型時預設使用 `gemini-helium`，沿用 `low` 思考層級。保留已儲存的 Hydrogen、Flash-Lite 與快速判讀選項。同步 AI 設定選單與操作手冊。
+- `npm.cmd run typecheck`、`npm.cmd run build` 通過。[模型測試](tests/gemini-model.test.cjs) 4 項通過，使用獨立暫存設定，離線攔截 SDK 請求確認 Helium 連線測試、看圖出題、原題判讀及簡答歸納均使用 `low`。字幕、逐字稿與 plus-verify 測試通過。React 初始渲染確認三個選項與 Helium 預選。
+- Electron 執行 `--version` 即退出（2147483651），尚待桌面操作與真實 Gemini API 比較。此次未重打包或發布。
+
 ## 2026-12-23　v0.7.4 公開發布與 README 更新
 
 - 已升版至 `0.7.4`（[package.json](package.json)、[package-lock.json](package-lock.json)、[README.md](README.md)），提交並推送 `main` 與標籤 `v0.7.4`（`998e308`）。

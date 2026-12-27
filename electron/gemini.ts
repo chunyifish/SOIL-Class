@@ -39,7 +39,7 @@ function getAiClient(apiKey: string): GoogleGenAI {
   return client;
 }
 
-/** 依模型選用最低延遲思考層級：Flash-Lite 用 minimal（近零思考），Gemini 4 用 low */
+/** Flash-Lite 使用 minimal，Helium 與 Hydrogen 使用 low。 */
 function getFastThinkingLevel(model: GeminiModelId): 'minimal' | 'low' {
   return model === 'gemini-3.5-flash-lite' ? 'minimal' : 'low';
 }

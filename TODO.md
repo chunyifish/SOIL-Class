@@ -1,5 +1,14 @@
 # TODO
 
+## Gemini Helium 預設模型
+
+- [x] 依 v0.7.4 教師包結構製作 v0.7.5 ZIP，更新 README 及部署說明並核對內嵌 EXE。
+- [ ] 正式發布 GitHub v0.7.5，核對 Latest、main、標籤與兩個公開附件下載。
+
+- [x] 新安裝預設 Helium（low），保留既有 Hydrogen 與 Flash-Lite 選擇，驗證設定讀寫及 SDK 請求。
+- [x] Windows Electron 實測三款模型的選取、儲存與重開，打包 v0.7.5 並以免安裝 EXE 重測通過。
+- [ ] 以中文圖表和匿名簡答比較 Helium 與 Hydrogen 的正確性、少數意見涵蓋率、延遲和用量。
+
 - [x] v0.7.4 升版、重打包免安裝執行檔與教師包 ZIP，推送 `main` 與標籤 `v0.7.4`（`998e308`）。
 - [x] 公開發布 GitHub Release `v0.7.4`（Latest），核對 README 下載連結 `HTTP 200` 與兩個附件 SHA-256。
 - [x] v0.7.3 打包，推送 main 並核對 GitHub Release 草稿的兩個附件。

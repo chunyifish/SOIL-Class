@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Eye, EyeOff, Loader2, Sparkles, X, XCircle } from 'lucide-react';
-import { AppSettings, GeminiModelId } from '../shared/types';
+import { AppSettings, DEFAULT_GEMINI_MODEL, GeminiModelId } from '../shared/types';
 
 interface AiSettingsModalProps {
   visible: boolean;
@@ -10,9 +10,14 @@ interface AiSettingsModalProps {
 
 const MODELS: Array<{ id: GeminiModelId; label: string; desc: string }> = [
   {
+    id: DEFAULT_GEMINI_MODEL,
+    label: 'Gemini Helium（預設）',
+    desc: '適合看圖出題與簡答歸納，採用低思考層級（low）',
+  },
+  {
     id: 'gemini-4-hydrogen',
-    label: 'Gemini 4 Hydrogen（推薦）',
-    desc: '最新多模態均衡模型，圖表閱讀精準、出題品質與速度兼具',
+    label: 'Gemini 4 Hydrogen',
+    desc: '沿用舊版預設模型，適合圖表判讀與出題',
   },
   {
     id: 'gemini-3.5-flash-lite',
@@ -27,7 +32,7 @@ export const AiSettingsModal: React.FC<AiSettingsModalProps> = ({
   onSaved,
 }) => {
   const [apiKey, setApiKey] = useState('');
-  const [model, setModel] = useState<GeminiModelId>('gemini-4-hydrogen');
+  const [model, setModel] = useState<GeminiModelId>(DEFAULT_GEMINI_MODEL);
   const [showKey, setShowKey] = useState(false);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
@@ -38,7 +43,7 @@ export const AiSettingsModal: React.FC<AiSettingsModalProps> = ({
     setTestResult(null);
     window.soilAPI?.getSettings().then((s) => {
       setApiKey(s.geminiApiKey || '');
-      setModel(s.geminiModel || 'gemini-4-hydrogen');
+      setModel(s.geminiModel || DEFAULT_GEMINI_MODEL);
     });
   }, [visible]);
 
