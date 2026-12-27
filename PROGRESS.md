@@ -1,5 +1,10 @@
 # PROGRESS
 
+## 2026-12-27　v0.7.5 正式發布與公開下載驗證
+
+- [GitHub Release v0.7.5](https://github.com/chunyifish/SOIL-Class/releases/tag/v0.7.5) 已公開並設為 Latest，標籤指向 `080f080`。雲端加分版 v0.7.0～v0.7.4 可直接更換執行檔。
+- 兩個公開連結以未登入的 curl 完整下載，均回傳 HTTP 200。EXE 103,505,367 bytes，ZIP 103,776,019 bytes，與本機成品逐位元一致，SHA-256 與 GitHub 附件相符。下載的 ZIP 通過 CRC，內嵌 EXE 與獨立下載版相同，另核對授權、離線圖解與一鍵部署說明。真實 Gemini 課堂品質及延遲比較仍待進行。
+
 ## 2026-12-27　v0.7.5 發布準備
 
 - 更新 README 的雲端加分版下載表、升級範圍、模型切換說明與執行檔名。已製作 [教師包](outputs/SOIL-Class-Plus-Teacher-Kit-0.7.5.zip)（103,776,019 bytes，SHA-256 `8e6ad0e725d7d1fb44a647121ec6e112f63a630846b2db9ea73d0ea12389b375`）。ZIP 完整性、內嵌執行檔、授權、離線圖解及一鍵部署說明均已核對。發布後再驗證公開下載。
