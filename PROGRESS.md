@@ -1,5 +1,13 @@
 # PROGRESS
 
+## 2027-01-02　v0.7.8 修復既有 v0.7.x 一鍵部署略過 SQL 函式更新
+
+- **根因與修復**：既有 `v0.7.x` 專案在 [deploy.ts](electron/deploy.ts) 中因資料表與函式名稱均已存在而被判為 `ready`，導致一鍵部署略過重跑 `plusUpgrade` SQL（`soil_control` 未更新 `set_correct`）。已改為一鍵部署一律重跑冪等 SQL，並於內建 `verifyClass` 連線驗證實測 `launch` ＋ `set_correct`。
+- 同步修正 [cloudClass.ts](electron/cloudClass.ts) `postEdge` 錯誤物件補帶 HTTP `status`，確保未升級舊後端顯示明確升級引導。
+- 驗證與打包：`typecheck`、`build`、`plus-verify`、`plus-polling`、`gemini-model` 全數通過。
+  - [SOIL-Class-Plus-Portable-0.7.8.exe](outputs/SOIL-Class-Plus-Portable-0.7.8.exe)：`103,501,666 bytes`，SHA-256 `7b722dfc20b384021ca4ec59ced6b16e706242cd26535efbc0ef5d8142bd5d58`
+  - [SOIL-Class-Plus-Teacher-Kit-0.7.8.zip](outputs/SOIL-Class-Plus-Teacher-Kit-0.7.8.zip)：`103,771,615 bytes`，SHA-256 `138eae896ea344dbbb6a052b8429414e195c772fd3f13a024290e8e9ba304bbb`
+
 ## 2027-01-02　v0.7.7 先送題、結果面板設定正解與升版發布
 
 - **派題前不再預填正解**：調整 [gemini.ts](electron/gemini.ts) 與 [AiQuestionModal.tsx](src/components/overlay/AiQuestionModal.tsx)，Gemini 看圖出題、自動判讀原題及手動切換是非／單選／多選題型時，`correctIndices` 一律保持空白，讓老師先快速出題不卡流程。

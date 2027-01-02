@@ -248,7 +248,9 @@ export class CloudClass {
         throw new BatchRejectedError(data.error);
       }
       if (data.error) {
-        throw Error(data.error);
+        const err = new Error(data.error) as Error & { status?: number };
+        err.status = response.status;
+        throw err;
       }
       const statusDetail = !parsed && rawText
         ? `HTTP ${response.status}，非 JSON 回應`

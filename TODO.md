@@ -1,5 +1,11 @@
 # TODO
 
+## 雲端加分版 v0.7.8（修復既有 v0.7.x 一鍵部署略過 SQL 更新）
+
+- [x] 修復 [deploy.ts](electron/deploy.ts) 對既有 `v0.7.x` 專案（`schemaMode === 'ready'`）按「一鍵部署」時略過執行 `plusUpgrade` SQL 的 Bug，並於內建連線驗證實測 `launch` + `set_correct`。
+- [x] 修復 [cloudClass.ts](electron/cloudClass.ts) `postEdge` 錯誤物件補帶 HTTP `status`，確保未升級後端顯示明確升級提示。
+- [x] 升版至 `v0.7.8`、打包免安裝執行檔與教師包、推送 GitHub Release 並更新桌面版。
+
 ## 雲端加分版 v0.7.7（先送題、結果面板設定正解）
 
 - [x] 移除 Gemini 出題／自動判讀前預填正解，派題流程不卡正解設定。

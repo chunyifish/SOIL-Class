@@ -104,7 +104,10 @@ export async function verifyClass(ref:string, key:string) {
     await post(route+'danmaku_toggle',{room,enabled:true,anonymous:false},teacher);
     const dm=await post(route+'danmaku',{room,content:'測試彈幕'},{'x-soil-student':token});
     if(!dm.ok) throw Error('danmaku');
-    await post(route+'award_points',{room,studentId:guest.studentId,points:5,reason:'連線驗證'},teacher);
+    const awarded=await post(route+'award_points',{room,studentId:guest.studentId,points:5,reason:'連線驗證'},teacher);
+    const launched=await post(route+'launch',{room,revision:Number(awarded.revision),question:{type:'mcq',title:'連線驗證',options:['A','B'],correctIndices:[]}},teacher);
+    const marked=await post(route+'set_correct',{room,revision:Number(launched.revision),correctIndices:[0],show:true},teacher);
+    if(!marked.activeQuestion) throw Error('set_correct');
     const exp=await post(route+'export',{room},teacher);
     if(!exp.session) throw Error('export');
   } finally {
@@ -141,15 +144,14 @@ export async function deployClass(root:string,token:string,ref:string,previous:s
   const bundle=JSON.parse(readFileSync(join(root,'dist-electron','class-setup.json'),'utf8'));
   const resultMode: SetupResult['mode'] = schemaMode==='new' ? 'new' : schemaMode==='ready' ? 'ready' : 'upgrade';
   try {
-    if(schemaMode!=='ready'){
-      const sql = schemaMode==='new'
-        ? bundle.sql+"\ninsert into public.soil_drawing_teacher_keys(key_hash) values ('"+digest+"');"
-        : schemaMode==='upgrade_legacy'
-          ? bundle.upgrade
-          : bundle.plusUpgrade;
-      await query("do $soil_setup$\nbegin\n"+sql+"\nend;\n$soil_setup$;",'安裝／升級加分版資料庫',false);
-      if(checkSchema((await query(inspection,'驗證資料庫'))[0])!=='ready') throw Error('資料庫驗證失敗。');
-    }
+    // 即使既有 v0.7.x 資料表與函式名稱皆存在（ready），仍重新套用冪等的 plusUpgrade SQL，確保新版函式（如 set_correct）同步更新
+    const sql = schemaMode==='new'
+      ? bundle.sql+"\ninsert into public.soil_drawing_teacher_keys(key_hash) values ('"+digest+"');"
+      : schemaMode==='upgrade_legacy'
+        ? bundle.upgrade
+        : bundle.plusUpgrade;
+    await query("do $soil_setup$\nbegin\n"+sql+"\nend;\n$soil_setup$;",'安裝／升級加分版資料庫',false);
+    if(checkSchema((await query(inspection,'驗證資料庫'))[0])!=='ready') throw Error('資料庫驗證失敗。');
     // 升級或首次安裝時皆重新部署最新 soil-class Edge Function（相容 v0.6.x 專案無痛升級）
     const form=new FormData();
     form.set('metadata',JSON.stringify({entrypoint_path:'index.ts',verify_jwt:false,name:'soil-class'}));
