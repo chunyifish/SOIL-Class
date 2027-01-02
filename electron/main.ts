@@ -577,6 +577,11 @@ function setupIpcHandlers(): void {
   });
   ipcMain.handle('session:toggleCorrectAnswer', () => classroomServer.toggleShowCorrectAnswer());
   ipcMain.handle(
+    'session:setCorrectAnswer',
+    (_e, correctIndices: number[], show?: boolean) =>
+      classroomServer.setCorrectAnswer(correctIndices, show)
+  );
+  ipcMain.handle(
     'session:toggleDanmaku',
     (_event, opts: { enabled?: boolean; anonymous?: boolean }) => classroomServer.toggleDanmaku(opts)
   );

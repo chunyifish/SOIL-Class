@@ -406,6 +406,17 @@ export class CloudClass {
   toggleShowCorrectAnswer() {
     return this.command('reveal');
   }
+  async setCorrectAnswer(correctIndices: number[], show?: boolean) {
+    try {
+      return await this.command('set_correct', { correctIndices, show });
+    } catch (err) {
+      const e = err as Error & { status?: number };
+      if (e.status === 400 && e.message === '請確認課堂代碼、姓名或作答內容。') {
+        throw new Error('目前雲端後端尚未支援課中設定正解，請先於主畫面「Supabase 雲端設定」執行一次「一鍵部署」升級後端。');
+      }
+      throw err;
+    }
+  }
   toggleDanmaku(opts: { enabled?: boolean; anonymous?: boolean }) {
     return this.command('danmaku_toggle', opts);
   }

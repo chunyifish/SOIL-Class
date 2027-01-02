@@ -324,6 +324,25 @@ begin
       a := a || jsonb_build_object('previousRound', summary, 'roundNumber', n + 1, 'status', 'collecting', 'startedAt', now(), 'showCorrectAnswer', false);
     elsif op = 'reveal' then
       a := a || jsonb_build_object('showCorrectAnswer', not (a->>'showCorrectAnswer')::boolean);
+    elsif op = 'set_correct' then
+      if a#>>'{question,type}' <> 'mcq' then raise exception 'invalid'; end if;
+      if jsonb_typeof(p->'correctIndices') <> 'array' then raise exception 'invalid'; end if;
+      q := (a#>>'{question,id}')::uuid;
+      select coalesce(jsonb_agg(distinct (val)::int order by (val)::int), '[]'::jsonb)
+        into counts
+        from jsonb_array_elements_text(p->'correctIndices') val
+        where val ~ '^[0-9]+$'
+          and (val)::int >= 0
+          and (val)::int < coalesce(jsonb_array_length(a#>'{question,options}'), 0);
+      a := jsonb_set(a, '{question,correctIndices}', counts, true);
+      if jsonb_typeof(p->'show') = 'boolean' then
+        a := a || jsonb_build_object('showCorrectAnswer', (p->>'show')::boolean and jsonb_array_length(counts) > 0);
+      elsif jsonb_array_length(counts) = 0 then
+        a := a || jsonb_build_object('showCorrectAnswer', false);
+      end if;
+      update public.soil_questions
+        set question = jsonb_set(question, '{question,correctIndices}', counts, true)
+        where room = r and id = q;
     elsif op in ('close', 'reopen') then
       a := a || jsonb_build_object('status', case when op = 'close' then 'closed' else 'collecting' end);
     else

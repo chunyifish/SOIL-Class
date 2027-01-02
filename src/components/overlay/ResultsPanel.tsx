@@ -369,10 +369,18 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
 
   const activeQId = activeQuestion?.question.id;
   const activeRound = activeQuestion?.roundNumber;
+  const [editingCorrect, setEditingCorrect] = useState(false);
+  const [draftCorrect, setDraftCorrect] = useState<number[]>([]);
+  const [savingCorrect, setSavingCorrect] = useState(false);
+  const [correctError, setCorrectError] = useState('');
+
   useEffect(() => {
     setAiSummary(null);
     setSummaryError('');
     setShowScreenshot(false);
+    setEditingCorrect(false);
+    setCorrectError('');
+    setSavingCorrect(false);
   }, [activeQId]);
 
   useEffect(() => {
@@ -643,6 +651,28 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
                 再做一次
               </button>}
 
+              {!readOnly && question.type === 'mcq' && (question.correctIndices?.length || 0) === 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCorrectError('');
+                    if (!editingCorrect) {
+                      setDraftCorrect([]);
+                    }
+                    setEditingCorrect((v) => !v);
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium border transition ${
+                    editingCorrect
+                      ? 'bg-primary text-white border-primary font-semibold'
+                      : 'bg-primary/10 hover:bg-primary/16 text-primary border-primary/30 font-semibold'
+                  }`}
+                  title="設定本題正解並同步更新答對計分"
+                >
+                  <Check className="w-3 h-3" />
+                  設定正解
+                </button>
+              )}
+
               {question.type === 'mcq' && (question.correctIndices?.length || 0) > 0 && (
                 <button
                   type="button"
@@ -736,6 +766,122 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({
 
         {/* Body — Classroom-Readable Enlarged Results */}
         <div className="flex-1 overflow-y-auto p-6 sm:p-8 bg-surface-lowest/85 space-y-5">
+          {!readOnly && editingCorrect && question.type === 'mcq' && (
+            <div className="rounded-2xl bg-primary/6 border border-primary/25 px-5 py-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-sm font-semibold text-primary">
+                  <Check className="w-4 h-4" />
+                  <span>設定本題正解</span>
+                  <span className="text-xs font-normal text-on-surface-variant">
+                    （{question.allowMultiple ? '多選，可點選多個選項' : '單選，點選正確選項'}，套用後自動重算答對計分）
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingCorrect(false);
+                    setCorrectError('');
+                  }}
+                  className="text-xs text-on-surface-variant hover:text-on-surface px-2 py-0.5 rounded-full hover:bg-black/5"
+                >
+                  取消
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {(question.options || []).map((opt, idx) => {
+                  const isTrueFalse = Boolean(question.isTrueFalse);
+                  const letter = isTrueFalse
+                    ? TRUE_FALSE_LETTERS[idx] || String(idx + 1)
+                    : String.fromCharCode(65 + idx);
+                  const selected = draftCorrect.includes(idx);
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      disabled={savingCorrect}
+                      onClick={() => {
+                        setDraftCorrect((prev) => {
+                          if (question.allowMultiple) {
+                            return prev.includes(idx)
+                              ? prev.filter((n) => n !== idx)
+                              : [...prev, idx].sort((a, b) => a - b);
+                          }
+                          return prev.includes(idx) ? [] : [idx];
+                        });
+                      }}
+                      className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold border transition ${
+                        selected
+                          ? 'bg-primary text-white border-primary shadow-xs'
+                          : 'bg-surface-lowest hover:bg-surface-container text-on-surface border-outline-variant/80'
+                      }`}
+                      title={opt}
+                    >
+                      <span className="font-label">{letter}</span>
+                      <span className="max-w-[14rem] truncate font-normal">
+                        {isTrueFalse ? (idx === 0 ? '是' : '否') : opt}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {correctError && (
+                <div className="rounded-xl bg-[#ffdad6]/85 text-[#93000a] px-3.5 py-2 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{correctError}</span>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <button
+                  type="button"
+                  disabled={savingCorrect || draftCorrect.length === 0}
+                  onClick={async () => {
+                    setSavingCorrect(true);
+                    setCorrectError('');
+                    try {
+                      await window.soilAPI?.setCorrectAnswer(draftCorrect, true);
+                      setEditingCorrect(false);
+                    } catch (err) {
+                      const raw = err instanceof Error ? err.message : String(err);
+                      setCorrectError(raw.replace(/^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/, ''));
+                    } finally {
+                      setSavingCorrect(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-primary hover:bg-primary-container text-white px-4 py-1.5 text-xs font-semibold transition disabled:opacity-50"
+                >
+                  {savingCorrect ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                  套用並顯示正解
+                </button>
+
+                {draftCorrect.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={savingCorrect}
+                    onClick={async () => {
+                      setSavingCorrect(true);
+                      setCorrectError('');
+                      try {
+                        await window.soilAPI?.setCorrectAnswer(draftCorrect, false);
+                        setEditingCorrect(false);
+                      } catch (err) {
+                        const raw = err instanceof Error ? err.message : String(err);
+                        setCorrectError(raw.replace(/^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/, ''));
+                      } finally {
+                        setSavingCorrect(false);
+                      }
+                    }}
+                    className="rounded-full bg-surface-lowest hover:bg-surface-container text-on-surface-variant border border-outline-variant/80 px-3.5 py-1.5 text-xs font-medium transition disabled:opacity-50"
+                  >
+                    僅儲存（暫不顯示）
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           {summaryError && (
             <div className="rounded-xl bg-[#ffdad6]/80 text-[#93000a] px-4 py-3 text-xs flex items-center justify-between gap-2">
               <span>{summaryError}</span>

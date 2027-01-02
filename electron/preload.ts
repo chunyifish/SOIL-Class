@@ -60,6 +60,7 @@ export interface SoilAPI {
   reopenQuestion: () => Promise<SessionSnapshot>;
   clearActiveQuestion: () => Promise<SessionSnapshot>;
   toggleCorrectAnswer: () => Promise<SessionSnapshot>;
+  setCorrectAnswer: (correctIndices: number[], show?: boolean) => Promise<SessionSnapshot>;
   toggleDanmaku: (opts: { enabled?: boolean; anonymous?: boolean }) => Promise<SessionSnapshot>;
   awardPoints: (studentId: string, points: number, reason?: string) => Promise<SessionSnapshot>;
   awardPointsBatch: (
@@ -137,6 +138,8 @@ const api: SoilAPI = {
   reopenQuestion: () => ipcRenderer.invoke('session:reopenQuestion'),
   clearActiveQuestion: () => ipcRenderer.invoke('session:clearActiveQuestion'),
   toggleCorrectAnswer: () => ipcRenderer.invoke('session:toggleCorrectAnswer'),
+  setCorrectAnswer: (correctIndices: number[], show?: boolean) =>
+    ipcRenderer.invoke('session:setCorrectAnswer', correctIndices, show),
   toggleDanmaku: (opts) => ipcRenderer.invoke('session:toggleDanmaku', opts),
   awardPoints: (studentId, points, reason) =>
     ipcRenderer.invoke('session:awardPoints', { studentId, points, reason }),

@@ -1,5 +1,14 @@
 # PROGRESS
 
+## 2027-01-02　v0.7.7 先送題、結果面板設定正解與升版發布
+
+- **派題前不再預填正解**：調整 [gemini.ts](electron/gemini.ts) 與 [AiQuestionModal.tsx](src/components/overlay/AiQuestionModal.tsx)，Gemini 看圖出題、自動判讀原題及手動切換是非／單選／多選題型時，`correctIndices` 一律保持空白，讓老師先快速出題不卡流程。
+- **結果面板「設定正解」**：於 [ResultsPanel.tsx](src/components/overlay/ResultsPanel.tsx) 新增「設定正解」按鈕（不顯示「改正解」，設完自動切換為「隱藏正解／顯示正解」），支援是非、單選、多選即時套用並顯示或僅儲存。
+- **Supabase 與本機同步重算**：於 [20261215000100_soil_plus.sql](supabase/migrations/20261215000100_soil_plus.sql) 新增 `set_correct` 指令，同步更新 `soil_classes.active` 與 `soil_questions` 並立即重算全班答對 `+5` 分與下課 Excel／HTML 正確率；同步補齊 [cloudClass.ts](electron/cloudClass.ts)（含未升級舊後端友善提示）、[server.ts](electron/server.ts)、[main.ts](electron/main.ts)、[preload.ts](electron/preload.ts)。
+- **驗證與打包**：`typecheck`、`build` 與 5 項自動化測試（`gemini-model`、`live-caption`、`transcript-recorder`、`plus-verify`、`plus-polling`）全數通過。
+  - [SOIL-Class-Plus-Portable-0.7.7.exe](outputs/SOIL-Class-Plus-Portable-0.7.7.exe)：`103,503,814 bytes`，SHA-256 `5a131e3f64e0b9b9eb79d9889cd2dc3063e017a5930af611f57a8578c157cd2d`
+  - [SOIL-Class-Plus-Teacher-Kit-0.7.7.zip](outputs/SOIL-Class-Plus-Teacher-Kit-0.7.7.zip)：`103,773,083 bytes`，SHA-256 `0d57ca10504ccc1e4a9230babb7c014fea72c2ef41e4b99a36ed4732ba817370`
+
 ## 2027-01-02　v0.7.6 移除 Gemini 4 Hydrogen 與升版打包
 
 - 依使用者實測結果精簡 Gemini 模型選單，移除 `Gemini 4 Hydrogen`（[AiSettingsModal.tsx](src/components/AiSettingsModal.tsx)、[types.ts](src/shared/types.ts)、[settings.ts](electron/settings.ts)、[gemini.ts](electron/gemini.ts)），僅保留 **Gemini Helium（預設，`low`）** 與 **Gemini 3.5 Flash-Lite（極速，`minimal`）** 兩款模型。

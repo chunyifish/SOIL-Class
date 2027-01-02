@@ -219,8 +219,6 @@ export async function generateQuestionFromSlideImage(params: {
 
   let question: Question;
   if (params.targetType === 'mcq' && params.isTrueFalse) {
-    const firstCorrect =
-      Array.isArray(parsed.correctIndices) && parsed.correctIndices[0] === 1 ? 1 : 0;
     question = {
       id,
       type: 'mcq',
@@ -228,7 +226,7 @@ export async function generateQuestionFromSlideImage(params: {
       options: ['是（正確）', '否（錯誤）'],
       isTrueFalse: true,
       allowMultiple: false,
-      correctIndices: [firstCorrect],
+      correctIndices: [],
       captureScreen: true,
       durationSeconds: 30,
       explanation,
@@ -238,21 +236,14 @@ export async function generateQuestionFromSlideImage(params: {
       Array.isArray(parsed.options) && parsed.options.length >= 2
         ? parsed.options.slice(0, 6).map((s) => String(s).trim()).filter(Boolean)
         : ['選項 A', '選項 B', '選項 C', '選項 D'];
-    const validCorrect = Array.isArray(parsed.correctIndices)
-      ? Array.from(
-          new Set(
-            parsed.correctIndices.filter((n) => Number.isInteger(n) && n >= 0 && n < opts.length)
-          )
-        ).sort((a, b) => a - b)
-      : [0];
 
     question = {
       id,
       type: 'mcq',
       title: cleanTitle,
       options: opts,
-      allowMultiple: Boolean(params.allowMultiple || parsed.allowMultiple || validCorrect.length > 1),
-      correctIndices: validCorrect.length > 0 ? validCorrect : [0],
+      allowMultiple: Boolean(params.allowMultiple || parsed.allowMultiple),
+      correctIndices: [],
       captureScreen: true,
       durationSeconds: 45,
       explanation,
@@ -465,8 +456,6 @@ export async function analyzeSlideForAutoQuestion(params: {
 
   let question: Question;
   if (mode === 'true_false') {
-    const firstCorrect =
-      Array.isArray(parsed.correctIndices) && parsed.correctIndices[0] === 1 ? 1 : 0;
     question = {
       id,
       type: 'mcq',
@@ -474,7 +463,7 @@ export async function analyzeSlideForAutoQuestion(params: {
       options: ['是（正確）', '否（錯誤）'],
       isTrueFalse: true,
       allowMultiple: false,
-      correctIndices: isBadgeOnlyOral ? [] : [firstCorrect],
+      correctIndices: [],
       captureScreen: true,
       durationSeconds: 30,
       explanation,
@@ -496,21 +485,13 @@ export async function analyzeSlideForAutoQuestion(params: {
       };
     }
 
-    const validCorrect = Array.isArray(parsed.correctIndices)
-      ? Array.from(
-          new Set(
-            parsed.correctIndices.filter((n) => Number.isInteger(n) && n >= 0 && n < opts.length)
-          )
-        ).sort((a, b) => a - b)
-      : [0];
-
     question = {
       id,
       type: 'mcq',
       title: cleanTitle,
       options: opts,
-      allowMultiple: mode === 'mcq_multi' || (!isBadgeOnlyOral && validCorrect.length > 1),
-      correctIndices: isBadgeOnlyOral ? [] : validCorrect.length > 0 ? validCorrect : [0],
+      allowMultiple: mode === 'mcq_multi',
+      correctIndices: [],
       captureScreen: true,
       durationSeconds: 45,
       explanation,

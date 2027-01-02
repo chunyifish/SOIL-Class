@@ -465,7 +465,7 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
         isTrueFalse: true,
         allowMultiple: false,
         options: ['是（正確）', '否（錯誤）'],
-        correctIndices: [0],
+        correctIndices: [],
         durationSeconds: 30,
       });
     } else if (targetChoice.mode === 'mcq_single' || targetChoice.mode === 'mcq_multi') {
@@ -473,21 +473,13 @@ export const AiQuestionModal: React.FC<AiQuestionModalProps> = ({
         savedMcqOptionsRef.current && savedMcqOptionsRef.current.length >= 2
           ? [...savedMcqOptionsRef.current]
           : ['選項 A', '選項 B', '選項 C', '選項 D'];
-      const validCorrect = (editedQuestion.correctIndices || []).filter(
-        (idx) => idx >= 0 && idx < restoredOptions.length
-      );
       setEditedQuestion({
         ...editedQuestion,
         type: 'mcq',
         isTrueFalse: false,
         allowMultiple: targetChoice.mode === 'mcq_multi',
         options: restoredOptions,
-        correctIndices:
-          targetChoice.mode === 'mcq_multi'
-            ? validCorrect.length > 0
-              ? validCorrect
-              : [0]
-            : [validCorrect[0] ?? 0],
+        correctIndices: [],
         durationSeconds: 45,
       });
     } else {

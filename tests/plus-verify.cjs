@@ -26,6 +26,7 @@ async function main() {
     'soil_export',
     'soil_list_classes',
     'soil_purge',
+    'set_correct',
     'drop function if exists public.soil_view(uuid, uuid)',
   ]) {
     assert.ok(setupBundle.plusUpgrade.includes(token), `plusUpgrade missing ${token}`);

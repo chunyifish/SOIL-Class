@@ -572,6 +572,23 @@ export class ClassroomServer {
     return this.getSnapshot();
   }
 
+  setCorrectAnswer(correctIndices: number[], show?: boolean): SessionSnapshot {
+    if (this.activeQuestion && this.activeQuestion.question.type === 'mcq') {
+      const max = this.activeQuestion.question.options?.length || 0;
+      const valid = Array.from(
+        new Set(correctIndices.filter((n) => Number.isInteger(n) && n >= 0 && n < max))
+      ).sort((a, b) => a - b);
+      this.activeQuestion.question.correctIndices = valid;
+      if (typeof show === 'boolean') {
+        this.activeQuestion.showCorrectAnswer = show && valid.length > 0;
+      } else if (valid.length === 0) {
+        this.activeQuestion.showCorrectAnswer = false;
+      }
+      this.broadcastQuestionStateToAll(false);
+    }
+    return this.getSnapshot();
+  }
+
   private handleSocketConnection(socket: Socket): void {
     socket.on(
       'student:join',
