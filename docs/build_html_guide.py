@@ -578,7 +578,7 @@ def build() -> None:
 
       <figure class="shot narrow">
         <img src="{shots['s03']}" alt="Gemini AI 設定視窗" />
-        <figcaption>圖 3｜Gemini AI 課堂助理設定：貼上 Google AI Studio 金鑰，新安裝預設使用 Gemini Helium，更新時保留原有模型選擇（圖示為舊版）</figcaption>
+        <figcaption>圖 3｜Gemini AI 課堂助理設定：貼上 Google AI Studio 金鑰，提供 Gemini Helium（預設）與 Gemini 3.5 Flash-Lite 兩款模型（圖示為舊版）</figcaption>
       </figure>
 
       <div class="tip">

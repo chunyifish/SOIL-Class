@@ -6,13 +6,12 @@ const { spawnSync } = require('node:child_process');
 const { setTimeout: delay } = require('node:timers/promises');
 
 const helium = 'gemini-helium';
-const hydrogen = 'gemini-4-hydrogen';
 const flash = 'gemini-3.5-flash-lite';
 
 if (!process.versions.electron) {
   const dir = fs.mkdtempSync(path.resolve('outputs', 'gemini-ui-'));
   console.log(dir);
-  for (const [expected, next] of [[helium, hydrogen], [hydrogen, flash], [flash, helium], [helium]]) {
+  for (const [expected, next] of [[helium, flash], [flash, helium], [helium]]) {
     const result = spawnSync(require('electron'), [__filename, dir, expected, next || ''], {
       stdio: 'inherit', timeout: 30000,
     });
@@ -69,6 +68,8 @@ if (!process.versions.electron) {
       await waitFor(`document.body.innerText.includes('模型：${model}')`);
       await click('設定');
       await waitFor(`(${selected}) === '${model}'`);
+      const options = await run(`[...document.querySelectorAll('button span.font-mono')].map(el=>el.textContent)`);
+      assert.deepEqual(options, [helium, flash]);
     }
     await new Promise(resolve => view.once('did-finish-load', resolve));
     await open(expected);

@@ -1,13 +1,21 @@
 # TODO
 
+## 雲端加分版 v0.7.6（精簡 Gemini 模型選單）
+
+- [x] 移除 `Gemini 4 Hydrogen` 選項，精簡為 `Gemini Helium（預設）` 與 `Gemini 3.5 Flash-Lite` 二選一，舊設定自動遷移至 Helium。
+- [x] 升版至 `v0.7.6`，通過型別檢查、建置與 5 項自動化測試，打包 Windows 免安裝執行檔與教師包 ZIP。
+- [x] 提交推送至 GitHub 並發布 `v0.7.6` Release。
+
 ## Gemini Helium 預設模型
+
+- [x] 核對 GitHub 主分支 README 與發行附件網址，確認桌面 `AI Tools\SOIL Class` 內的 v0.7.5 EXE 與正式版 SHA-256 相同。
 
 - [x] 依 v0.7.4 教師包結構製作 v0.7.5 ZIP，更新 README 及部署說明並核對內嵌 EXE。
 - [x] 正式發布 GitHub v0.7.5，核對 Latest、發行標籤與兩個公開附件的完整下載、SHA-256 及教師包內容。
 
 - [x] 新安裝預設 Helium（low），保留既有 Hydrogen 與 Flash-Lite 選擇，驗證設定讀寫及 SDK 請求。
 - [x] Windows Electron 實測三款模型的選取、儲存與重開，打包 v0.7.5 並以免安裝 EXE 重測通過。
-- [ ] 以中文圖表和匿名簡答比較 Helium 與 Hydrogen 的正確性、少數意見涵蓋率、延遲和用量。
+- [ ] 選做：以中文圖表和匿名簡答比較 Helium 與 Hydrogen 的正確性、少數意見涵蓋率、延遲和用量。
 
 - [x] v0.7.4 升版、重打包免安裝執行檔與教師包 ZIP，推送 `main` 與標籤 `v0.7.4`（`998e308`）。
 - [x] 公開發布 GitHub Release `v0.7.4`（Latest），核對 README 下載連結 `HTTP 200` 與兩個附件 SHA-256。

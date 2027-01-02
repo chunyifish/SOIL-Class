@@ -15,11 +15,6 @@ const MODELS: Array<{ id: GeminiModelId; label: string; desc: string }> = [
     desc: '適合看圖出題與簡答歸納，採用低思考層級（low）',
   },
   {
-    id: 'gemini-4-hydrogen',
-    label: 'Gemini 4 Hydrogen',
-    desc: '沿用舊版預設模型，適合圖表判讀與出題',
-  },
-  {
     id: 'gemini-3.5-flash-lite',
     label: 'Gemini 3.5 Flash-Lite',
     desc: '極速、超低成本，適合高頻率快速出題與大班即時歸納',

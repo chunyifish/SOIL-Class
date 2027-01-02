@@ -39,7 +39,7 @@ function getAiClient(apiKey: string): GoogleGenAI {
   return client;
 }
 
-/** Flash-Lite 使用 minimal，Helium 與 Hydrogen 使用 low。 */
+/** Flash-Lite 使用 minimal，Helium 使用 low。 */
 function getFastThinkingLevel(model: GeminiModelId): 'minimal' | 'low' {
   return model === 'gemini-3.5-flash-lite' ? 'minimal' : 'low';
 }

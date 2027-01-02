@@ -1,5 +1,20 @@
 # PROGRESS
 
+## 2027-01-02　v0.7.6 移除 Gemini 4 Hydrogen 與升版打包
+
+- 依使用者實測結果精簡 Gemini 模型選單，移除 `Gemini 4 Hydrogen`（[AiSettingsModal.tsx](src/components/AiSettingsModal.tsx)、[types.ts](src/shared/types.ts)、[settings.ts](electron/settings.ts)、[gemini.ts](electron/gemini.ts)），僅保留 **Gemini Helium（預設，`low`）** 與 **Gemini 3.5 Flash-Lite（極速，`minimal`）** 兩款模型。
+- 舊版設定相容：既有用戶 `settings.json` 若儲存 `gemini-4-hydrogen`，載入時自動遷移為 `gemini-helium` 並保留 API Key 與其餘設定；原選擇 `gemini-3.5-flash-lite` 則維持不變。同步更新 [README.md](README.md)、[USER-GUIDE.md](docs/USER-GUIDE.md)、[build_html_guide.py](docs/build_html_guide.py)、[SOIL-Class-使用說明書.html](docs/SOIL-Class-使用說明書.html) 與測試（[gemini-model.test.cjs](tests/gemini-model.test.cjs)、[gemini-settings-ui.cjs](tests/gemini-settings-ui.cjs)）。
+- 驗證：`npm.cmd run typecheck`、`npm.cmd run build`、`node --test tests/gemini-model.test.cjs`（4/4，含舊 Hydrogen 自動遷移測試）、`live-caption.test.cjs`、`transcript-recorder.test.cjs`、`plus-verify.cjs`、`plus-polling.cjs` 全數通過。
+- 打包成品（未簽章）：
+  - [SOIL-Class-Plus-Portable-0.7.6.exe](outputs/SOIL-Class-Plus-Portable-0.7.6.exe)：`103,499,984 bytes`，SHA-256 `c0f38c905c017eb7f01e9194d6eabc01863c457c337ed08fb1be79d8a5e10699`
+  - [SOIL-Class-Plus-Teacher-Kit-0.7.6.zip](outputs/SOIL-Class-Plus-Teacher-Kit-0.7.6.zip)：`103,769,998 bytes`，SHA-256 `24272ccc4fedf6415f7ea4a9d8bc3c3f450afe9d06debb80874ae65ab7cdd55b`
+
+## 2026-12-27　v0.7.5 收工交接
+
+- 雲端加分版已發布，`v0.7.5` 標籤為 `080f080`，發布紀錄提交為 `39618af`。已核對 GitHub 首頁 README 與正式附件網址，收工前本機 `main` 與 `origin/main` 同步。
+- 桌面副本目前位於 `C:\Users\User\Desktop\AI Tools\SOIL Class\SOIL-Class-Plus-Portable-0.7.5.exe`。收工時在 SOIL Class 子資料夾找到此檔，核對 SHA-256 與本機和公開下載版相同。
+- 本輪交付已完成。若要接續選做的模型比較，先準備同一批中文圖表與匿名簡答，標註正解及少數觀點。待確認付費 API 測試範圍後，以相同輸入和 `low` 比較兩款模型，逐題記錄正確性、少數意見涵蓋率、延遲與 token 用量。
+
 ## 2026-12-27　v0.7.5 正式發布與公開下載驗證
 
 - [GitHub Release v0.7.5](https://github.com/chunyifish/SOIL-Class/releases/tag/v0.7.5) 已公開並設為 Latest，標籤指向 `080f080`。雲端加分版 v0.7.0～v0.7.4 可直接更換執行檔。

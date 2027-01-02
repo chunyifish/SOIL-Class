@@ -25,7 +25,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   autoStartTranscript: false,
 };
 
-const VALID_MODELS: GeminiModelId[] = [DEFAULT_GEMINI_MODEL, 'gemini-4-hydrogen', 'gemini-3.5-flash-lite'];
+const VALID_MODELS: GeminiModelId[] = [DEFAULT_GEMINI_MODEL, 'gemini-3.5-flash-lite'];
 const VALID_CAPTION_LANGUAGES: CaptionLanguageCode[] = CAPTION_LANGUAGES.map((l) => l.code);
 
 export class SettingsStore {
